@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2aed29bea331544c8519dcb8f3161f5, type: 3}
+  m_Name: Tier_01_Moto
+  m_EditorClassIdentifier: Assembly-CSharp::CourierEmpire.Vehicles.VehicleTierConfig
+  tierName: Baslangic Motoru
+  description: Sehir ici hizli baslangic araci.
+  requiredCompanyLevel: 1
+  unlockCost: 900
+  speedMultiplier: 1
+  rewardMultiplier: 1
+  dirtAccumulationMultiplier: 1
+  vehiclePrefab: {fileID: 1892957399336368242, guid: 22095783940924847816fa59843cd2c8, type: 3}
+  previewIcon: {fileID: 2809780529075309805, guid: c0b0f7cc68618a249a1538d469cbf15f, type: 3}

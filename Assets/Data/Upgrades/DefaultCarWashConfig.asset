@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fcf950b0916b25845ac940d09f62ac83, type: 3}
+  m_Name: DefaultCarWashConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CourierEmpire.CarWash.CarWashConfig
+  buildingLevels:
+  - level: 1
+    bayCapacity: 1
+    requiredCompanyLevel: 1
+    upgradeCost: 0
+  - level: 2
+    bayCapacity: 2
+    requiredCompanyLevel: 3
+    upgradeCost: 6000
+  - level: 3
+    bayCapacity: 3
+    requiredCompanyLevel: 6
+    upgradeCost: 18000
+  - level: 4
+    bayCapacity: 4
+    requiredCompanyLevel: 10
+    upgradeCost: 45000
+  - level: 5
+    bayCapacity: 5
+    requiredCompanyLevel: 15
+    upgradeCost: 110000
+  baseWashDurationSeconds: 180
+  minWashDurationSeconds: 25
+  bayEfficiencyPerLevel: 0.22
+  staffEfficiencyPerLevel: 0.18
+  maxBayLevel: 10
+  baseBayUpgradeCost: 1800
+  bayUpgradeCostMultiplier: 1.65
+  maxStaffLevel: 10
+  baseStaffUpgradeCost: 1400
+  staffUpgradeCostMultiplier: 1.55
+  dirtPerDelivery: 5
+  dirtPer100Meters: 1.5
+  dirtPerActiveMinute: 2
+  dirtyVisualThreshold: 51
+  veryDirtyPenaltyThreshold: 76
+  veryDirtySpeedMultiplier: 0.88
+  veryDirtyRewardMultiplier: 0.9
+  defaultAutoWashThreshold: 75
+  washCostPerVehicle: 85
+  staffSalaryPerMinute: 25
+  salaryTickIntervalSeconds: 60

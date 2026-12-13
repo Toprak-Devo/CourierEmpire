@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2aed29bea331544c8519dcb8f3161f5, type: 3}
+  m_Name: Tier_02_EScooter
+  m_EditorClassIdentifier: Assembly-CSharp::CourierEmpire.Vehicles.VehicleTierConfig
+  tierName: Elektrikli Scooter
+  description: Cevik ve ekonomik elektrikli sehir teslimat araci.
+  requiredCompanyLevel: 5
+  unlockCost: 2400
+  speedMultiplier: 1.15
+  rewardMultiplier: 1.15
+  dirtAccumulationMultiplier: 0.85
+  vehiclePrefab: {fileID: 7526551012836074820, guid: 538e6ef66282e4f4798e1a3709f21f0c, type: 3}
+  previewIcon: {fileID: 1083940659884920637, guid: e8e684d1b759c7a4c90273d416c3e3b8, type: 3}

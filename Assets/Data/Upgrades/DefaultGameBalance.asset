@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d21dcd34ee4036c4580c9a016c2c4cdb, type: 3}
+  m_Name: DefaultGameBalance
+  m_EditorClassIdentifier: Assembly-CSharp::CourierEmpire.Economy.GameBalanceConfig
+  startingMoney: 5000
+  baseDeliveryReward: 250
+  baseHireCourierCost: 2000
+  hireCostMultiplier: 1.45
+  initialMaxCouriers: 2
+  baseSpeedUpgradeCost: 1200
+  speedUpgradeCostMultiplier: 1.5
+  baseCourierSpeed: 5.5
+  speedIncreasePerLevel: 0.85
+  maxSpeedLevel: 15
+  baseIncomeUpgradeCost: 1500
+  incomeUpgradeCostMultiplier: 1.55
+  incomeMultiplierPerLevel: 0.25
+  maxIncomeLevel: 20
+  baseWarehouseUpgradeCost: 3500
+  warehouseUpgradeCostMultiplier: 1.8
+  extraCouriersPerWarehouseLevel: 2
+  maxWarehouseLevel: 10

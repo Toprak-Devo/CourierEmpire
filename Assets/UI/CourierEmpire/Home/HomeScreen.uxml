@@ -1,0 +1,56 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="HomeScreen.uss" />
+    <ui:VisualElement name="root" class="root">
+        <ui:VisualElement name="safe-area" class="safe-area">
+
+            <!-- ÜST BİLGİ PANELLERİ -->
+            <ui:VisualElement name="top-bar" class="top-bar">
+                <ui:VisualElement class="info-row">
+                    <ui:VisualElement class="info-card info-card--money">
+                        <ui:Label text="BAKİYE" class="info-title" />
+                        <ui:Label name="balance-label" text="₺0" class="info-value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="info-card info-card--income">
+                        <ui:Label text="SAATLİK GELİR" class="info-title" />
+                        <ui:Label name="income-label" text="₺0/sa" class="info-value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="level-card">
+                    <ui:VisualElement class="level-badge">
+                        <ui:Label name="level-label" text="1" class="level-badge-text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="xp-column">
+                        <ui:Label name="xp-label" text="0 / 100 XP" class="xp-text" />
+                        <ui:VisualElement class="xp-track">
+                            <ui:VisualElement name="xp-fill" class="xp-fill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- ORTA: ŞEHİR ALANI (ileride 3D kamera buraya bağlanacak) -->
+            <ui:VisualElement name="city-view" class="city-view">
+                <ui:Label text="ŞEHİR ALANI" class="city-placeholder" />
+            </ui:VisualElement>
+
+            <!-- GÜNLÜK GÖREV VE TESLİMAT -->
+            <ui:VisualElement name="bottom-panel" class="bottom-panel">
+                <ui:VisualElement class="quest-card">
+                    <ui:Label text="Günlük Görev" class="quest-title" />
+                    <ui:Label name="quest-label" text="Görev yok" class="quest-text" />
+                </ui:VisualElement>
+                <ui:Button name="deliver-button" text="TESLİMATA BAŞLA" class="primary-button" />
+            </ui:VisualElement>
+
+            <!-- ALT NAVİGASYON -->
+            <ui:VisualElement name="nav-bar" class="nav-bar">
+                <ui:Button name="nav-home" text="Ana Sayfa" class="nav-button nav-button--active" />
+                <ui:Button name="nav-fleet" text="Filo" class="nav-button" />
+                <ui:Button name="nav-business" text="İşletme" class="nav-button" />
+                <ui:Button name="nav-finance" text="Finans" class="nav-button" />
+                <ui:Button name="nav-more" text="Diğer" class="nav-button" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
