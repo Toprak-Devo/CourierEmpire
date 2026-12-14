@@ -38,11 +38,19 @@ namespace CourierEmpire.Employees
 
         // Sahne Izgara (Grid) ve A* Yeniden Kullanilabilir Bellek Havuzu
         private const float CELL_SIZE = 1.0f;
-        private const float OBSTACLE_PADDING = 0.45f;
+        private const float OBSTACLE_PADDING = 0.20f;
+        private const float RIGHT_LANE_OFFSET = 0.55f;
         private static readonly HashSet<Vector2Int> _blockedCells = new HashSet<Vector2Int>();
         private static readonly List<Vector3> _openRoadCenters = new List<Vector3>();
         private static Bounds _cityBounds;
         private static bool _gridBuilt;
+        private static bool _hasSimplePolyCity;
+
+        private Renderer[] _cachedRenderers;
+        private Collider[] _cachedColliders;
+        private bool _isVisualVisible = true;
+        private float _stuckTimer;
+        private Vector3 _lastProgressPos;
 
         private static readonly Vector2Int[] CardinalDirs =
         {
@@ -82,6 +90,8 @@ namespace CourierEmpire.Employees
 
         private void Awake()
         {
+            _cachedRenderers = GetComponentsInChildren<Renderer>(true);
+            _cachedColliders = GetComponentsInChildren<Collider>(true);
             if (!_gridBuilt) BuildObstacleAndRoadGrid();
         }
 
@@ -89,11 +99,35 @@ namespace CourierEmpire.Employees
         {
             if (!_gridBuilt) BuildObstacleAndRoadGrid();
             _waitRing = CourierWaitRing.AttachTo(transform, 2.4f);
-            _depotParkPosition = FindNearestWalkableWorldPos(transform.position);
-            if (!_hasAssignedDriver || _isInCarWash)
+
+            // Simple Poly City aktifse cikis noktasi Ana Depo onundeki cadde (-12, -6) olsun
+            Vector3 desiredDepot = _hasSimplePolyCity
+                ? new Vector3(-12f, transform.position.y, -6f)
+                : transform.position;
+            _depotParkPosition = FindNearestWalkableWorldPos(desiredDepot);
+            _depotParkPosition.y = transform.position.y;
+            _lastProgressPos = transform.position;
+
+            bool shouldShowOnRoad = _hasAssignedDriver && !_isInCarWash;
+            SetVisualVisible(shouldShowOnRoad);
+            transform.position = new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z);
+        }
+
+        private void SetVisualVisible(bool visible)
+        {
+            _isVisualVisible = visible;
+            if (_cachedRenderers == null) _cachedRenderers = GetComponentsInChildren<Renderer>(true);
+            if (_cachedColliders == null) _cachedColliders = GetComponentsInChildren<Collider>(true);
+
+            for (int i = 0; i < _cachedRenderers.Length; i++)
             {
-                transform.position = new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z);
+                if (_cachedRenderers[i] != null) _cachedRenderers[i].enabled = visible;
             }
+            for (int i = 0; i < _cachedColliders.Length; i++)
+            {
+                if (_cachedColliders[i] != null) _cachedColliders[i].enabled = visible;
+            }
+            if (!visible) _waitRing?.Hide();
         }
 
         public void BindVehicleUnit(string unitId)
@@ -114,6 +148,11 @@ namespace CourierEmpire.Employees
                 _accumulatedDistanceMeters = 0f;
                 _accumulatedActiveSeconds = 0f;
                 transform.position = new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z);
+                SetVisualVisible(false);
+            }
+            else
+            {
+                SetVisualVisible(_hasAssignedDriver);
             }
         }
 
@@ -133,8 +172,9 @@ namespace CourierEmpire.Employees
         {
             _blockedCells.Clear();
             _openRoadCenters.Clear();
+            _hasSimplePolyCity = GameObject.Find("SimplePoly_City_Root") != null;
 
-            float minX = -30f, maxX = 30f, minZ = -30f, maxZ = 30f;
+            float minX = -36f, maxX = 36f, minZ = -36f, maxZ = 36f;
             List<Bounds> obstacleBounds = new List<Bounds>(64);
 
             Renderer[] allRenderers = FindObjectsByType<Renderer>();
@@ -147,6 +187,14 @@ namespace CourierEmpire.Employees
                 Bounds b = r.bounds;
                 string n = r.gameObject.name.ToLowerInvariant();
                 string rootName = r.transform.root.name.ToLowerInvariant();
+
+                // Kucuk sokak aksesuarlari yolu tıkamasin
+                if (n.Contains("light") || n.Contains("sign") || n.Contains("signal") ||
+                    n.Contains("hydrant") || n.Contains("dustbin") || n.Contains("cone") ||
+                    n.Contains("bench") || n.Contains("beacon") || n.Contains("crate"))
+                {
+                    continue;
+                }
 
                 bool isParkOrGrass = n.Contains("grass") || n.Contains("cim") || n.Contains("park") || n.Contains("green");
                 if (isParkOrGrass && !n.Contains("ground") && !n.Contains("zemin"))
@@ -165,7 +213,7 @@ namespace CourierEmpire.Employees
                     continue;
                 }
 
-                if ((b.max.y > 0.35f && (b.size.x >= 0.4f || b.size.z >= 0.4f)) ||
+                if ((b.max.y > 0.35f && (b.size.x >= 0.6f || b.size.z >= 0.6f)) ||
                     n.Contains("tree") || n.Contains("building") || n.Contains("house") || n.Contains("bina") || rootName.Contains("building"))
                 {
                     obstacleBounds.Add(b);
@@ -280,11 +328,15 @@ namespace CourierEmpire.Employees
 
         public void SetDepotParkPosition(Vector3 parkPos)
         {
-            _depotParkPosition = FindNearestWalkableWorldPos(parkPos);
+            Vector3 desired = _hasSimplePolyCity
+                ? new Vector3(-12f, transform.position.y, -6f)
+                : parkPos;
+            _depotParkPosition = FindNearestWalkableWorldPos(desired);
             _depotParkPosition.y = transform.position.y;
             if (!_hasAssignedDriver || _isInCarWash)
             {
                 transform.position = _depotParkPosition;
+                SetVisualVisible(false);
             }
         }
 
@@ -302,6 +354,11 @@ namespace CourierEmpire.Employees
                 _isWaitingAtAddress = false;
                 _waitRing?.Hide();
                 transform.position = new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z);
+                SetVisualVisible(false);
+            }
+            else
+            {
+                SetVisualVisible(!_isInCarWash);
             }
         }
 
@@ -314,15 +371,12 @@ namespace CourierEmpire.Employees
         {
             if (!_hasAssignedDriver || _isInCarWash)
             {
-                float dx = _depotParkPosition.x - transform.position.x;
-                float dz = _depotParkPosition.z - transform.position.z;
-                if (dx * dx + dz * dz > 0.0225f)
-                {
-                    Vector3 flatPark = new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z);
-                    MoveStepToward(flatPark, moveSpeed, trackDirt: false);
-                }
+                // Garajda veya oto yikamada: yolun ortasinda gorunmez / birikmez
+                if (_isVisualVisible) SetVisualVisible(false);
                 return;
             }
+
+            if (!_isVisualVisible) SetVisualVisible(true);
 
             if (_currentOrder == null)
             {
@@ -344,6 +398,8 @@ namespace CourierEmpire.Employees
                     _isWaitingAtStop = false;
                     _isWaitingAtAddress = false;
                     _waitRing?.Hide();
+                    _stuckTimer = 0f;
+                    _lastProgressPos = transform.position;
                 }
                 return;
             }
@@ -352,6 +408,23 @@ namespace CourierEmpire.Employees
             if (_accumulatedActiveSeconds >= 5.0f)
             {
                 FlushDirtAccumulation();
+            }
+
+            // Sıkışma koruyucusu: arac 3 saniye boyunca ilerlemezse yeni acik rota uret
+            if ((transform.position - _lastProgressPos).sqrMagnitude > 0.09f)
+            {
+                _lastProgressPos = transform.position;
+                _stuckTimer = 0f;
+            }
+            else
+            {
+                _stuckTimer += Time.deltaTime;
+                if (_stuckTimer > 3.0f)
+                {
+                    _stuckTimer = 0f;
+                    CompleteCurrentOrder();
+                    return;
+                }
             }
 
             FollowComputedRoadPath();
@@ -391,8 +464,8 @@ namespace CourierEmpire.Employees
                 _hasWaitedAtAddress = false;
                 _isWaitingAtAddress = false;
                 _isWaitingAtStop = true;
-                _currentWaitTotal = pickupWaitTime;
-                _waitTimer = pickupWaitTime;
+                _currentWaitTotal = pickupWaitTime + Random.Range(0.05f, 0.55f);
+                _waitTimer = _currentWaitTotal;
                 _waitRing?.Hide();
             }
         }
@@ -405,13 +478,40 @@ namespace CourierEmpire.Employees
             cursor.y = transform.position.y;
             transform.position = cursor;
 
+            // Hedef cok yakinsa (<10m, ornegin eski merkez waypoint'i) sehir genelinde gercek bir adres sec
+            Vector3 finalDest = cursor;
             for (int i = 0; i < order.route.waypoints.Count; i++)
             {
                 Transform wp = order.route.waypoints[i];
                 if (wp == null) continue;
-                Vector3 goal = FindNearestWalkableWorldPos(wp.position);
-                AppendAStarGridPath(cursor, goal);
-                cursor = goal;
+                finalDest = FindNearestWalkableWorldPos(wp.position);
+            }
+
+            if ((finalDest - _depotParkPosition).sqrMagnitude < 100f && _openRoadCenters.Count > 12)
+            {
+                for (int tries = 0; tries < 15; tries++)
+                {
+                    Vector3 candidate = _openRoadCenters[Random.Range(0, _openRoadCenters.Count)];
+                    if ((candidate - _depotParkPosition).sqrMagnitude >= 196f &&
+                        Mathf.Abs(candidate.x) <= 36f && Mathf.Abs(candidate.z) <= 36f)
+                    {
+                        finalDest = candidate;
+                        break;
+                    }
+                }
+                AppendAStarGridPath(cursor, finalDest);
+                cursor = finalDest;
+            }
+            else
+            {
+                for (int i = 0; i < order.route.waypoints.Count; i++)
+                {
+                    Transform wp = order.route.waypoints[i];
+                    if (wp == null) continue;
+                    Vector3 goal = FindNearestWalkableWorldPos(wp.position);
+                    AppendAStarGridPath(cursor, goal);
+                    cursor = goal;
+                }
             }
 
             // Rota sonundaki teslimat adresi noktasini isaretle (burada 1.5sn beklenir ve dairesel animasyon doner)
@@ -422,16 +522,36 @@ namespace CourierEmpire.Employees
 
             AppendAStarGridPath(cursor, _depotParkPosition);
 
+            // Sag serit offset'i uygula: karsidan gelen kuryeler birbirinin icinden gecmeden ayri seritten gider
+            ApplyRightHandLaneOffset(_activeRoadPath);
+
             if (_activeRoadPath.Count < 2)
             {
-                for (int i = 0; i < order.route.waypoints.Count; i++)
-                {
-                    Transform wp = order.route.waypoints[i];
-                    if (wp != null)
-                        _activeRoadPath.Add(new Vector3(wp.position.x, transform.position.y, wp.position.z));
-                }
-                _addressStopPathIndex = Mathf.Max(0, _activeRoadPath.Count - 1);
+                _activeRoadPath.Clear();
+                _activeRoadPath.Add(new Vector3(finalDest.x, transform.position.y, finalDest.z));
+                _addressStopPathIndex = 0;
                 _activeRoadPath.Add(new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z));
+            }
+        }
+
+        private static void ApplyRightHandLaneOffset(List<Vector3> path)
+        {
+            if (path == null || path.Count < 2) return;
+            for (int i = 0; i < path.Count; i++)
+            {
+                Vector3 dir;
+                if (i == 0) dir = path[1] - path[0];
+                else if (i == path.Count - 1) dir = path[i] - path[i - 1];
+                else dir = path[i + 1] - path[i - 1];
+
+                dir.y = 0f;
+                if (dir.sqrMagnitude < 0.0001f) continue;
+                dir.Normalize();
+
+                // Sag serit vektoru: (dir.z, 0, -dir.x)
+                Vector3 right = new Vector3(dir.z, 0f, -dir.x) * RIGHT_LANE_OFFSET;
+                Vector3 p = path[i];
+                path[i] = new Vector3(p.x + right.x, p.y, p.z + right.z);
             }
         }
 

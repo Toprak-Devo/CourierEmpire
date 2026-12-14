@@ -48,7 +48,7 @@ MonoBehaviour:
   dirtPerActiveMinute: 2
   dirtyVisualThreshold: 51
   veryDirtyPenaltyThreshold: 76
-  veryDirtySpeedMultiplier: 0.88
+  veryDirtySpeedMultiplier: 0.802
   veryDirtyRewardMultiplier: 0.9
   defaultAutoWashThreshold: 75
   washCostPerVehicle: 85

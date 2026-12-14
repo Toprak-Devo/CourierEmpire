@@ -159,7 +159,8 @@ namespace CourierEmpire.UI
                 if (slot.vehiclePhoto != null && cfg.previewIcon != null)
                 {
                     slot.vehiclePhoto.sprite = cfg.previewIcon;
-                    slot.vehiclePhoto.color = unlocked ? Color.white : new Color(0.45f, 0.45f, 0.45f, 0.85f);
+                    slot.vehiclePhoto.preserveAspect = true;
+                    slot.vehiclePhoto.color = unlocked ? Color.white : new Color(0.55f, 0.58f, 0.64f, 0.85f);
                 }
 
                 if (slot.titleText != null)
@@ -175,7 +176,16 @@ namespace CourierEmpire.UI
                 }
 
                 if (slot.actionButton != null)
+                {
                     slot.actionButton.interactable = canBuy;
+                    Image btnImg = slot.actionButton.GetComponent<Image>();
+                    if (btnImg != null)
+                    {
+                        btnImg.color = canBuy
+                            ? (unlocked ? UIPalette.Primary : UIPalette.Secondary)
+                            : UIPalette.Disabled;
+                    }
+                }
 
                 if (slot.actionButtonText != null)
                     slot.actionButtonText.text = statusLabel;
@@ -183,8 +193,8 @@ namespace CourierEmpire.UI
                 if (slot.cardBackground != null)
                 {
                     slot.cardBackground.color = unlocked
-                        ? new Color(0.18f, 0.28f, 0.40f, 1f)
-                        : new Color(0.14f, 0.17f, 0.22f, 0.92f);
+                        ? UIPalette.SlateDark
+                        : new Color(0.16f, 0.21f, 0.29f, 0.92f);
                 }
             }
         }

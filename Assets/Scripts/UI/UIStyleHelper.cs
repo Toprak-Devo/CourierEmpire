@@ -47,8 +47,39 @@ namespace CourierEmpire.UI
         }
     }
 
+    /// <summary>
+    /// Tum menulerde ortak modern Courier Empire renk paleti (tek merkezden yonetilir).
+    /// </summary>
+    public static class UIPalette
+    {
+        public static readonly Color Primary        = new Color(0.051f, 0.580f, 0.533f, 1f);  // #0D9488 Petrol Turkuaz
+        public static readonly Color PrimaryLight   = new Color(0.078f, 0.722f, 0.651f, 1f);  // #14B8A6 Canli Turkuaz
+        public static readonly Color Secondary      = new Color(0.961f, 0.520f, 0.043f, 1f);  // #F5850B Sicak Turuncu
+        public static readonly Color Success        = new Color(0.086f, 0.639f, 0.290f, 1f);  // #16A34A Yumusak Yesil
+        public static readonly Color Info           = new Color(0.008f, 0.518f, 0.780f, 1f);  // #0284C7 Temiz Mavi
+        public static readonly Color Gem            = new Color(0.486f, 0.227f, 0.929f, 1f);  // #7C3AED Elmas Mor
+        public static readonly Color Danger         = new Color(0.863f, 0.149f, 0.149f, 1f);  // #DC2626 Kontrollu Kirmizi
+        public static readonly Color SlateDark      = new Color(0.118f, 0.161f, 0.231f, 1f);  // #1E293B Koyu Lacivert
+        public static readonly Color SlateInactive  = new Color(0.200f, 0.255f, 0.333f, 1f);  // #334155 Pasif Sekme
+        public static readonly Color NavInactiveTxt = new Color(0.278f, 0.333f, 0.412f, 1f);  // #475569 Alt Bar Pasif
+        public static readonly Color Disabled       = new Color(0.580f, 0.639f, 0.722f, 1f);  // #94A3B8 Devre Disi
+        public static readonly Color SurfaceCream   = new Color(0.953f, 0.961f, 0.976f, 0.84f); // Yari Seffaf Buzlu Panel (%84)
+        public static readonly Color NavBarGlass    = new Color(0.973f, 0.980f, 0.988f, 0.88f); // Alt Bar Yari Seffaf (%88)
+        public static readonly Color HudPillGlass   = new Color(0.973f, 0.980f, 0.988f, 0.86f); // Ust HUD Yari Seffaf (%86)
+        public static readonly Color CardWhite      = new Color(1.000f, 1.000f, 1.000f, 0.90f); // Ferah Beyaz Kart (%90)
+        public static readonly Color CardMint       = new Color(0.910f, 0.992f, 0.953f, 0.90f); // Aktif Yesil Kart (%90)
+        public static readonly Color CardWarm       = new Color(1.000f, 0.976f, 0.906f, 0.90f); // Sicak Kart (%90)
+        public static readonly Color ScrollSoftBg   = new Color(0.059f, 0.090f, 0.165f, 0.06f); // Hafif Liste Alani
+        public static readonly Color ModalScrim     = new Color(0.059f, 0.090f, 0.165f, 0.62f); // Karartma
+        public static readonly Color TextDark       = new Color(0.059f, 0.090f, 0.165f, 1f);  // #0F172A Baslik
+        public static readonly Color TextBody       = new Color(0.200f, 0.255f, 0.333f, 1f);  // #334155 Govde
+    }
+
     public static class UIStyleHelper
     {
+        // Tum oyun UI yazilari icin merkezi boyut artisi (eski boyuta donmek icin 0 yapin)
+        public const int GlobalFontBoostPx = 3;
+
         public static Font DefaultFont => UITheme.UIFont;
 
         public static T GetOrAddComponent<T>(GameObject go) where T : Component
@@ -141,6 +172,8 @@ namespace CourierEmpire.UI
         // Geriye donuk uyumluluk (mevcut sahne Text bilesenlerini stillendirmek icin)
         public static void RestyleLegacyText(Text txt, UITextRole role, Color? overrideColor = null)
         {
+            // [ASAMA 1 - TESHIS] Runtime dinamik font ve BestFit mudahalesi devre disi
+            /*
             if (txt == null) return;
             var theme = UITheme.Current;
             int maxSize = theme.GetFontSize(role);
@@ -155,6 +188,7 @@ namespace CourierEmpire.UI
             txt.resizeTextMinSize = minSize;
             txt.resizeTextMaxSize = maxSize;
             txt.raycastTarget = false;
+            */
         }
 
         public static Button CreateStyledButton(
@@ -200,6 +234,8 @@ namespace CourierEmpire.UI
 
         public static void RestyleExistingButton(Button btn, UIButtonVariant variant, Sprite sprite = null)
         {
+            // [ASAMA 1 - TESHIS] Refresh aninda buton sprite/font yeniden stillendirmesi devre disi
+            /*
             if (btn == null) return;
             UITheme.Current.GetButtonColors(variant, out Color bg, out Color fg);
 
@@ -219,6 +255,7 @@ namespace CourierEmpire.UI
             {
                 RestyleLegacyText(legacyLbl, UITextRole.Body, fg);
             }
+            */
         }
 
         public static RectTransform CreateScrollView(Transform parent, string name, Vector2 min, Vector2 max, Color? bgColor = null)
@@ -254,19 +291,22 @@ namespace CourierEmpire.UI
         // Eski imzalarla uyumluluk
         public static Text CreateLabel(Transform parent, string name, string content, int minSize, int maxSize, Color color, TextAnchor align, Vector2 min, Vector2 max)
         {
+            int adjMin = Mathf.Max(10, minSize + GlobalFontBoostPx);
+            int adjMax = Mathf.Max(adjMin, maxSize + GlobalFontBoostPx);
+
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             Text txt = go.AddComponent<Text>();
             txt.font = UITheme.UIFont;
             txt.text = content;
-            txt.fontSize = maxSize;
+            txt.fontSize = adjMax;
             txt.fontStyle = FontStyle.Bold;
             txt.color = color;
             txt.alignment = align;
             txt.raycastTarget = false;
             txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = minSize;
-            txt.resizeTextMaxSize = maxSize;
+            txt.resizeTextMinSize = adjMin;
+            txt.resizeTextMaxSize = adjMax;
             SetAnchors(txt.rectTransform, min, max);
             return txt;
         }
@@ -277,6 +317,25 @@ namespace CourierEmpire.UI
             Button btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             labelText = CreateLabel(img.transform, "Lbl", label, minFont, maxFont, Color.white, TextAnchor.MiddleCenter, new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.94f));
+            return btn;
+        }
+
+        public static Button CreateIconButton(Transform parent, string name, Color bgColor, Sprite bgSprite, Sprite iconSprite, Vector2 min, Vector2 max, float iconPad = 0.24f)
+        {
+            Image img = CreatePanel(parent, name, bgColor, bgSprite, min, max, true);
+            Button btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+
+            if (iconSprite != null)
+            {
+                Image ico = CreatePanel(img.transform, "Icon", Color.white, iconSprite, new Vector2(iconPad, iconPad), new Vector2(1f - iconPad, 1f - iconPad), false);
+                ico.type = Image.Type.Simple;
+                ico.preserveAspect = true;
+            }
+            else
+            {
+                CreateLabel(img.transform, "Lbl", "×", 20, 28, Color.white, TextAnchor.MiddleCenter, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f));
+            }
             return btn;
         }
 

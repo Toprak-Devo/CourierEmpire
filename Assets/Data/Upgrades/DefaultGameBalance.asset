@@ -18,7 +18,7 @@ MonoBehaviour:
   hireCostMultiplier: 1.45
   initialMaxCouriers: 2
   baseSpeedUpgradeCost: 1200
-  speedUpgradeCostMultiplier: 1.5
+  speedUpgradeCostMultiplier: 1.2
   baseCourierSpeed: 5.5
   speedIncreasePerLevel: 0.85
   maxSpeedLevel: 15

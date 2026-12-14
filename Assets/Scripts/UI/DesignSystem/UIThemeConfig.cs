@@ -172,11 +172,11 @@ namespace CourierEmpire.UI
             {
                 if (_cachedUIFont == null)
                 {
-                    _cachedUIFont = Font.CreateDynamicFontFromOSFont(
-                        new[] { "Segoe UI Semibold", "Segoe UI", "Roboto", "Helvetica Neue", "Trebuchet MS", "Arial" },
-                        28);
-                    if (_cachedUIFont == null)
-                        _cachedUIFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    // [ASAMA 1 - TESHIS] Dinamik OS font olusturma devre disi; yerlesik Unity fontu kullaniliyor
+                    // _cachedUIFont = Font.CreateDynamicFontFromOSFont(
+                    //     new[] { "Segoe UI Semibold", "Segoe UI", "Roboto", "Helvetica Neue", "Trebuchet MS", "Arial" },
+                    //     28);
+                    _cachedUIFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 }
                 return _cachedUIFont;
             }

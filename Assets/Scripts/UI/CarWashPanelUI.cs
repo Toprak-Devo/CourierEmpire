@@ -34,6 +34,7 @@ namespace CourierEmpire.UI
         }
 
         private Sprite _cardSprite;
+        private Sprite _closeIconSprite;
         private Transform _modalRoot;
 
         private Text _txtSummaryLine;
@@ -62,19 +63,20 @@ namespace CourierEmpire.UI
         private bool _built;
         private float _liveProgressTimer;
 
-        private static readonly Color ColSubActive = new Color(0.08f, 0.72f, 0.74f, 1f);
-        private static readonly Color ColSubInactive = new Color(0.20f, 0.25f, 0.34f, 1f);
-        private static readonly Color ColGreen = new Color(0.18f, 0.72f, 0.34f, 1f);
-        private static readonly Color ColOrange = new Color(0.94f, 0.48f, 0.08f, 1f);
-        private static readonly Color ColBlue = new Color(0.14f, 0.56f, 0.86f, 1f);
-        private static readonly Color ColPurple = new Color(0.52f, 0.30f, 0.84f, 1f);
-        private static readonly Color ColRed = new Color(0.80f, 0.26f, 0.26f, 1f);
-        private static readonly Color ColDisabled = new Color(0.42f, 0.46f, 0.54f, 1f);
+        private static readonly Color ColSubActive = UIPalette.Primary;
+        private static readonly Color ColSubInactive = UIPalette.SlateInactive;
+        private static readonly Color ColGreen = UIPalette.Success;
+        private static readonly Color ColOrange = UIPalette.Secondary;
+        private static readonly Color ColBlue = UIPalette.Info;
+        private static readonly Color ColPurple = UIPalette.Gem;
+        private static readonly Color ColRed = UIPalette.Danger;
+        private static readonly Color ColDisabled = UIPalette.Disabled;
 
-        public void Initialize(Sprite cardSprite, Transform modalParent)
+        public void Initialize(Sprite cardSprite, Transform modalParent, Sprite closeIcon = null)
         {
             _cardSprite = cardSprite;
             _modalRoot = modalParent;
+            _closeIconSprite = closeIcon;
             if (!_built)
             {
                 BuildLayout();
@@ -135,48 +137,54 @@ namespace CourierEmpire.UI
 
         private void BuildLayout()
         {
+            // Panel basligi (diger tum alt panellerle birebir ayni hizada)
+            UIStyleHelper.CreateLabel(
+                transform, "Header", "OTO YIKAMA İŞLETMESİ", 24, 34,
+                UIPalette.TextDark, TextAnchor.MiddleCenter,
+                new Vector2(0.10f, 0.86f), new Vector2(0.86f, 0.97f));
+
             Image topBand = UIStyleHelper.CreatePanel(
-                transform, "SummaryBand", new Color(0.12f, 0.17f, 0.25f, 0.95f), _cardSprite,
-                new Vector2(0.02f, 0.78f), new Vector2(0.98f, 0.98f), false);
+                transform, "SummaryBand", UIPalette.SlateDark, _cardSprite,
+                new Vector2(0.03f, 0.72f), new Vector2(0.97f, 0.85f), false);
 
             _txtSummaryLine = UIStyleHelper.CreateLabel(
-                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", 14, 21,
-                Color.white, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.06f), new Vector2(0.62f, 0.94f));
+                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", 17, 24,
+                Color.white, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.06f), new Vector2(0.62f, 0.94f));
 
             _btnUpgradeBuilding = UIStyleHelper.CreateButton(
                 topBand.transform, "Btn_UpgradeBuilding", "BİNA YÜKSELT", ColGreen, _cardSprite,
-                new Vector2(0.64f, 0.12f), new Vector2(0.98f, 0.88f), out _txtUpgradeBuilding, 14, 20);
+                new Vector2(0.64f, 0.12f), new Vector2(0.97f, 0.88f), out _txtUpgradeBuilding, 17, 23);
             _imgUpgradeBuildingBg = _btnUpgradeBuilding.GetComponent<Image>();
             _btnUpgradeBuilding.onClick.AddListener(HandleUpgradeBuildingClicked);
 
             _btnTabBays = UIStyleHelper.CreateButton(
                 transform, "Sub_Bays", "PERONLAR", ColSubActive, _cardSprite,
-                new Vector2(0.02f, 0.65f), new Vector2(0.33f, 0.76f), out _, 14, 21);
+                new Vector2(0.03f, 0.60f), new Vector2(0.335f, 0.70f), out _, 18, 24);
             _imgTabBays = _btnTabBays.GetComponent<Image>();
             _btnTabBays.onClick.AddListener(() => SwitchSubView(SubView.Bays));
 
             _btnTabQueue = UIStyleHelper.CreateButton(
                 transform, "Sub_Queue", "KUYRUK", ColSubInactive, _cardSprite,
-                new Vector2(0.345f, 0.65f), new Vector2(0.655f, 0.76f), out _, 14, 21);
+                new Vector2(0.348f, 0.60f), new Vector2(0.652f, 0.70f), out _, 18, 24);
             _imgTabQueue = _btnTabQueue.GetComponent<Image>();
             _btnTabQueue.onClick.AddListener(() => SwitchSubView(SubView.Queue));
 
             _btnTabMgmt = UIStyleHelper.CreateButton(
                 transform, "Sub_Mgmt", "YÖNETİM", ColSubInactive, _cardSprite,
-                new Vector2(0.67f, 0.65f), new Vector2(0.98f, 0.76f), out _, 14, 21);
+                new Vector2(0.665f, 0.60f), new Vector2(0.97f, 0.70f), out _, 18, 24);
             _imgTabMgmt = _btnTabMgmt.GetComponent<Image>();
             _btnTabMgmt.onClick.AddListener(() => SwitchSubView(SubView.Management));
 
             _scrollContent = UIStyleHelper.CreateScrollView(
-                transform, "CarWash_ScrollView", new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.63f),
-                new Color(0.08f, 0.11f, 0.17f, 0.45f));
+                transform, "CarWash_ScrollView", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.58f),
+                UIPalette.ScrollSoftBg);
         }
 
         private void BuildStaffPickerModal()
         {
             Transform parent = _modalRoot != null ? _modalRoot : transform.root;
             Image overlay = UIStyleHelper.CreatePanel(
-                parent, "CarWash_StaffPicker_Modal", new Color(0f, 0f, 0f, 0.72f), null,
+                parent, "CarWash_StaffPicker_Modal", UIPalette.ModalScrim, null,
                 Vector2.zero, Vector2.one, true);
 
             Canvas c = overlay.gameObject.AddComponent<Canvas>();
@@ -185,16 +193,16 @@ namespace CourierEmpire.UI
             overlay.gameObject.AddComponent<GraphicRaycaster>();
 
             Image card = UIStyleHelper.CreatePanel(
-                overlay.transform, "PickerCard", new Color(0.12f, 0.16f, 0.24f, 0.98f), _cardSprite,
+                overlay.transform, "PickerCard", UIPalette.SurfaceCream, _cardSprite,
                 new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.82f), true);
 
             _txtStaffPickerTitle = UIStyleHelper.CreateLabel(
-                card.transform, "Title", "PERON PERSONELİ SEÇ", 18, 26,
-                Color.white, TextAnchor.MiddleLeft, new Vector2(0.05f, 0.88f), new Vector2(0.80f, 0.97f));
+                card.transform, "Title", "PERON PERSONELİ SEÇ", 20, 28,
+                UIPalette.TextDark, TextAnchor.MiddleLeft, new Vector2(0.05f, 0.88f), new Vector2(0.82f, 0.97f));
 
-            Button btnClose = UIStyleHelper.CreateButton(
-                card.transform, "Btn_ClosePicker", "X", ColRed, _cardSprite,
-                new Vector2(0.84f, 0.88f), new Vector2(0.96f, 0.97f), out _, 16, 24);
+            Button btnClose = UIStyleHelper.CreateIconButton(
+                card.transform, "Btn_ClosePicker", ColRed, _cardSprite, _closeIconSprite,
+                new Vector2(0.85f, 0.885f), new Vector2(0.96f, 0.965f), 0.26f);
             btnClose.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -203,7 +211,7 @@ namespace CourierEmpire.UI
 
             _staffPickerContent = UIStyleHelper.CreateScrollView(
                 card.transform, "PickerScroll", new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.85f),
-                new Color(0.08f, 0.11f, 0.17f, 0.65f));
+                UIPalette.ScrollSoftBg);
 
             _staffPickerOverlay = overlay.gameObject;
             _staffPickerOverlay.SetActive(false);
@@ -234,8 +242,8 @@ namespace CourierEmpire.UI
             if (_txtSummaryLine != null)
             {
                 _txtSummaryLine.text =
-                    $"OTO YIKAMA Sv.{cw.BuildingLevel}  |  Peron: {cw.ActiveWashingBayCount}/{cw.TotalBayCount} (Kap: {cw.MaxBayCapacity})\n" +
-                    $"Personel: {cw.StaffedBayCount}/{cw.TotalBayCount}  |  Kuyruk: {cw.WashQueue.Count}  |  Oto: {(cw.AutoWashEnabled ? "AÇIK" : "KAPALI")}";
+                    $"Bina Sv.{cw.BuildingLevel} • Peron: {cw.ActiveWashingBayCount}/{cw.TotalBayCount} (Kap: {cw.MaxBayCapacity})\n" +
+                    $"Personel: {cw.StaffedBayCount}/{cw.TotalBayCount} • Kuyruk: {cw.WashQueue.Count}";
             }
 
             if (_btnUpgradeBuilding != null && _txtUpgradeBuilding != null)
@@ -251,8 +259,8 @@ namespace CourierEmpire.UI
             if (_imgTabMgmt != null) _imgTabMgmt.color = _activeSubView == SubView.Management ? ColSubActive : ColSubInactive;
 
             _activeCardCount = 0;
-            float rowH = _activeSubView == SubView.Bays ? 138f : 124f;
-            float gap = 10f;
+            float rowH = _activeSubView == SubView.Bays ? 162f : 144f;
+            float gap = 12f;
 
             switch (_activeSubView)
             {
@@ -546,15 +554,15 @@ namespace CourierEmpire.UI
             Image iconImg = UIStyleHelper.CreatePanel(go.transform, "Icon", Color.white, null, new Vector2(0.02f, 0.16f), new Vector2(0.12f, 0.84f), false);
             iconImg.preserveAspect = true;
 
-            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", 15, 22, new Color(0.09f, 0.13f, 0.21f, 1f), TextAnchor.MiddleLeft, new Vector2(0.03f, 0.62f), new Vector2(0.57f, 0.95f));
-            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", 13, 18, new Color(0.26f, 0.32f, 0.42f, 1f), TextAnchor.MiddleLeft, new Vector2(0.03f, 0.34f), new Vector2(0.57f, 0.62f));
+            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", 19, 26, UIPalette.TextDark, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.62f), new Vector2(0.57f, 0.95f));
+            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", 15, 21, UIPalette.TextBody, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.34f), new Vector2(0.57f, 0.62f));
 
-            Image barBg = UIStyleHelper.CreatePanel(go.transform, "ProgBg", new Color(0.18f, 0.24f, 0.34f, 0.92f), _cardSprite, new Vector2(0.03f, 0.08f), new Vector2(0.57f, 0.31f), false);
-            Image barFill = UIStyleHelper.CreatePanel(barBg.transform, "ProgFill", new Color(0.10f, 0.72f, 0.82f, 1f), _cardSprite, Vector2.zero, new Vector2(0.2f, 1f), false);
-            Text barLbl = UIStyleHelper.CreateLabel(barBg.transform, "ProgLbl", "", 12, 16, Color.white, TextAnchor.MiddleCenter, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f));
+            Image barBg = UIStyleHelper.CreatePanel(go.transform, "ProgBg", UIPalette.SlateDark, _cardSprite, new Vector2(0.03f, 0.08f), new Vector2(0.57f, 0.32f), false);
+            Image barFill = UIStyleHelper.CreatePanel(barBg.transform, "ProgFill", UIPalette.PrimaryLight, _cardSprite, Vector2.zero, new Vector2(0.2f, 1f), false);
+            Text barLbl = UIStyleHelper.CreateLabel(barBg.transform, "ProgLbl", "", 14, 19, Color.white, TextAnchor.MiddleCenter, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f));
 
-            Button pBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Primary", "", ColGreen, _cardSprite, new Vector2(0.59f, 0.10f), new Vector2(0.78f, 0.90f), out Text pLbl, 13, 19);
-            Button sBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Secondary", "", ColBlue, _cardSprite, new Vector2(0.80f, 0.10f), new Vector2(0.98f, 0.90f), out Text sLbl, 13, 19);
+            Button pBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Primary", "", ColGreen, _cardSprite, new Vector2(0.59f, 0.10f), new Vector2(0.78f, 0.90f), out Text pLbl, 16, 22);
+            Button sBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Secondary", "", ColBlue, _cardSprite, new Vector2(0.80f, 0.10f), new Vector2(0.98f, 0.90f), out Text sLbl, 16, 22);
 
             var card = new PooledCard
             {

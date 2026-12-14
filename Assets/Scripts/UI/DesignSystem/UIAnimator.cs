@@ -112,7 +112,8 @@ namespace CourierEmpire.UI
 
         private void OnEnable()
         {
-            PlayOpen();
+            // [ASAMA 1 - TESHIS] Stretched RectTransform kaymasi ve alpha=0 baslatma devre disi
+            // PlayOpen();
         }
 
         private void Update()

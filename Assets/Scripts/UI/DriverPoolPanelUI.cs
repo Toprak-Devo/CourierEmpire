@@ -43,12 +43,12 @@ namespace CourierEmpire.UI
         private Image _imgTabManagers;
         private Button _btnInstantRefresh;
 
-        private static readonly Color ColTabActive = new Color(0.08f, 0.72f, 0.74f, 1f);
-        private static readonly Color ColTabInactive = new Color(0.20f, 0.25f, 0.34f, 1f);
-        private static readonly Color ColBtnBuy = new Color(0.95f, 0.46f, 0.08f, 1f);
-        private static readonly Color ColBtnAssign = new Color(0.08f, 0.68f, 0.70f, 1f);
-        private static readonly Color ColBtnDone = new Color(0.18f, 0.72f, 0.34f, 1f);
-        private static readonly Color ColBtnDisabled = new Color(0.45f, 0.49f, 0.56f, 1f);
+        private static readonly Color ColTabActive = UIPalette.Primary;
+        private static readonly Color ColTabInactive = UIPalette.SlateInactive;
+        private static readonly Color ColBtnBuy = UIPalette.Secondary;
+        private static readonly Color ColBtnAssign = UIPalette.Primary;
+        private static readonly Color ColBtnDone = UIPalette.Success;
+        private static readonly Color ColBtnDisabled = UIPalette.Disabled;
 
         public void Bind(Text timerTxt, RectTransform contentRoot, Sprite pillSprite)
         {
@@ -108,7 +108,7 @@ namespace CourierEmpire.UI
 
             _btnInstantRefresh = UIStyleHelper.CreateButton(
                 transform, "Btn_Gem_Refresh_Pool", $"YENİLE ({FleetManager.INSTANT_REFRESH_GEM_COST} Elmas)",
-                new Color(0.56f, 0.30f, 0.86f, 1f), rowSprite,
+                UIPalette.Gem, rowSprite,
                 new Vector2(0.66f, 0.69f), new Vector2(0.97f, 0.79f), out _, 14, 20);
             _btnInstantRefresh.onClick.AddListener(HandleInstantRefreshClicked);
 
@@ -368,9 +368,9 @@ namespace CourierEmpire.UI
             rt.anchorMax = new Vector2(0.99f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
 
-            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", 18, 25, new Color(0.10f, 0.14f, 0.22f, 1f), TextAnchor.MiddleLeft, new Vector2(0.03f, 0.50f), new Vector2(0.65f, 0.94f));
-            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", 15, 20, new Color(0.28f, 0.34f, 0.44f, 1f), TextAnchor.MiddleLeft, new Vector2(0.03f, 0.08f), new Vector2(0.65f, 0.48f));
-            Button btn = UIStyleHelper.CreateButton(go.transform, "Btn_Action", "", ColBtnBuy, rowSprite, new Vector2(0.67f, 0.10f), new Vector2(0.98f, 0.90f), out Text btnLbl, 16, 22);
+            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", 20, 27, UIPalette.TextDark, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.50f), new Vector2(0.65f, 0.94f));
+            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", 16, 22, UIPalette.TextBody, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.08f), new Vector2(0.65f, 0.48f));
+            Button btn = UIStyleHelper.CreateButton(go.transform, "Btn_Action", "", ColBtnBuy, rowSprite, new Vector2(0.67f, 0.10f), new Vector2(0.98f, 0.90f), out Text btnLbl, 17, 24);
 
             var pooled = new PooledRow
             {

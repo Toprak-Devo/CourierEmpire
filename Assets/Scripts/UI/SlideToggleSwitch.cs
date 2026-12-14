@@ -13,8 +13,8 @@ namespace CourierEmpire.UI
         private bool _isOn = true;
         private Action<bool> _onValueChanged;
 
-        private readonly Color _onColor = new Color(0.20f, 0.76f, 0.34f, 1f);
-        private readonly Color _offColor = new Color(0.45f, 0.49f, 0.56f, 1f);
+        private readonly Color _onColor = UIPalette.Primary;
+        private readonly Color _offColor = UIPalette.Disabled;
 
         public void Bind(Button btn, Image track, RectTransform knob, bool initialState, Action<bool> callback)
         {

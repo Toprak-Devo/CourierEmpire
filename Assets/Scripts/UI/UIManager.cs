@@ -21,7 +21,8 @@ namespace CourierEmpire.UI
         Vehicles = 1,
         Drivers = 2,
         Warehouses = 3,
-        Profile = 4
+        CarWash = 4,
+        Profile = 5
     }
 
     public class UIManager : MonoBehaviour
@@ -55,6 +56,11 @@ namespace CourierEmpire.UI
         public Text txtActiveVehicleLevel;
         public Button btnCardUpgradeVehicle;
         public Text txtCardUpgradePrice;
+
+        [Header("Ust Profil & Yikama Paneli")]
+        public Button btnTopProfile;
+        public GameObject panelCarWash;
+        public Sprite closeIconSprite;
 
         [Header("Alt Cekmece Panelleri")]
         public GameObject modalBackdrop;
@@ -108,16 +114,8 @@ namespace CourierEmpire.UI
         private bool _isDashboardExpanded;
         private Sprite _sharedCardSprite;
 
-        // Sehir/Depolar icindeki alt sekmeler: Depo/Bolgeler <-> Oto Yikama
-        private GameObject _warehouseSubContainer;
-        private GameObject _carWashSubContainer;
+        // Bagimsiz Oto Yikama Paneli
         private CarWashPanelUI _carWashPanelUI;
-        private Button _btnCitySubWarehouse;
-        private Image _imgCitySubWarehouse;
-        private Button _btnCitySubCarWash;
-        private Image _imgCitySubCarWash;
-        private Text _txtCitySubCarWash;
-        private bool _showingCarWashSubTab;
 
         // Sehir Prestij Butonlari
         private readonly List<Button> _cityHubButtons = new List<Button>(3);
@@ -127,13 +125,13 @@ namespace CourierEmpire.UI
         // Kayit Sifirlama Onay Modali
         private GameObject _confirmResetModal;
 
-        private static readonly Color ColNavActive = new Color(0.08f, 0.78f, 0.80f, 1f);
+        private static readonly Color ColNavActive = UIPalette.Primary;
         private static readonly Color ColNavInactiveBg = new Color(1f, 1f, 1f, 0f);
-        private static readonly Color ColNavInactiveContent = new Color(0.24f, 0.29f, 0.38f, 1f);
-        private static readonly Color ColSubInactive = new Color(0.18f, 0.24f, 0.34f, 1f);
-        private static readonly Color ColGreen = new Color(0.16f, 0.74f, 0.36f, 1f);
-        private static readonly Color ColAmber = new Color(0.95f, 0.56f, 0.06f, 1f);
-        private static readonly Color ColDisabled = new Color(0.36f, 0.40f, 0.48f, 1f);
+        private static readonly Color ColNavInactiveContent = UIPalette.NavInactiveTxt;
+        private static readonly Color ColSubInactive = UIPalette.SlateInactive;
+        private static readonly Color ColGreen = UIPalette.Success;
+        private static readonly Color ColAmber = UIPalette.Secondary;
+        private static readonly Color ColDisabled = UIPalette.Disabled;
 
         private void Awake()
         {
@@ -183,11 +181,21 @@ namespace CourierEmpire.UI
             if (btnAddGemsBonus != null) btnAddGemsBonus.gameObject.SetActive(false);
 #endif
 
-            // Panel_Vehicles icine eksik Hiz & Gelir butonlarini duzgunce yerlestir
+            // Ust-Sol Profil Fotografi butonu (Inspector'dan atanmamissa sahneden bul)
+            if (btnTopProfile == null)
+            {
+                Transform topProfTr = transform.Find("Top_HUD/Btn_TopProfile");
+                if (topProfTr != null) btnTopProfile = topProfTr.GetComponent<Button>();
+            }
+
+            // Panel_Vehicles: net yazi boyutlari + Hiz & Gelir butonlari
             EnhanceVehiclesPanel();
 
-            // Panel_Warehouses icine [Depo & Bolgeler | Oto Yikama] ve Sehirler ekle
+            // Panel_Warehouses: sadece Depo, 4 Bolge ve 3 Sehir (ferah yerlesim)
             EnhanceWarehousesPanel();
+
+            // Panel_CarWash: bagimsiz Oto Yikama sekmesi
+            EnsureCarWashPanel();
 
             // Kayit sifirlama 2 adimli onay modali
             BuildConfirmResetModal();
@@ -197,31 +205,46 @@ namespace CourierEmpire.UI
         {
             if (panelVehicles == null) return;
 
+            Transform headerTr = panelVehicles.transform.Find("Header");
+            if (headerTr != null) UIStyleHelper.SetAnchors(headerTr.GetComponent<RectTransform>(), new Vector2(0.10f, 0.86f), new Vector2(0.86f, 0.97f));
+
+            Transform subTr = panelVehicles.transform.Find("Sub");
+            if (subTr != null) UIStyleHelper.SetAnchors(subTr.GetComponent<RectTransform>(), new Vector2(0.04f, 0.75f), new Vector2(0.96f, 0.85f));
+
             if (btnOpenVehicleGallery != null)
-                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.04f, 0.49f), new Vector2(0.96f, 0.66f));
+            {
+                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.04f, 0.54f), new Vector2(0.96f, 0.72f));
+                BoostButtonLabel(txtOpenVehicleGallery, 22, 32);
+            }
 
             if (btnUpgradeGallery != null)
-                UIStyleHelper.SetAnchors(btnUpgradeGallery.GetComponent<RectTransform>(), new Vector2(0.04f, 0.27f), new Vector2(0.49f, 0.45f));
+            {
+                UIStyleHelper.SetAnchors(btnUpgradeGallery.GetComponent<RectTransform>(), new Vector2(0.04f, 0.30f), new Vector2(0.49f, 0.50f));
+                BoostButtonLabel(txtUpgradeGallery, 20, 28);
+            }
 
             if (btnUpgradeFleet != null)
-                UIStyleHelper.SetAnchors(btnUpgradeFleet.GetComponent<RectTransform>(), new Vector2(0.51f, 0.27f), new Vector2(0.96f, 0.45f));
+            {
+                UIStyleHelper.SetAnchors(btnUpgradeFleet.GetComponent<RectTransform>(), new Vector2(0.51f, 0.30f), new Vector2(0.96f, 0.50f));
+                BoostButtonLabel(txtUpgradeFleet, 20, 28);
+            }
 
             if (btnUpgradeSpeed == null)
             {
                 btnUpgradeSpeed = UIStyleHelper.CreateButton(
                     panelVehicles.transform, "Btn_UpgradeSpeed", "HIZ YÜKSELT",
-                    new Color(0.14f, 0.56f, 0.86f, 1f), _sharedCardSprite,
-                    new Vector2(0.04f, 0.05f), new Vector2(0.49f, 0.23f),
-                    out txtUpgradeSpeed, 15, 22);
+                    UIPalette.Info, _sharedCardSprite,
+                    new Vector2(0.04f, 0.06f), new Vector2(0.49f, 0.26f),
+                    out txtUpgradeSpeed, 20, 28);
             }
 
             if (btnUpgradeIncome == null)
             {
                 btnUpgradeIncome = UIStyleHelper.CreateButton(
                     panelVehicles.transform, "Btn_UpgradeIncome", "GELİR YÜKSELT",
-                    new Color(0.18f, 0.68f, 0.36f, 1f), _sharedCardSprite,
-                    new Vector2(0.51f, 0.05f), new Vector2(0.96f, 0.23f),
-                    out txtUpgradeIncome, 15, 22);
+                    UIPalette.Success, _sharedCardSprite,
+                    new Vector2(0.51f, 0.06f), new Vector2(0.96f, 0.26f),
+                    out txtUpgradeIncome, 20, 28);
             }
         }
 
@@ -232,48 +255,48 @@ namespace CourierEmpire.UI
             Transform headerTr = panelWarehouses.transform.Find("Header");
             if (headerTr != null)
             {
+                UIStyleHelper.SetAnchors(headerTr.GetComponent<RectTransform>(), new Vector2(0.10f, 0.86f), new Vector2(0.86f, 0.97f));
                 Text hTxt = headerTr.GetComponent<Text>();
-                if (hTxt != null) hTxt.text = "DEPO, BÖLGELER & OTO YIKAMA";
+                if (hTxt != null) hTxt.text = "DEPOLAR & BÖLGELER";
             }
 
-            // Ust alt-sekme seridi: [DEPO & BOLGELER] | [OTO YIKAMA]
-            _btnCitySubWarehouse = UIStyleHelper.CreateButton(
-                panelWarehouses.transform, "SubTab_Warehouse", "DEPO & BÖLGELER",
-                ColNavActive, _sharedCardSprite,
-                new Vector2(0.04f, 0.70f), new Vector2(0.49f, 0.79f), out _, 14, 20);
-            _imgCitySubWarehouse = _btnCitySubWarehouse.GetComponent<Image>();
-            _btnCitySubWarehouse.onClick.AddListener(() => SetCitySubTab(false));
+            // Tek sutunlu, asagi kaydirilabilir dikey liste (Depo + 4 Bolge + 3 Sehir)
+            RectTransform scrollContent = UIStyleHelper.CreateScrollView(
+                panelWarehouses.transform, "Warehouse_ScrollView",
+                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.84f),
+                UIPalette.ScrollSoftBg);
 
-            _btnCitySubCarWash = UIStyleHelper.CreateButton(
-                panelWarehouses.transform, "SubTab_CarWash", "OTO YIKAMA",
-                ColSubInactive, _sharedCardSprite,
-                new Vector2(0.51f, 0.70f), new Vector2(0.96f, 0.79f), out _txtCitySubCarWash, 14, 20);
-            _imgCitySubCarWash = _btnCitySubCarWash.GetComponent<Image>();
-            _btnCitySubCarWash.onClick.AddListener(() => SetCitySubTab(true));
+            float y = -8f;
+            float rowH = 104f;
+            float gap = 10f;
+            float secH = 42f;
 
-            // 1. Depo, Bolgeler ve Sehirler kapsayicisi
-            GameObject whContainer = new GameObject("Warehouse_SubContainer");
-            whContainer.transform.SetParent(panelWarehouses.transform, false);
-            UIStyleHelper.SetAnchors(whContainer.AddComponent<RectTransform>(), new Vector2(0f, 0.02f), new Vector2(1f, 0.68f));
-            _warehouseSubContainer = whContainer;
-
+            // 1. Depo Yukseltme (Tek satir tam genislik)
             if (btnUpgradeWarehouse != null)
             {
-                btnUpgradeWarehouse.transform.SetParent(whContainer.transform, false);
-                UIStyleHelper.SetAnchors(btnUpgradeWarehouse.GetComponent<RectTransform>(), new Vector2(0.04f, 0.74f), new Vector2(0.96f, 0.96f));
+                PlaceInVerticalScroll(btnUpgradeWarehouse.GetComponent<RectTransform>(), scrollContent, y, 114f);
+                BoostButtonLabel(txtUpgradeWarehouse, 20, 26);
+                y -= (114f + gap + 4f);
             }
 
-            Vector2[] regMins = { new Vector2(0.04f, 0.50f), new Vector2(0.51f, 0.50f), new Vector2(0.04f, 0.26f), new Vector2(0.51f, 0.26f) };
-            Vector2[] regMaxs = { new Vector2(0.49f, 0.71f), new Vector2(0.96f, 0.71f), new Vector2(0.49f, 0.47f), new Vector2(0.96f, 0.47f) };
+            // 2. Bolgeler Basligi + 4 Bolge (her biri tek satir)
+            CreateSectionTitleInScroll(scrollContent, "Sec_Regions", "TESLİMAT BÖLGELERİ", y, secH);
+            y -= (secH + 4f);
 
             for (int i = 0; i < regionUnlockButtons.Count && i < 4; i++)
             {
                 if (regionUnlockButtons[i] != null)
                 {
-                    regionUnlockButtons[i].transform.SetParent(whContainer.transform, false);
-                    UIStyleHelper.SetAnchors(regionUnlockButtons[i].GetComponent<RectTransform>(), regMins[i], regMaxs[i]);
+                    PlaceInVerticalScroll(regionUnlockButtons[i].GetComponent<RectTransform>(), scrollContent, y, rowH);
+                    if (i < regionButtonTexts.Count) BoostButtonLabel(regionButtonTexts[i], 19, 25);
+                    y -= (rowH + gap);
                 }
             }
+
+            // 3. Sehirler Basligi + 3 Sehir (her biri tek satir)
+            y -= 4f;
+            CreateSectionTitleInScroll(scrollContent, "Sec_Cities", "ŞEHİRLER (PRESTİJ)", y, secH);
+            y -= (secH + 4f);
 
             _cityHubButtons.Clear();
             _cityHubBackgrounds.Clear();
@@ -281,17 +304,17 @@ namespace CourierEmpire.UI
 
             var cityMgr = CityPrestigeManager.Instance;
             int cityCount = cityMgr != null ? Mathf.Min(3, cityMgr.Cities.Count) : 3;
-            float width = 0.293f;
-            float gap = 0.02f;
 
             for (int i = 0; i < cityCount; i++)
             {
                 int capturedIdx = i;
-                float xMin = 0.04f + i * (width + gap);
                 Button cBtn = UIStyleHelper.CreateButton(
-                    whContainer.transform, $"Btn_City_{i}", $"Şehir {i + 1}",
-                    new Color(0.22f, 0.28f, 0.40f, 1f), _sharedCardSprite,
-                    new Vector2(xMin, 0.02f), new Vector2(xMin + width, 0.23f), out Text cLbl, 13, 19);
+                    scrollContent, $"Btn_City_{i}", $"Şehir {i + 1}",
+                    UIPalette.SlateInactive, _sharedCardSprite,
+                    Vector2.zero, Vector2.one, out Text cLbl, 19, 25);
+
+                PlaceInVerticalScroll(cBtn.GetComponent<RectTransform>(), scrollContent, y, rowH);
+                y -= (rowH + gap);
 
                 cBtn.onClick.AddListener(() =>
                 {
@@ -308,21 +331,83 @@ namespace CourierEmpire.UI
                 _cityHubLabels.Add(cLbl);
             }
 
-            // 2. Oto Yikama alt kapsayicisi
-            GameObject cwContainer = new GameObject("CarWash_SubContainer");
-            cwContainer.transform.SetParent(panelWarehouses.transform, false);
-            UIStyleHelper.SetAnchors(cwContainer.AddComponent<RectTransform>(), new Vector2(0f, 0.02f), new Vector2(1f, 0.68f));
-            _carWashSubContainer = cwContainer;
-            _carWashPanelUI = cwContainer.AddComponent<CarWashPanelUI>();
-            _carWashPanelUI.Initialize(_sharedCardSprite, transform);
+            scrollContent.sizeDelta = new Vector2(0f, Mathf.Abs(y) + 16f);
+        }
 
-            SetCitySubTab(false, playSound: false);
+        private static void PlaceInVerticalScroll(RectTransform rt, RectTransform content, float yTop, float height)
+        {
+            if (rt == null || content == null) return;
+            rt.SetParent(content, false);
+            rt.anchorMin = new Vector2(0.015f, 1f);
+            rt.anchorMax = new Vector2(0.985f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, yTop);
+            rt.sizeDelta = new Vector2(0f, height);
+        }
+
+        private static void CreateSectionTitleInScroll(RectTransform content, string name, string title, float yTop, float height)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(content, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            PlaceInVerticalScroll(rt, content, yTop, height);
+
+            Text txt = go.AddComponent<Text>();
+            txt.font = UIStyleHelper.DefaultFont;
+            txt.text = title;
+            txt.fontStyle = FontStyle.Bold;
+            txt.color = UIPalette.NavInactiveTxt;
+            txt.alignment = TextAnchor.MiddleLeft;
+            txt.raycastTarget = false;
+            txt.resizeTextForBestFit = true;
+            txt.resizeTextMinSize = 15 + UIStyleHelper.GlobalFontBoostPx;
+            txt.resizeTextMaxSize = 21 + UIStyleHelper.GlobalFontBoostPx;
+            txt.fontSize = 21 + UIStyleHelper.GlobalFontBoostPx;
+        }
+
+        private void EnsureCarWashPanel()
+        {
+            if (modalBackdrop == null) return;
+
+            if (panelCarWash == null)
+            {
+                Transform existing = modalBackdrop.transform.Find("Panel_CarWash");
+                if (existing != null)
+                {
+                    panelCarWash = existing.gameObject;
+                }
+                else
+                {
+                    panelCarWash = new GameObject("Panel_CarWash");
+                    panelCarWash.transform.SetParent(modalBackdrop.transform, false);
+                    UIStyleHelper.SetAnchors(panelCarWash.AddComponent<RectTransform>(), Vector2.zero, Vector2.one);
+                }
+            }
+
+            // Kapatma butonu daima en ustte kalsin
+            if (btnCloseModal != null) btnCloseModal.transform.SetAsLastSibling();
+
+            _carWashPanelUI = UIStyleHelper.GetOrAddComponent<CarWashPanelUI>(panelCarWash);
+            _carWashPanelUI.Initialize(_sharedCardSprite, transform, closeIconSprite);
+            panelCarWash.SetActive(false);
+        }
+
+        private static void BoostButtonLabel(Text lbl, int minSize, int maxSize)
+        {
+            if (lbl == null) return;
+            int adjMin = Mathf.Max(10, minSize + UIStyleHelper.GlobalFontBoostPx);
+            int adjMax = Mathf.Max(adjMin, maxSize + UIStyleHelper.GlobalFontBoostPx);
+            lbl.resizeTextForBestFit = true;
+            lbl.resizeTextMinSize = adjMin;
+            lbl.resizeTextMaxSize = adjMax;
+            lbl.fontSize = adjMax;
+            lbl.fontStyle = FontStyle.Bold;
         }
 
         private void BuildConfirmResetModal()
         {
             Image overlay = UIStyleHelper.CreatePanel(
-                transform, "Confirm_Reset_Modal", new Color(0f, 0f, 0f, 0.72f), null,
+                transform, "Confirm_Reset_Modal", UIPalette.ModalScrim, null,
                 Vector2.zero, Vector2.one, true);
 
             Canvas c = overlay.gameObject.AddComponent<Canvas>();
@@ -331,28 +416,28 @@ namespace CourierEmpire.UI
             overlay.gameObject.AddComponent<GraphicRaycaster>();
 
             Image card = UIStyleHelper.CreatePanel(
-                overlay.transform, "Card", new Color(0.13f, 0.17f, 0.24f, 0.98f), _sharedCardSprite,
+                overlay.transform, "Card", UIPalette.SurfaceCream, _sharedCardSprite,
                 new Vector2(0.08f, 0.36f), new Vector2(0.92f, 0.64f), true);
 
             UIStyleHelper.CreateLabel(
                 card.transform, "Title", "KAYDI SIFIRLA?", 22, 32,
-                new Color(1f, 0.42f, 0.38f, 1f), TextAnchor.MiddleCenter,
+                UIPalette.Danger, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.70f), new Vector2(0.94f, 0.94f));
 
             UIStyleHelper.CreateLabel(
                 card.transform, "Desc", "Tüm ilerleme, araçlar, şoförler ve para sıfırlanacak.\nEmin misin?", 16, 22,
-                Color.white, TextAnchor.MiddleCenter,
+                UIPalette.TextBody, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.68f));
 
             Button btnCancel = UIStyleHelper.CreateButton(
                 card.transform, "Btn_Cancel", "İPTAL",
-                new Color(0.32f, 0.38f, 0.48f, 1f), _sharedCardSprite,
+                UIPalette.SlateInactive, _sharedCardSprite,
                 new Vector2(0.06f, 0.08f), new Vector2(0.47f, 0.29f), out _, 18, 24);
             btnCancel.onClick.AddListener(() => { AudioManager.Instance?.PlayClick(); _confirmResetModal.SetActive(false); });
 
             Button btnConfirm = UIStyleHelper.CreateButton(
                 card.transform, "Btn_Confirm", "EVET, SIFIRLA",
-                new Color(0.84f, 0.22f, 0.22f, 1f), _sharedCardSprite,
+                UIPalette.Danger, _sharedCardSprite,
                 new Vector2(0.53f, 0.08f), new Vector2(0.94f, 0.29f), out _, 18, 24);
             btnConfirm.onClick.AddListener(ExecuteConfirmedReset);
 
@@ -360,28 +445,21 @@ namespace CourierEmpire.UI
             _confirmResetModal.SetActive(false);
         }
 
-        private void SetCitySubTab(bool showCarWash, bool playSound = true)
-        {
-            if (playSound) AudioManager.Instance?.PlayClick();
-            _showingCarWashSubTab = showCarWash;
-
-            if (_warehouseSubContainer != null) _warehouseSubContainer.SetActive(!showCarWash);
-            if (_carWashSubContainer != null) _carWashSubContainer.SetActive(showCarWash);
-            if (_imgCitySubWarehouse != null) _imgCitySubWarehouse.color = showCarWash ? ColSubInactive : ColNavActive;
-            if (_imgCitySubCarWash != null) _imgCitySubCarWash.color = showCarWash ? ColNavActive : ColSubInactive;
-
-            if (showCarWash) _carWashPanelUI?.RefreshAll();
-            else RefreshWarehousesPanel();
-        }
-
         public void OpenCarWashTab()
         {
-            SwitchTab(GameTab.Warehouses);
-            SetCitySubTab(true, playSound: false);
+            SwitchTab(GameTab.CarWash);
         }
 
         private void BindEvents()
         {
+            if (btnTopProfile != null)
+            {
+                btnTopProfile.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.PlayClick();
+                    SwitchTab(_activeTab == GameTab.Profile ? GameTab.Home : GameTab.Profile);
+                });
+            }
             if (btnToggleDashboard != null)
             {
                 btnToggleDashboard.onClick.AddListener(() =>
@@ -689,6 +767,7 @@ namespace CourierEmpire.UI
             if (panelVehicles != null) panelVehicles.SetActive(tab == GameTab.Vehicles);
             if (panelDrivers != null) panelDrivers.SetActive(tab == GameTab.Drivers);
             if (panelWarehouses != null) panelWarehouses.SetActive(tab == GameTab.Warehouses);
+            if (panelCarWash != null) panelCarWash.SetActive(tab == GameTab.CarWash);
             if (panelProfile != null) panelProfile.SetActive(tab == GameTab.Profile);
             if (panelSettingsSub != null) panelSettingsSub.SetActive(false);
 
@@ -764,9 +843,18 @@ namespace CourierEmpire.UI
                 if (txtCardUpgradePrice != null) txtCardUpgradePrice.text = "ARAÇ AL >";
             }
 
+            // Alt bar Yikama sekmesi canli sayaci
+            if (navButtonLabels != null && navButtonLabels.Count > 4 && navButtonLabels[4] != null)
+            {
+                var cwMgr = CarWashManager.Instance;
+                int washPending = cwMgr != null ? (cwMgr.ActiveWashingBayCount + cwMgr.WashQueue.Count) : 0;
+                navButtonLabels[4].text = washPending > 0 ? $"Yıkama ({washPending})" : "Yıkama";
+            }
+
             // 3. Aktif Cekmece Paneli
             if (_activeTab == GameTab.Vehicles) RefreshVehiclesPanel();
             else if (_activeTab == GameTab.Warehouses) RefreshWarehousesPanel();
+            else if (_activeTab == GameTab.CarWash) _carWashPanelUI?.RefreshAll();
             else if (_activeTab == GameTab.Profile) RefreshProfilePanel(deliveries, companyLevel, estHourly);
         }
 
@@ -803,13 +891,13 @@ namespace CourierEmpire.UI
                 if (fleet.IsSpeedMaxLevel)
                 {
                     btnUpgradeSpeed.interactable = false;
-                    txtUpgradeSpeed.text = $"HIZ MAX (Sv.{fleet.VehicleSpeedLevel})";
+                    txtUpgradeSpeed.text = $"HIZ MAX\nSv.{fleet.VehicleSpeedLevel}";
                 }
                 else
                 {
                     double spdCost = fleet.GetSpeedUpgradeCost();
                     btnUpgradeSpeed.interactable = eco.CanAfford(spdCost);
-                    txtUpgradeSpeed.text = $"HIZ Sv.{fleet.VehicleSpeedLevel} (₺{spdCost:N0})";
+                    txtUpgradeSpeed.text = $"HIZ Sv.{fleet.VehicleSpeedLevel}\n₺{spdCost:N0}";
                 }
             }
 
@@ -818,32 +906,19 @@ namespace CourierEmpire.UI
                 if (eco.IsIncomeMaxLevel)
                 {
                     btnUpgradeIncome.interactable = false;
-                    txtUpgradeIncome.text = $"GELİR MAX (Sv.{eco.IncomeLevel})";
+                    txtUpgradeIncome.text = $"GELİR MAX\nSv.{eco.IncomeLevel}";
                 }
                 else
                 {
                     double incCost = eco.GetIncomeUpgradeCost();
                     btnUpgradeIncome.interactable = eco.CanAfford(incCost);
-                    txtUpgradeIncome.text = $"GELİR Sv.{eco.IncomeLevel} (₺{incCost:N0})";
+                    txtUpgradeIncome.text = $"GELİR Sv.{eco.IncomeLevel}\n₺{incCost:N0}";
                 }
             }
         }
 
         private void RefreshWarehousesPanel()
         {
-            var cw = CarWashManager.Instance;
-            if (_txtCitySubCarWash != null && cw != null)
-            {
-                int pending = cw.ActiveWashingBayCount + cw.WashQueue.Count;
-                _txtCitySubCarWash.text = pending > 0 ? $"OTO YIKAMA ({pending})" : "OTO YIKAMA";
-            }
-
-            if (_showingCarWashSubTab)
-            {
-                _carWashPanelUI?.RefreshAll();
-                return;
-            }
-
             var eco = EconomyManager.Instance;
             var wh = WarehouseManager.Instance;
             var reg = RegionManager.Instance;
@@ -853,16 +928,20 @@ namespace CourierEmpire.UI
 
             if (btnUpgradeWarehouse != null && txtUpgradeWarehouse != null)
             {
+                Image whBg = btnUpgradeWarehouse.GetComponent<Image>();
                 if (wh.IsMaxLevel)
                 {
                     btnUpgradeWarehouse.interactable = false;
-                    txtUpgradeWarehouse.text = $"DEPO MAX Sv.{wh.WarehouseLevel} (Kap: {wh.MaxCourierCapacity})";
+                    if (whBg != null) whBg.color = ColGreen;
+                    txtUpgradeWarehouse.text = $"DEPO MAX (Sv.{wh.WarehouseLevel})  •  {wh.MaxCourierCapacity} Araç Kapasitesi";
                 }
                 else
                 {
                     double cost = wh.GetUpgradeCost();
-                    btnUpgradeWarehouse.interactable = eco.CanAfford(cost);
-                    txtUpgradeWarehouse.text = $"DEPO Sv.{wh.WarehouseLevel} (Park: {wh.MaxCourierCapacity}) - ₺{cost:N0}";
+                    bool canUp = eco.CanAfford(cost);
+                    btnUpgradeWarehouse.interactable = canUp;
+                    if (whBg != null) whBg.color = canUp ? ColNavActive : ColDisabled;
+                    txtUpgradeWarehouse.text = $"DEPO Sv.{wh.WarehouseLevel} ({wh.MaxCourierCapacity} Park)  •  Yükselt: ₺{cost:N0}";
                 }
             }
 
@@ -873,15 +952,19 @@ namespace CourierEmpire.UI
                 {
                     var r = list[i];
                     float effMult = RegionManager.GetEffectiveMultiplier(r);
+                    Image rBg = regionUnlockButtons[i].GetComponent<Image>();
                     if (r.isUnlocked)
                     {
                         regionUnlockButtons[i].interactable = false;
-                        regionButtonTexts[i].text = $"{r.regionName} [{effMult:0.00}x]";
+                        if (rBg != null) rBg.color = ColGreen;
+                        regionButtonTexts[i].text = $"{r.regionName}  •  {effMult:0.00}x  •  AÇIK";
                     }
                     else
                     {
-                        regionUnlockButtons[i].interactable = reg.CanUnlockRegion(r, out string lockReason);
-                        regionButtonTexts[i].text = $"{r.regionName} ({effMult:0.00}x)\n{lockReason}";
+                        bool canOpen = reg.CanUnlockRegion(r, out string lockReason);
+                        regionUnlockButtons[i].interactable = canOpen;
+                        if (rBg != null) rBg.color = canOpen ? ColAmber : ColSubInactive;
+                        regionButtonTexts[i].text = $"{r.regionName} ({effMult:0.00}x)  •  {lockReason}";
                     }
                 }
             }
@@ -898,21 +981,21 @@ namespace CourierEmpire.UI
                     {
                         _cityHubButtons[i].interactable = false;
                         _cityHubBackgrounds[i].color = ColGreen;
-                        _cityHubLabels[i].text = $"Şehir {i + 1} [{c.incomeMultiplier:0.0}x]\nAKTİF";
+                        _cityHubLabels[i].text = $"Şehir {i + 1} ({c.incomeMultiplier:0.0}x)  •  AKTİF";
                     }
                     else if (c.isUnlocked)
                     {
                         _cityHubButtons[i].interactable = true;
                         _cityHubBackgrounds[i].color = ColNavActive;
-                        _cityHubLabels[i].text = $"Şehir {i + 1} [{c.incomeMultiplier:0.0}x]\nGEÇ";
+                        _cityHubLabels[i].text = $"Şehir {i + 1} ({c.incomeMultiplier:0.0}x)  •  GEÇİŞ YAP";
                     }
                     else
                     {
                         bool canUnlock = compLvl >= c.requiredLevel && eco.CanAfford(c.unlockCost);
                         _cityHubButtons[i].interactable = canUnlock;
-                        _cityHubBackgrounds[i].color = canUnlock ? ColAmber : ColDisabled;
-                        string req = compLvl < c.requiredLevel ? $"Sv.{c.requiredLevel}" : $"₺{c.unlockCost:N0}";
-                        _cityHubLabels[i].text = $"Şehir {i + 1} ({c.incomeMultiplier:0.0}x)\n{req}";
+                        _cityHubBackgrounds[i].color = canUnlock ? ColAmber : ColSubInactive;
+                        string req = compLvl < c.requiredLevel ? $"Seviye {c.requiredLevel} Gerekli" : $"Aç: ₺{c.unlockCost:N0}";
+                        _cityHubLabels[i].text = $"Şehir {i + 1} ({c.incomeMultiplier:0.0}x)  •  {req}";
                     }
                 }
             }
@@ -925,16 +1008,18 @@ namespace CourierEmpire.UI
             if (eco == null || fleet == null) return;
 
             if (txtProfileTitleName != null)
-                txtProfileTitleName.text = $"COURIER EMPIRE LOJİSTİK (Sv.{companyLevel})";
+                txtProfileTitleName.text = $"COURIER EMPIRE LOJİSTİK\nŞirket Seviyesi: {companyLevel}";
 
             if (txtProfileStats != null)
             {
                 double netProfit = eco.TotalEarned - eco.TotalSpent;
                 double cwExpense = eco.TotalWashExpenses + eco.TotalSalaryExpenses;
                 txtProfileStats.text =
-                    $"• Toplam Teslimat: {deliveries}  |  Galeri Sv.{fleet.GalleryLevel} / Filo Sv.{fleet.FleetLevel}\n" +
-                    $"• Araçlar: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots} (Yolda: {fleet.ActiveCourierCount})  |  Oto Yıkama Gider: ₺{cwExpense:N0}\n" +
-                    $"• Saatlik Gelir: ₺{estHourly:N0}/sa  |  Net Kâr: ₺{netProfit:N0}";
+                    $"• Toplam Teslimat: {deliveries}    • Saatlik: ₺{estHourly:N0}/sa\n" +
+                    $"• Filo: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots} Araç ({fleet.ActiveCourierCount} Yolda)\n" +
+                    $"• Galeri: Sv.{fleet.GalleryLevel}    • Filo: Sv.{fleet.FleetLevel}\n" +
+                    $"• Oto Yıkama Gideri: ₺{cwExpense:N0}\n" +
+                    $"• Net Kâr: ₺{netProfit:N0}";
             }
         }
     }
