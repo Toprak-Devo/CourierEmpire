@@ -1,10 +1,33 @@
 using System;
 using UnityEngine;
 using CourierEmpire.Company;
+using CourierEmpire.Progression;
 using CourierEmpire.Regions;
 
 namespace CourierEmpire.Economy
 {
+    public enum RandomRewardKind
+    {
+        Cash = 0,
+        Gems = 1,
+        Xp = 2,
+        ComboCashAndGems = 3
+    }
+
+    public struct ClaimedRewardInfo
+    {
+        public RandomRewardKind Kind;
+        public string SourceTitle;
+        public string HeadlineLabel;
+        public string DetailLabel;
+        public double CashAmount;
+        public int GemAmount;
+        public int XpAmount;
+        public double PrimaryNumericTarget;
+        public string PrimaryPrefix;
+        public string PrimarySuffix;
+    }
+
     public class EconomyManager : MonoBehaviour
     {
         public static EconomyManager Instance { get; private set; }
@@ -25,6 +48,8 @@ namespace CourierEmpire.Economy
         public double TotalSpent { get; private set; }
         public double TotalWashExpenses { get; private set; }
         public double TotalSalaryExpenses { get; private set; }
+        public double TotalPenaltyExpenses { get; private set; }
+        public int LateDeliveriesCount { get; private set; }
         public int IncomeUpgradeLevel { get; private set; } = 1;
         public int IncomeLevel => IncomeUpgradeLevel;
         public int MaxIncomeLevel => balanceConfig != null ? Mathf.Max(1, balanceConfig.maxIncomeLevel) : 20;
@@ -209,6 +234,8 @@ namespace CourierEmpire.Economy
             TotalSpent = 0;
             TotalWashExpenses = 0;
             TotalSalaryExpenses = 0;
+            TotalPenaltyExpenses = 0;
+            LateDeliveriesCount = 0;
             IncomeUpgradeLevel = 1;
             _lastDailyGiftClaimTicks = 0;
             RollNextRandomDailyGift();
@@ -248,18 +275,111 @@ namespace CourierEmpire.Economy
 
         public bool TryClaimDailyGift()
         {
+            return TryClaimDailyGift(out _);
+        }
+
+        public bool TryClaimDailyGift(out ClaimedRewardInfo reward)
+        {
+            reward = default;
             RefreshDailyGiftState();
             if (!IsDailyGiftAvailable) return false;
 
-            if (_nextDailyGiftType == 1)
+            int playerLvl = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
+            double levelScale = 1.0 + Math.Max(0, playerLvl - 1) * 0.14;
+
+            // Tiklandigi anda rastgele odul turu ve miktari belirlenir
+            int roll = UnityEngine.Random.Range(0, 100);
+            int baseDailyXp = PlayerLevelSystem.Instance != null
+                ? PlayerLevelSystem.Instance.Config.xpSources.xpPerDailyGift
+                : 120;
+
+            if (roll < 40)
             {
-                AddGems(_nextDailyGiftAmount);
-                LastClaimedDailyGiftMessage = $"Günlük Hediye: +{_nextDailyGiftAmount} Elmas Kazandın!";
+                // Rastgele Nakit
+                int[] cashPool = { 750, 1100, 1500, 2000, 2600 };
+                double cash = Math.Round(cashPool[UnityEngine.Random.Range(0, cashPool.Length)] * levelScale / 50.0) * 50.0;
+                AddMoney(cash);
+                ExperienceManager.Instance?.AwardDailyGiftXp();
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.Cash,
+                    SourceTitle = "GÜNLÜK ÖDÜL KAZANDIN!",
+                    HeadlineLabel = $"+₺{cash:N0}",
+                    DetailLabel = $"Sürpriz Nakit Ödülü • +{baseDailyXp} XP",
+                    CashAmount = cash,
+                    XpAmount = baseDailyXp,
+                    PrimaryNumericTarget = cash,
+                    PrimaryPrefix = "+₺",
+                    PrimarySuffix = ""
+                };
+                LastClaimedDailyGiftMessage = $"Günlük Ödül: +₺{cash:N0} Kazandın!";
+            }
+            else if (roll < 70)
+            {
+                // Rastgele Elmas
+                int[] gemPool = { 10, 15, 20, 25, 35 };
+                int gems = gemPool[UnityEngine.Random.Range(0, gemPool.Length)];
+                AddGems(gems);
+                ExperienceManager.Instance?.AwardDailyGiftXp();
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.Gems,
+                    SourceTitle = "GÜNLÜK ÖDÜL KAZANDIN!",
+                    HeadlineLabel = $"+{gems} ELMAS",
+                    DetailLabel = $"Sürpriz Elmas Paketi • +{baseDailyXp} XP",
+                    GemAmount = gems,
+                    XpAmount = baseDailyXp,
+                    PrimaryNumericTarget = gems,
+                    PrimaryPrefix = "+",
+                    PrimarySuffix = " ELMAS"
+                };
+                LastClaimedDailyGiftMessage = $"Günlük Ödül: +{gems} Elmas Kazandın!";
+            }
+            else if (roll < 85)
+            {
+                // Rastgele XP Paketi
+                int[] xpPool = { 180, 250, 320, 420 };
+                int bonusXp = xpPool[UnityEngine.Random.Range(0, xpPool.Length)];
+                PlayerLevelSystem.Instance?.AddXp(bonusXp, "daily_random_xp");
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.Xp,
+                    SourceTitle = "GÜNLÜK ÖDÜL KAZANDIN!",
+                    HeadlineLabel = $"+{bonusXp} XP",
+                    DetailLabel = "Sürpriz Deneyim (XP) Takviyesi!",
+                    XpAmount = bonusXp,
+                    PrimaryNumericTarget = bonusXp,
+                    PrimaryPrefix = "+",
+                    PrimarySuffix = " XP"
+                };
+                LastClaimedDailyGiftMessage = $"Günlük Ödül: +{bonusXp} XP Kazandın!";
             }
             else
             {
-                AddMoney(_nextDailyGiftAmount);
-                LastClaimedDailyGiftMessage = $"Günlük Hediye: +₺{_nextDailyGiftAmount:N0} Kazandın!";
+                // Rastgele Super Kombo (Nakit + Elmas)
+                double cash = Math.Round(UnityEngine.Random.Range(900, 1900) * levelScale / 50.0) * 50.0;
+                int gems = UnityEngine.Random.Range(8, 21);
+                AddMoney(cash);
+                AddGems(gems);
+                ExperienceManager.Instance?.AwardDailyGiftXp();
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.ComboCashAndGems,
+                    SourceTitle = "SÜPER SÜRPRİZ ÖDÜL!",
+                    HeadlineLabel = $"+₺{cash:N0}",
+                    DetailLabel = $"+{gems} Elmas ve +{baseDailyXp} XP Bonus!",
+                    CashAmount = cash,
+                    GemAmount = gems,
+                    XpAmount = baseDailyXp,
+                    PrimaryNumericTarget = cash,
+                    PrimaryPrefix = "+₺",
+                    PrimarySuffix = ""
+                };
+                LastClaimedDailyGiftMessage = $"Süper Ödül: +₺{cash:N0} & +{gems} Elmas!";
             }
 
             _lastDailyGiftClaimTicks = DateTime.UtcNow.Ticks;
@@ -300,12 +420,32 @@ namespace CourierEmpire.Economy
             return payable;
         }
 
+        /// <summary>
+        /// Trafik gecikmesi sonucu musteri memnuniyetsizligi paket tazminatini keser (kasayi eksiye dusurmez).
+        /// </summary>
+        public double ChargePackagePenalty(double amount)
+        {
+            LateDeliveriesCount++;
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || amount <= 0) return 0;
+            double payable = Math.Min(CurrentMoney, Math.Round(amount));
+            if (payable <= 0) return 0;
+
+            CurrentMoney = Math.Round(CurrentMoney - payable);
+            TotalSpent = Math.Round(TotalSpent + payable);
+            TotalPenaltyExpenses = Math.Round(TotalPenaltyExpenses + payable);
+
+            OnMoneyChanged?.Invoke(CurrentMoney);
+            return payable;
+        }
+
         public float GetGlobalIncomeMultiplier()
         {
             float regionMult = RegionManager.Instance != null ? RegionManager.Instance.TotalRegionBonusMultiplier : 1.0f;
+            float progRegionMult = UnlockManager.Instance != null ? UnlockManager.Instance.TotalRegionIncomeMultiplier : 1.0f;
+            float bizMult = BusinessManager.Instance != null ? BusinessManager.Instance.TotalBusinessIncomeMultiplier : 1.0f;
             float mgrMult = OperationsManager.Instance != null ? OperationsManager.Instance.ManagerIncomeMultiplier : 1.0f;
             float cityMult = CityPrestigeManager.Instance != null ? CityPrestigeManager.Instance.ActiveCityIncomeMultiplier : 1.0f;
-            return CurrentIncomeMultiplier * regionMult * mgrMult * cityMult;
+            return CurrentIncomeMultiplier * regionMult * progRegionMult * bizMult * mgrMult * cityMult;
         }
 
         public double GetIncomeUpgradeCost()

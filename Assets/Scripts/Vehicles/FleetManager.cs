@@ -11,6 +11,17 @@ using CourierEmpire.Warehouse;
 
 namespace CourierEmpire.Vehicles
 {
+    public enum VehicleAssignmentResult
+    {
+        Success = 0,
+        InvalidDriver = 1,
+        DriverAlreadyAssignedToVehicle = 2,
+        DriverAssignedToCarWash = 3,
+        NoAvailableVehicle = 4,
+        VehicleAlreadyOccupied = 5,
+        VehicleUnavailable = 6
+    }
+
     [Serializable]
     public class OwnedVehicleUnit
     {
@@ -20,6 +31,7 @@ namespace CourierEmpire.Vehicles
         public int assignedDriverId = -1;
         public float dirtiness;
         public bool isInCarWash;
+        public bool isOutOfService;
         public CourierController worldController;
     }
 
@@ -32,6 +44,7 @@ namespace CourierEmpire.Vehicles
         public int assignedDriverId = -1;
         public float dirtiness;
         public bool isInCarWash;
+        public bool isOutOfService;
     }
 
     [Serializable]
@@ -58,6 +71,7 @@ namespace CourierEmpire.Vehicles
 
         public const float DRIVER_POOL_REFRESH_SECONDS = 1200f;
         public const int INSTANT_REFRESH_GEM_COST = 5;
+        public const int MAX_VISIBLE_ROAD_COURIERS = 6;
 
         [Header("Arac Siniflari (Galeri Lv.1 -> Lv.5)")]
         [SerializeField] private List<VehicleTierConfig> vehicleTiers = new List<VehicleTierConfig>();
@@ -122,10 +136,75 @@ namespace CourierEmpire.Vehicles
                 int active = 0;
                 for (int i = 0; i < _ownedVehicles.Count; i++)
                 {
-                    if (_ownedVehicles[i].assignedDriverId >= 0 && !_ownedVehicles[i].isInCarWash) active++;
+                    var v = _ownedVehicles[i];
+                    if (v.assignedDriverId >= 0 && IsVehicleOperational(v)) active++;
                 }
                 return active;
             }
+        }
+
+        public bool IsVehicleOperational(OwnedVehicleUnit veh)
+        {
+            return veh != null && !veh.isOutOfService && !veh.isInCarWash && veh.worldController != null;
+        }
+
+        public bool IsVehicleAvailableForAssignment(OwnedVehicleUnit veh)
+        {
+            return IsVehicleOperational(veh) && veh.assignedDriverId < 0;
+        }
+
+        public int GetAvailableVehicleCount()
+        {
+            int count = 0;
+            for (int i = 0; i < _ownedVehicles.Count; i++)
+            {
+                if (IsVehicleAvailableForAssignment(_ownedVehicles[i])) count++;
+            }
+            return count;
+        }
+
+        public int GetOperationalVehicleCount()
+        {
+            int count = 0;
+            for (int i = 0; i < _ownedVehicles.Count; i++)
+            {
+                if (IsVehicleOperational(_ownedVehicles[i])) count++;
+            }
+            return count;
+        }
+
+        public int GetOutOfServiceVehicleCount()
+        {
+            int count = 0;
+            for (int i = 0; i < _ownedVehicles.Count; i++)
+            {
+                if (_ownedVehicles[i] != null && _ownedVehicles[i].isOutOfService) count++;
+            }
+            return count;
+        }
+
+        public int GetIdleDriverCount()
+        {
+            int count = 0;
+            for (int i = 0; i < _hiredDrivers.Count; i++)
+            {
+                if (_hiredDrivers[i] != null && _hiredDrivers[i].IsIdle) count++;
+            }
+            return count;
+        }
+
+        public void SetVehicleOutOfService(string unitId, bool outOfService)
+        {
+            OwnedVehicleUnit veh = GetVehicleByUnitId(unitId);
+            if (veh == null) return;
+
+            veh.isOutOfService = outOfService;
+            if (veh.worldController != null)
+            {
+                veh.worldController.SetOutOfService(outOfService);
+            }
+            RefreshVisualRoadCap();
+            OnFleetChanged?.Invoke();
         }
 
         public int CurrentVehicleTierIndex
@@ -263,7 +342,27 @@ namespace CourierEmpire.Vehicles
             {
                 veh.worldController.SetInCarWash(inCarWash);
             }
+            RefreshVisualRoadCap();
             OnFleetChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Sehirde gorsel kalabalik olusmamasi icin ayni anda yolda en fazla MAX_VISIBLE_ROAD_COURIERS (6)
+        /// aktif kurye gosterilir; diger aktif araclar arka planda eksiksiz gelir uretmeye devam eder.
+        /// </summary>
+        public void RefreshVisualRoadCap()
+        {
+            int visibleAssigned = 0;
+            for (int i = 0; i < _ownedVehicles.Count; i++)
+            {
+                var v = _ownedVehicles[i];
+                if (v == null || v.worldController == null) continue;
+
+                bool isActive = v.assignedDriverId >= 0 && IsVehicleOperational(v);
+                bool allowShow = isActive && visibleAssigned < MAX_VISIBLE_ROAD_COURIERS;
+                if (allowShow) visibleAssigned++;
+                v.worldController.SetAllowedVisualOnRoad(allowShow);
+            }
         }
 
         public void ApplyVehicleDirtinessPerformance(OwnedVehicleUnit veh)
@@ -428,7 +527,7 @@ namespace CourierEmpire.Vehicles
             for (int i = 0; i < _ownedVehicles.Count; i++)
             {
                 var v = _ownedVehicles[i];
-                if (v.assignedDriverId < 0 || v.isInCarWash) continue;
+                if (v.assignedDriverId < 0 || !IsVehicleOperational(v)) continue;
 
                 float tierMult = GetTierRewardMultiplier(v.tierIndex);
                 HiredDriverUnit drv = GetDriverById(v.assignedDriverId);
@@ -522,7 +621,8 @@ namespace CourierEmpire.Vehicles
                     displayName = v.displayName,
                     assignedDriverId = v.assignedDriverId,
                     dirtiness = v.dirtiness,
-                    isInCarWash = v.isInCarWash
+                    isInCarWash = v.isInCarWash,
+                    isOutOfService = v.isOutOfService
                 });
             }
             return list;
@@ -633,8 +733,10 @@ namespace CourierEmpire.Vehicles
                         assignedDriverId = -1,
                         dirtiness = Mathf.Clamp(rec.dirtiness, 0f, 100f),
                         isInCarWash = false,
+                        isOutOfService = rec.isOutOfService,
                         worldController = ctrl
                     };
+                    ctrl.SetOutOfService(unit.isOutOfService);
                     _ownedVehicles.Add(unit);
                     ApplyVehicleDirtinessPerformance(unit);
                 }
@@ -659,7 +761,9 @@ namespace CourierEmpire.Vehicles
                 EnsureDefaultStarterVehicleAndDriver();
             }
 
+            ValidateFleetConsistency();
             RefreshAllCourierSpeeds();
+            RefreshVisualRoadCap();
             OnFleetChanged?.Invoke();
         }
 
@@ -670,7 +774,9 @@ namespace CourierEmpire.Vehicles
             FleetLevel = Mathf.Max(FleetLevel, Mathf.CeilToInt(Mathf.Max(1, savedCourierCount) / 2f));
             VehicleSpeedLevel = Mathf.Clamp(savedSpeedLevel, 1, MaxSpeedLevel);
             EnsureDefaultStarterVehicleAndDriver();
+            ValidateFleetConsistency();
             RefreshAllCourierSpeeds();
+            RefreshVisualRoadCap();
             OnFleetChanged?.Invoke();
         }
 
@@ -816,6 +922,7 @@ namespace CourierEmpire.Vehicles
                 AssignDriverToVehicle(idleDriver.driverId, newSlotIndex, false);
             }
 
+            RefreshVisualRoadCap();
             OnFleetChanged?.Invoke();
             return true;
         }
@@ -845,10 +952,10 @@ namespace CourierEmpire.Vehicles
             candidate.staffLevel = 1;
             _hiredDrivers.Add(candidate);
 
-            // Bos arac varsa otomatik ata
+            // Sadece musait ve calisir durumda (arizali/yikamada olmayan, sofor atanmamis) arac varsa otomatik ata
             for (int i = 0; i < _ownedVehicles.Count; i++)
             {
-                if (_ownedVehicles[i].assignedDriverId < 0)
+                if (IsVehicleAvailableForAssignment(_ownedVehicles[i]))
                 {
                     AssignDriverToVehicle(candidate.driverId, i, false);
                     break;
@@ -861,44 +968,118 @@ namespace CourierEmpire.Vehicles
 
         public bool TryAssignHiredDriverToEmptyVehicle(int driverId)
         {
+            return TryAssignHiredDriverToEmptyVehicle(driverId, out _, out _);
+        }
+
+        /// <summary>
+        /// Lojistik operasyon kurali:
+        /// 1. Kullanilabilir (arizali/yikamada olmayan ve soforu bulunmayan) arac sayisini kontrol eder.
+        /// 2. Uygun arac yoksa islem iptal edilir, sofor durumu korunur, hicbir kaynak harcanmaz ve "Yeterli araç yok!" doner.
+        /// 3. Ayni araca iki sofor veya bir sofore iki arac atanmasini engeller.
+        /// </summary>
+        public bool TryAssignHiredDriverToEmptyVehicle(int driverId, out VehicleAssignmentResult result, out string userMessage)
+        {
+            ValidateFleetConsistency();
+
             HiredDriverUnit drv = GetDriverById(driverId);
-            if (drv == null) return false;
+            if (drv == null)
+            {
+                result = VehicleAssignmentResult.InvalidDriver;
+                userMessage = "Şoför bulunamadı!";
+                return false;
+            }
+
+            if (drv.IsAssignedToVehicle && drv.assignedVehicleSlot < _ownedVehicles.Count)
+            {
+                result = VehicleAssignmentResult.DriverAlreadyAssignedToVehicle;
+                userMessage = "Şoför zaten bir araca atanmış!";
+                return false;
+            }
+
+            if (drv.IsAssignedToCarWash)
+            {
+                result = VehicleAssignmentResult.DriverAssignedToCarWash;
+                userMessage = "Personel oto yıkama görevinde!";
+                return false;
+            }
+
+            if (GetAvailableVehicleCount() <= 0)
+            {
+                result = VehicleAssignmentResult.NoAvailableVehicle;
+                userMessage = "Yeterli araç yok!";
+                return false;
+            }
 
             for (int i = 0; i < _ownedVehicles.Count; i++)
             {
-                if (_ownedVehicles[i].assignedDriverId < 0)
+                if (IsVehicleAvailableForAssignment(_ownedVehicles[i]))
                 {
-                    AssignDriverToVehicle(driverId, i, true);
-                    return true;
+                    return TryAssignDriverToVehicle(driverId, i, out result, out userMessage, notify: true);
                 }
             }
 
+            result = VehicleAssignmentResult.NoAvailableVehicle;
+            userMessage = "Yeterli araç yok!";
             return false;
         }
 
-        public void AssignDriverToVehicle(int driverId, int vehicleSlot, bool notify = true)
+        public bool TryAssignDriverToVehicle(
+            int driverId,
+            int vehicleSlot,
+            out VehicleAssignmentResult result,
+            out string userMessage,
+            bool notify = true,
+            bool allowReassignFromCarWash = false)
         {
             HiredDriverUnit drv = GetDriverById(driverId);
-            if (drv == null || vehicleSlot < 0 || vehicleSlot >= _ownedVehicles.Count) return;
-
-            // Gorev cakismasini onle: personel oto yikama peronundaysa once oradan cikar
-            if (drv.assignedCarWashBayId >= 0 && CarWashManager.Instance != null)
+            if (drv == null)
             {
-                CarWashManager.Instance.UnassignStaffFromBay(drv.assignedCarWashBayId, notify: false);
+                result = VehicleAssignmentResult.InvalidDriver;
+                userMessage = "Şoför bulunamadı!";
+                return false;
             }
 
-            // Klonlamayi onle: personel baska aracta ise once oradan cikar
-            if (drv.assignedVehicleSlot >= 0 && drv.assignedVehicleSlot != vehicleSlot && drv.assignedVehicleSlot < _ownedVehicles.Count)
+            if (vehicleSlot < 0 || vehicleSlot >= _ownedVehicles.Count)
             {
-                UnassignDriverFromVehicle(drv.assignedVehicleSlot, false);
+                result = VehicleAssignmentResult.NoAvailableVehicle;
+                userMessage = "Yeterli araç yok!";
+                return false;
             }
 
             OwnedVehicleUnit veh = _ownedVehicles[vehicleSlot];
+            if (!IsVehicleOperational(veh))
+            {
+                result = VehicleAssignmentResult.VehicleUnavailable;
+                userMessage = "Yeterli araç yok!";
+                return false;
+            }
 
+            // Ayni arac iki farkli sofore atanamaz
             if (veh.assignedDriverId >= 0 && veh.assignedDriverId != driverId)
             {
-                HiredDriverUnit oldDrv = GetDriverById(veh.assignedDriverId);
-                if (oldDrv != null) oldDrv.assignedVehicleSlot = -1;
+                result = VehicleAssignmentResult.VehicleAlreadyOccupied;
+                userMessage = "Bu araçta zaten başka bir şoför var!";
+                return false;
+            }
+
+            // Tekrarlanan / cakisan atamayi engelle
+            if (drv.IsAssignedToVehicle && drv.assignedVehicleSlot != vehicleSlot)
+            {
+                result = VehicleAssignmentResult.DriverAlreadyAssignedToVehicle;
+                userMessage = "Şoför zaten başka bir araçta görevli!";
+                return false;
+            }
+
+            if (drv.IsAssignedToCarWash && !allowReassignFromCarWash)
+            {
+                result = VehicleAssignmentResult.DriverAssignedToCarWash;
+                userMessage = "Personel oto yıkama görevinde!";
+                return false;
+            }
+
+            if (drv.assignedCarWashBayId >= 0 && CarWashManager.Instance != null)
+            {
+                CarWashManager.Instance.UnassignStaffFromBay(drv.assignedCarWashBayId, notify: false);
             }
 
             veh.assignedDriverId = driverId;
@@ -907,11 +1088,73 @@ namespace CourierEmpire.Vehicles
             float tierReward = GetTierRewardMultiplier(veh.tierIndex);
             if (veh.worldController != null)
             {
+                veh.worldController.SetOutOfService(veh.isOutOfService);
                 veh.worldController.SetDriverAssigned(true, drv.speedBonus, drv.rewardBonus * tierReward);
                 ApplyVehicleDirtinessPerformance(veh);
             }
 
+            RefreshVisualRoadCap();
             if (notify) OnFleetChanged?.Invoke();
+
+            result = VehicleAssignmentResult.Success;
+            userMessage = $"{drv.driverName}, {veh.displayName} aracına atandı.";
+            return true;
+        }
+
+        public void AssignDriverToVehicle(int driverId, int vehicleSlot, bool notify = true)
+        {
+            TryAssignDriverToVehicle(driverId, vehicleSlot, out _, out _, notify, allowReassignFromCarWash: true);
+        }
+
+        /// <summary>
+        /// Arac ve sofor eslesmelerinin cift yonlu tutarliligini dogrular:
+        /// - Ayni araca iki sofor baglanamaz.
+        /// - Ayni sofor iki araca veya hem araca hem oto yikamaya baglanamaz.
+        /// - Soforsuz veya arizali araclar yola cikamaz.
+        /// </summary>
+        public void ValidateFleetConsistency()
+        {
+            var seenDrivers = new HashSet<int>();
+
+            for (int i = 0; i < _hiredDrivers.Count; i++)
+            {
+                if (_hiredDrivers[i] != null)
+                    _hiredDrivers[i].assignedVehicleSlot = -1;
+            }
+
+            for (int i = 0; i < _ownedVehicles.Count; i++)
+            {
+                var veh = _ownedVehicles[i];
+                if (veh == null) continue;
+
+                if (veh.assignedDriverId >= 0)
+                {
+                    HiredDriverUnit drv = GetDriverById(veh.assignedDriverId);
+                    if (drv == null || drv.IsAssignedToCarWash || !seenDrivers.Add(drv.driverId))
+                    {
+                        veh.assignedDriverId = -1;
+                        if (veh.worldController != null)
+                            veh.worldController.SetDriverAssigned(false);
+                    }
+                    else
+                    {
+                        drv.assignedVehicleSlot = i;
+                        if (veh.worldController != null)
+                        {
+                            veh.worldController.SetOutOfService(veh.isOutOfService);
+                            if (!veh.worldController.HasAssignedDriver)
+                            {
+                                float tierReward = GetTierRewardMultiplier(veh.tierIndex);
+                                veh.worldController.SetDriverAssigned(true, drv.speedBonus, drv.rewardBonus * tierReward);
+                            }
+                        }
+                    }
+                }
+                else if (veh.worldController != null && veh.worldController.HasAssignedDriver)
+                {
+                    veh.worldController.SetDriverAssigned(false);
+                }
+            }
         }
 
         public void UnassignDriverFromVehicle(int vehicleSlot, bool notify = true)
@@ -931,6 +1174,7 @@ namespace CourierEmpire.Vehicles
                 veh.worldController.SetDriverAssigned(false);
             }
 
+            RefreshVisualRoadCap();
             if (notify) OnFleetChanged?.Invoke();
         }
 

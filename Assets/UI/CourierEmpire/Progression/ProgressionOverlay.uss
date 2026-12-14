@@ -1,0 +1,754 @@
+:root {
+    --cream: rgb(247, 244, 236);
+    --card-bg: rgba(255, 255, 255, 0.96);
+    --teal: rgb(13, 148, 136);
+    --teal-dark: rgb(15, 118, 110);
+    --amber: rgb(245, 133, 11);
+    --amber-dark: rgb(194, 96, 8);
+    --green: rgb(22, 163, 74);
+    --green-dark: rgb(21, 128, 61);
+    --purple: rgb(124, 58, 237);
+    --ink: rgb(30, 41, 59);
+    --body: rgb(71, 85, 105);
+    --muted: rgb(115, 130, 150);
+    --border-soft: rgb(224, 229, 236);
+    --slate-locked: rgb(198, 206, 217);
+}
+
+.prog-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.hidden {
+    display: none;
+}
+
+.modal-scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(15, 23, 42, 0.56);
+    align-items: center;
+    justify-content: center;
+    padding: 36px 26px;
+}
+
+.modal-scrim--deep {
+    background-color: rgba(15, 23, 42, 0.72);
+}
+
+/* ANA HUB PANELI */
+.hub-sheet {
+    width: 100%;
+    height: 92%;
+    max-width: 1020px;
+    background-color: rgba(247, 244, 236, 0.96);
+    border-radius: 34px;
+    border-width: 3px;
+    border-color: rgba(255, 255, 255, 0.92);
+    padding: 22px 20px 18px 20px;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 1;
+    scale: 1 1;
+    transition-property: opacity, scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+.hub-sheet--closed {
+    opacity: 0;
+    scale: 0.93 0.93;
+}
+
+.hub-header {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--card-bg);
+    border-radius: 24px;
+    border-width: 2px;
+    border-color: var(--border-soft);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.hub-level-circle {
+    width: 82px;
+    height: 82px;
+    border-radius: 41px;
+    background-color: var(--amber);
+    border-width: 4px;
+    border-color: var(--amber-dark);
+    align-items: center;
+    justify-content: center;
+    margin-right: 16px;
+    flex-shrink: 0;
+}
+
+.hub-level-number {
+    font-size: 34px;
+    color: white;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.hub-level-sub {
+    font-size: 16px;
+    color: rgba(255, 255, 255, 0.92);
+    -unity-font-style: bold;
+    margin-top: -4px;
+}
+
+.hub-header-info {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 12px;
+}
+
+.hub-rank-title {
+    font-size: 28px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.hub-xp-label {
+    font-size: 20px;
+    color: var(--body);
+    margin-top: 2px;
+    margin-bottom: 6px;
+}
+
+.hub-xp-track {
+    height: 16px;
+    background-color: rgb(226, 232, 240);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.hub-xp-fill {
+    height: 100%;
+    width: 20%;
+    background-color: var(--teal);
+    border-radius: 8px;
+}
+
+.close-btn {
+    width: 66px;
+    height: 66px;
+    border-radius: 33px;
+    background-color: rgb(239, 68, 68);
+    border-width: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: rgb(185, 28, 28);
+    color: white;
+    font-size: 30px;
+    -unity-font-style: bold;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.close-btn--light {
+    background-color: rgba(15, 23, 42, 0.32);
+    border-bottom-color: rgba(15, 23, 42, 0.5);
+}
+
+/* SEKME CUBUGU */
+.tab-bar {
+    flex-direction: row;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.tab-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 68px;
+    margin: 0 5px;
+    border-radius: 18px;
+    background-color: var(--card-bg);
+    border-width: 2px;
+    border-color: var(--border-soft);
+    border-bottom-width: 5px;
+    color: var(--body);
+    font-size: 21px;
+    -unity-font-style: bold;
+}
+
+.tab-btn--active {
+    background-color: var(--teal);
+    border-color: var(--teal-dark);
+    border-bottom-color: var(--teal-dark);
+    color: white;
+}
+
+.summary-strip {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.summary-pill {
+    flex-grow: 1;
+    background-color: var(--card-bg);
+    border-radius: 14px;
+    border-width: 2px;
+    border-color: var(--border-soft);
+    padding: 8px 14px;
+    margin: 0 5px;
+    font-size: 20px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.summary-pill--accent {
+    background-color: rgba(13, 148, 136, 0.12);
+    border-color: rgba(13, 148, 136, 0.35);
+    color: var(--teal-dark);
+}
+
+.hub-scroll {
+    flex-grow: 1;
+}
+
+.hub-content {
+    flex-direction: column;
+    padding: 4px 4px 20px 4px;
+}
+
+/* BOLGE HARITA KARTLARI (ACIK / YAKINDA / KILITLI) */
+.region-card {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--card-bg);
+    border-radius: 24px;
+    border-width: 3px;
+    border-color: var(--teal);
+    border-bottom-width: 6px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+}
+
+.region-card--coming {
+    background-color: rgba(244, 240, 232, 0.94);
+    border-color: var(--amber);
+    opacity: 0.92;
+}
+
+.region-card--locked {
+    background-color: rgba(218, 224, 234, 0.88);
+    border-color: rgb(148, 163, 184);
+    opacity: 0.82;
+}
+
+.region-icon-box {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16px;
+    flex-shrink: 0;
+}
+
+.region-icon-text {
+    font-size: 30px;
+    color: white;
+    -unity-font-style: bold;
+}
+
+.region-card-info {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 12px;
+}
+
+.region-card-title {
+    font-size: 26px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.region-card-sub {
+    font-size: 20px;
+    color: var(--body);
+    margin-top: 3px;
+    white-space: normal;
+}
+
+.region-card-meta {
+    font-size: 19px;
+    color: var(--teal-dark);
+    -unity-font-style: bold;
+    margin-top: 6px;
+    white-space: normal;
+}
+
+.region-status-pill {
+    padding: 10px 16px;
+    border-radius: 16px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: white;
+    flex-shrink: 0;
+    -unity-text-align: middle-center;
+}
+
+.region-status-pill--open {
+    background-color: var(--green);
+}
+
+.region-status-pill--coming {
+    background-color: var(--amber);
+}
+
+.region-status-pill--locked {
+    background-color: rgb(100, 116, 139);
+}
+
+/* ISLETME & GOREV & KILIT KARTLARI */
+.item-card {
+    flex-direction: column;
+    background-color: var(--card-bg);
+    border-radius: 22px;
+    border-width: 2px;
+    border-color: var(--border-soft);
+    border-bottom-width: 5px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+}
+
+.item-card--locked {
+    background-color: rgba(226, 232, 240, 0.86);
+    border-color: rgb(180, 190, 205);
+}
+
+.item-card--ready {
+    border-color: var(--green);
+    background-color: rgba(240, 253, 244, 0.98);
+}
+
+.item-top-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.item-title {
+    font-size: 25px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.item-badge {
+    padding: 5px 12px;
+    border-radius: 12px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: white;
+    background-color: var(--teal);
+    flex-shrink: 0;
+    margin-left: 10px;
+}
+
+.item-badge--locked {
+    background-color: rgb(100, 116, 139);
+}
+
+.item-badge--done {
+    background-color: var(--green);
+}
+
+.item-desc {
+    font-size: 20px;
+    color: var(--body);
+    white-space: normal;
+    margin-bottom: 10px;
+}
+
+.item-footer-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.item-reward-text {
+    font-size: 20px;
+    color: var(--amber-dark);
+    -unity-font-style: bold;
+    flex-shrink: 1;
+    white-space: normal;
+    margin-right: 10px;
+}
+
+.action-btn {
+    height: 62px;
+    min-width: 220px;
+    padding: 0 20px;
+    border-radius: 16px;
+    border-width: 0;
+    border-bottom-width: 4px;
+    background-color: var(--teal);
+    border-bottom-color: var(--teal-dark);
+    color: white;
+    font-size: 21px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+.action-btn--buy {
+    background-color: var(--amber);
+    border-bottom-color: var(--amber-dark);
+}
+
+.action-btn--claim {
+    background-color: var(--green);
+    border-bottom-color: var(--green-dark);
+}
+
+.action-btn--disabled {
+    background-color: rgb(160, 174, 192);
+    border-bottom-color: rgb(113, 128, 150);
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.quest-track {
+    height: 14px;
+    background-color: rgb(226, 232, 240);
+    border-radius: 7px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.quest-fill {
+    height: 100%;
+    background-color: var(--teal);
+    border-radius: 7px;
+}
+
+.section-heading {
+    font-size: 22px;
+    color: var(--teal-dark);
+    -unity-font-style: bold;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+/* BOLGE BILGI MODALI */
+.dialog-card {
+    width: 100%;
+    max-width: 940px;
+    max-height: 86%;
+    background-color: var(--cream);
+    border-radius: 32px;
+    border-width: 3px;
+    border-color: white;
+    overflow: hidden;
+    flex-direction: column;
+    opacity: 1;
+    scale: 1 1;
+    transition-property: opacity, scale;
+    transition-duration: 0.18s;
+}
+
+.dialog-card--closed {
+    opacity: 0;
+    scale: 0.9 0.9;
+}
+
+.region-banner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 22px;
+    background-color: var(--teal);
+    flex-shrink: 0;
+}
+
+.region-banner-left {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 12px;
+}
+
+.region-badge-circle {
+    width: 74px;
+    height: 74px;
+    border-radius: 22px;
+    background-color: rgba(255, 255, 255, 0.24);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.7);
+    align-items: center;
+    justify-content: center;
+    margin-right: 16px;
+    flex-shrink: 0;
+}
+
+.region-badge-text {
+    font-size: 28px;
+    color: white;
+    -unity-font-style: bold;
+}
+
+.region-banner-titles {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.region-modal-name {
+    font-size: 30px;
+    color: white;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.region-modal-sub {
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.9);
+    white-space: normal;
+}
+
+.dialog-scroll {
+    flex-grow: 1;
+}
+
+.dialog-body {
+    padding: 20px 22px;
+    flex-direction: column;
+}
+
+.level-compare-row {
+    flex-direction: row;
+    margin-bottom: 16px;
+}
+
+.stat-box {
+    flex-grow: 1;
+    flex-basis: 0;
+    background-color: white;
+    border-radius: 18px;
+    border-width: 2px;
+    border-color: var(--border-soft);
+    padding: 12px 10px;
+    margin: 0 5px;
+    align-items: center;
+}
+
+.stat-box--highlight {
+    background-color: rgba(245, 133, 11, 0.12);
+    border-color: rgba(245, 133, 11, 0.45);
+}
+
+.stat-box-label {
+    font-size: 16px;
+    color: var(--muted);
+    -unity-font-style: bold;
+}
+
+.stat-box-val {
+    font-size: 26px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    margin-top: 4px;
+}
+
+.stat-box-val--accent {
+    color: var(--amber-dark);
+}
+
+.info-block {
+    background-color: white;
+    border-radius: 20px;
+    border-width: 2px;
+    border-color: var(--border-soft);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+}
+
+.info-block--reward {
+    background-color: rgba(22, 163, 74, 0.08);
+    border-color: rgba(22, 163, 74, 0.35);
+}
+
+.info-block-title {
+    font-size: 18px;
+    color: var(--teal-dark);
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.info-block-text {
+    font-size: 22px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.region-modal-quests {
+    flex-direction: column;
+}
+
+.primary-cta {
+    height: 82px;
+    margin: 14px 22px 20px 22px;
+    border-radius: 22px;
+    background-color: var(--teal);
+    border-width: 0;
+    border-bottom-width: 6px;
+    border-bottom-color: var(--teal-dark);
+    color: white;
+    font-size: 28px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+.primary-cta--celebrate {
+    background-color: var(--green);
+    border-bottom-color: var(--green-dark);
+    margin: 18px 0 0 0;
+    width: 100%;
+}
+
+/* LEVEL-UP KUTLAMA KARTI */
+.levelup-card {
+    width: 100%;
+    max-width: 860px;
+    background-color: var(--cream);
+    border-radius: 34px;
+    border-width: 4px;
+    border-color: var(--amber);
+    padding: 32px 28px 26px 28px;
+    align-items: center;
+    opacity: 1;
+    scale: 1 1;
+    transition-property: opacity, scale;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+}
+
+.levelup-card--closed {
+    opacity: 0;
+    scale: 0.82 0.82;
+}
+
+.levelup-kicker {
+    font-size: 36px;
+    color: var(--amber-dark);
+    -unity-font-style: bold;
+    margin-bottom: 14px;
+}
+
+.levelup-badge-wrap {
+    padding: 16px 42px;
+    border-radius: 999px;
+    background-color: var(--teal);
+    border-width: 4px;
+    border-color: var(--teal-dark);
+    margin-bottom: 14px;
+}
+
+.levelup-transition {
+    font-size: 40px;
+    color: white;
+    -unity-font-style: bold;
+}
+
+.levelup-rank-pill {
+    padding: 10px 24px;
+    border-radius: 16px;
+    background-color: rgba(124, 58, 237, 0.14);
+    border-width: 2px;
+    border-color: rgba(124, 58, 237, 0.35);
+    color: var(--purple);
+    font-size: 23px;
+    -unity-font-style: bold;
+    margin-bottom: 18px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.levelup-rewards-row {
+    flex-direction: row;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+.reward-chip {
+    flex-grow: 1;
+    flex-basis: 0;
+    background-color: white;
+    border-radius: 20px;
+    border-width: 2px;
+    border-color: var(--border-soft);
+    padding: 14px 12px;
+    margin: 0 6px;
+    align-items: center;
+}
+
+.reward-chip--cash {
+    border-color: rgba(22, 163, 74, 0.45);
+}
+
+.reward-chip--gem {
+    border-color: rgba(124, 58, 237, 0.45);
+}
+
+.reward-chip-label {
+    font-size: 16px;
+    color: var(--muted);
+    -unity-font-style: bold;
+}
+
+.reward-chip-value {
+    font-size: 30px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    margin-top: 4px;
+}
+
+.levelup-unlocks-box {
+    width: 100%;
+    background-color: white;
+    border-radius: 22px;
+    border-width: 2px;
+    border-color: rgba(13, 148, 136, 0.38);
+    padding: 16px 18px;
+    margin-bottom: 6px;
+}
+
+.levelup-unlocks-title {
+    font-size: 20px;
+    color: var(--teal-dark);
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.levelup-unlocks-list {
+    flex-direction: column;
+}
+
+.unlock-line {
+    font-size: 21px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    margin-bottom: 5px;
+    white-space: normal;
+}

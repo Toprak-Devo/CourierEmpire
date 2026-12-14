@@ -45,7 +45,20 @@ namespace CourierEmpire.UI
         public void SpawnMoneyPopup(Vector3 worldPosition, double amount)
         {
             FloatingText item = GetFromPool();
-            item.Show(worldPosition, $"+₺{amount:N0}", new Color(1f, 0.78f, 0.16f, 1f), ReturnToPool);
+            item.Show(worldPosition, $"+₺{amount:N0}", new Color(0.18f, 0.88f, 0.42f, 1f), ReturnToPool);
+        }
+
+        public void SpawnPenaltyPopup(Vector3 worldPosition, double penaltyAmount, string label = "Gecikme!")
+        {
+            FloatingText item = GetFromPool();
+            string text = penaltyAmount > 0 ? $"-₺{penaltyAmount:N0}\n{label}" : label;
+            item.Show(worldPosition, text, new Color(0.98f, 0.26f, 0.26f, 1f), ReturnToPool);
+        }
+
+        public void SpawnInfoPopup(Vector3 worldPosition, string message, Color color)
+        {
+            FloatingText item = GetFromPool();
+            item.Show(worldPosition, message, color, ReturnToPool);
         }
 
         private FloatingText GetFromPool()

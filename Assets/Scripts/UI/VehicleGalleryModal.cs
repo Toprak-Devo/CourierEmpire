@@ -107,21 +107,31 @@ namespace CourierEmpire.UI
             if (modalOverlay.GetComponent<GraphicRaycaster>() == null)
                 modalOverlay.AddComponent<GraphicRaycaster>();
 
-            modalOverlay.SetActive(true);
             RefreshGallery();
+            UISmoothAnimator.Open(modalOverlay, 0.18f);
         }
 
         public void CloseGallery()
         {
             if (modalOverlay != null)
-                modalOverlay.SetActive(false);
+                UISmoothAnimator.Close(modalOverlay, 0.12f);
         }
 
         private void OnSlotClicked(int tierIndex)
         {
-            if (FleetManager.Instance == null) return;
+            var fleet = FleetManager.Instance;
+            if (fleet == null) return;
 
-            if (FleetManager.Instance.TrySelectOrUnlockTier(tierIndex))
+            // Filo doluysa direkt Filo Yukselt ekranina yonlendir!
+            if (fleet.IsTierUnlocked(tierIndex) && fleet.TotalOwnedVehicles >= fleet.MaxVehicleSlots)
+            {
+                AudioManager.Instance?.PlayClick();
+                CloseGallery();
+                UIManager.Instance?.OpenFleetUpgradeFromGallery();
+                return;
+            }
+
+            if (fleet.TrySelectOrUnlockTier(tierIndex))
             {
                 AudioManager.Instance?.PlayUpgrade();
                 SaveManager.Instance?.SaveGame();
@@ -175,20 +185,22 @@ namespace CourierEmpire.UI
                     slot.statsText.text = $"Hız: {cfg.speedMultiplier:0.00}x  |  Kazanç: {cfg.rewardMultiplier:0.00}x";
                 }
 
+                bool isFleetFull = unlocked && fleet.TotalOwnedVehicles >= fleet.MaxVehicleSlots;
+
                 if (slot.actionButton != null)
                 {
-                    slot.actionButton.interactable = canBuy;
+                    slot.actionButton.interactable = canBuy || isFleetFull;
                     Image btnImg = slot.actionButton.GetComponent<Image>();
                     if (btnImg != null)
                     {
-                        btnImg.color = canBuy
-                            ? (unlocked ? UIPalette.Primary : UIPalette.Secondary)
-                            : UIPalette.Disabled;
+                        btnImg.color = isFleetFull
+                            ? UIPalette.Secondary
+                            : (canBuy ? (unlocked ? UIPalette.Primary : UIPalette.Secondary) : UIPalette.Disabled);
                     }
                 }
 
                 if (slot.actionButtonText != null)
-                    slot.actionButtonText.text = statusLabel;
+                    slot.actionButtonText.text = isFleetFull ? "FİLO DOLU\nFİLO YÜKSELT >" : statusLabel;
 
                 if (slot.cardBackground != null)
                 {

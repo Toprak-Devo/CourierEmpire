@@ -53,8 +53,10 @@ namespace CourierEmpire.UI
     public static class UIPalette
     {
         public static readonly Color Primary        = new Color(0.051f, 0.580f, 0.533f, 1f);  // #0D9488 Petrol Turkuaz
+        public static readonly Color PrimaryDark    = new Color(0.043f, 0.420f, 0.392f, 1f);  // #0B6B64 Koyu Petrol
         public static readonly Color PrimaryLight   = new Color(0.078f, 0.722f, 0.651f, 1f);  // #14B8A6 Canli Turkuaz
         public static readonly Color Secondary      = new Color(0.961f, 0.520f, 0.043f, 1f);  // #F5850B Sicak Turuncu
+        public static readonly Color SecondaryDark  = new Color(0.761f, 0.376f, 0.031f, 1f);  // #C26008 Koyu Turuncu
         public static readonly Color Success        = new Color(0.086f, 0.639f, 0.290f, 1f);  // #16A34A Yumusak Yesil
         public static readonly Color Info           = new Color(0.008f, 0.518f, 0.780f, 1f);  // #0284C7 Temiz Mavi
         public static readonly Color Gem            = new Color(0.486f, 0.227f, 0.929f, 1f);  // #7C3AED Elmas Mor

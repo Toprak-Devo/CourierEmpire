@@ -25,6 +25,11 @@ namespace CourierEmpire.UI
             public GameObject ProgressBarRoot;
             public Image ProgressFill;
             public Text ProgressLabel;
+            public GameObject TimeHeroRoot;
+            public Image TimeHeroBg;
+            public Image TimeHeroProgressFill;
+            public Text TimeHeroHeader;
+            public Text TimeHeroValue;
             public Button PrimaryButton;
             public Image PrimaryButtonBg;
             public Text PrimaryButtonLabel;
@@ -206,7 +211,7 @@ namespace CourierEmpire.UI
             btnClose.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
-                _staffPickerOverlay.SetActive(false);
+                UISmoothAnimator.Close(_staffPickerOverlay, 0.12f);
             });
 
             _staffPickerContent = UIStyleHelper.CreateScrollView(
@@ -259,7 +264,7 @@ namespace CourierEmpire.UI
             if (_imgTabMgmt != null) _imgTabMgmt.color = _activeSubView == SubView.Management ? ColSubActive : ColSubInactive;
 
             _activeCardCount = 0;
-            float rowH = _activeSubView == SubView.Bays ? 162f : 144f;
+            float rowH = _activeSubView == SubView.Bays ? 216f : 144f;
             float gap = 12f;
 
             switch (_activeSubView)
@@ -288,8 +293,12 @@ namespace CourierEmpire.UI
                 PooledCard card = _cardPool[i];
                 if (bay.state == CarWashBayState.Washing)
                 {
-                    UIStyleHelper.SetAnchors(card.ProgressFill.rectTransform, Vector2.zero, new Vector2(Mathf.Clamp(bay.NormalizedProgress, 0.03f, 1f), 1f));
-                    card.ProgressLabel.text = $"Yıkanıyor • Kalan: {FormatTime(bay.remainingSeconds)}";
+                    if (card.TimeHeroProgressFill != null)
+                        UIStyleHelper.SetAnchors(card.TimeHeroProgressFill.rectTransform, Vector2.zero, new Vector2(Mathf.Clamp(bay.NormalizedProgress, 0.03f, 1f), 0.16f));
+                    if (card.TimeHeroHeader != null)
+                        card.TimeHeroHeader.text = "KALAN SÜRE";
+                    if (card.TimeHeroValue != null)
+                        card.TimeHeroValue.text = FormatTime(bay.remainingSeconds);
                 }
             }
         }
@@ -318,19 +327,26 @@ namespace CourierEmpire.UI
 
                 bool showProgVal = bay.state == CarWashBayState.Washing || (veh != null && bay.state == CarWashBayState.WaitingForStaff);
                 float estSec = cw.GetEstimatedWashSecondsForBay(bay);
-                string progTxt = bay.state == CarWashBayState.Washing
-                    ? $"Yıkanıyor • Kalan: {FormatTime(bay.remainingSeconds)}"
-                    : (veh != null ? $"Duraklatıldı • {FormatTime(bay.remainingSeconds)}" : $"Tahmini Süre: {FormatTime(estSec)}");
+                string heroTitle = bay.state == CarWashBayState.Washing
+                    ? "KALAN SÜRE"
+                    : (veh != null ? "DURAKLATILDI" : "TAHMİNİ SÜRE");
+                string heroValue = bay.state == CarWashBayState.Washing || veh != null
+                    ? FormatTime(bay.remainingSeconds)
+                    : FormatTime(estSec);
+                Color heroBg = bay.state == CarWashBayState.Washing
+                    ? UIPalette.PrimaryDark
+                    : (veh != null ? UIPalette.SecondaryDark : UIPalette.SlateDark);
 
                 Sprite vehIcon = (veh != null && fleet != null && fleet.GetTierConfig(veh.tierIndex) != null)
                     ? fleet.GetTierConfig(veh.tierIndex).previewIcon : null;
 
                 BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap, bg, vehIcon, title, sub,
-                    true, showProgVal ? bay.NormalizedProgress : 0f, progTxt,
+                    false, showProgVal ? bay.NormalizedProgress : 0f, "",
                     upText, canUpgrade ? ColGreen : ColDisabled, canUpgrade,
                     () => { if (CarWashManager.Instance.TryUpgradeBay(capturedBayId)) { SaveManager.Instance?.SaveGame(); RefreshAll(); } },
                     staff != null ? "PERSONEL\nDEĞİŞTİR" : "PERSONEL\nATA", staff != null ? ColBlue : ColOrange, true,
-                    () => OpenStaffPicker(capturedBayId));
+                    () => OpenStaffPicker(capturedBayId),
+                    useHeroTimeBox: true, heroTitle: heroTitle, heroValue: heroValue, heroBgColor: heroBg);
             }
         }
 
@@ -426,7 +442,7 @@ namespace CourierEmpire.UI
             _pickerTargetBayId = bayId;
             if (_txtStaffPickerTitle != null) _txtStaffPickerTitle.text = $"PERON #{bayId} — PERSONEL SEÇ";
             _staffPickerOverlay.transform.SetAsLastSibling();
-            _staffPickerOverlay.SetActive(true);
+            UISmoothAnimator.Open(_staffPickerOverlay, 0.16f);
             RefreshStaffPicker();
         }
 
@@ -480,7 +496,8 @@ namespace CourierEmpire.UI
             Color bgColor, Sprite icon, string title, string subtitle,
             bool showProgress, float progressValue, string progressText,
             string primaryText, Color primaryColor, bool primaryInteractable, UnityAction onPrimary,
-            string secondaryText, Color secondaryColor, bool secondaryInteractable, UnityAction onSecondary)
+            string secondaryText, Color secondaryColor, bool secondaryInteractable, UnityAction onSecondary,
+            bool useHeroTimeBox = false, string heroTitle = "", string heroValue = "", Color? heroBgColor = null)
         {
             PooledCard card = GetOrCreateCard(pool, parent, index);
             float yTop = -index * (height + spacing) - 6f;
@@ -496,19 +513,47 @@ namespace CourierEmpire.UI
 
             bool hasSecondary = !string.IsNullOrEmpty(secondaryText);
             float leftX = hasIcon ? 0.14f : 0.03f;
-            float textRightX = hasSecondary ? 0.57f : 0.72f;
+            float textRightX = hasSecondary ? 0.575f : 0.72f;
 
-            UIStyleHelper.SetAnchors(card.Title.rectTransform, new Vector2(leftX, showProgress ? 0.62f : 0.52f), new Vector2(textRightX, 0.95f));
-            UIStyleHelper.SetAnchors(card.Subtitle.rectTransform, new Vector2(leftX, showProgress ? 0.34f : 0.08f), new Vector2(textRightX, showProgress ? 0.62f : 0.50f));
+            if (useHeroTimeBox)
+            {
+                UIStyleHelper.SetAnchors(card.Title.rectTransform, new Vector2(leftX, 0.74f), new Vector2(textRightX, 0.96f));
+                UIStyleHelper.SetAnchors(card.Subtitle.rectTransform, new Vector2(leftX, 0.56f), new Vector2(textRightX, 0.74f));
+            }
+            else
+            {
+                UIStyleHelper.SetAnchors(card.Title.rectTransform, new Vector2(leftX, showProgress ? 0.62f : 0.52f), new Vector2(textRightX, 0.95f));
+                UIStyleHelper.SetAnchors(card.Subtitle.rectTransform, new Vector2(leftX, showProgress ? 0.34f : 0.08f), new Vector2(textRightX, showProgress ? 0.62f : 0.50f));
+            }
             card.Title.text = title;
             card.Subtitle.text = subtitle;
 
-            card.ProgressBarRoot.SetActive(showProgress);
-            if (showProgress)
+            card.ProgressBarRoot.SetActive(showProgress && !useHeroTimeBox);
+            if (showProgress && !useHeroTimeBox)
             {
                 UIStyleHelper.SetAnchors(card.ProgressBarRoot.GetComponent<RectTransform>(), new Vector2(leftX, 0.08f), new Vector2(textRightX, 0.31f));
                 UIStyleHelper.SetAnchors(card.ProgressFill.rectTransform, Vector2.zero, new Vector2(Mathf.Clamp(progressValue, 0.02f, 1f), 1f));
                 card.ProgressLabel.text = progressText;
+            }
+
+            if (card.TimeHeroRoot != null)
+            {
+                card.TimeHeroRoot.SetActive(useHeroTimeBox);
+                if (useHeroTimeBox)
+                {
+                    UIStyleHelper.SetAnchors(card.TimeHeroRoot.GetComponent<RectTransform>(), new Vector2(leftX, 0.06f), new Vector2(textRightX, 0.54f));
+                    if (card.TimeHeroBg != null) card.TimeHeroBg.color = heroBgColor ?? UIPalette.SlateDark;
+                    if (card.TimeHeroHeader != null) card.TimeHeroHeader.text = heroTitle;
+                    if (card.TimeHeroValue != null) card.TimeHeroValue.text = heroValue;
+                    if (card.TimeHeroProgressFill != null)
+                    {
+                        float fillW = progressValue > 0.001f ? Mathf.Clamp(progressValue, 0.03f, 1f) : 1f;
+                        card.TimeHeroProgressFill.color = progressValue > 0.001f
+                            ? UIPalette.PrimaryLight
+                            : new Color(0.051f, 0.580f, 0.533f, 0.55f);
+                        UIStyleHelper.SetAnchors(card.TimeHeroProgressFill.rectTransform, Vector2.zero, new Vector2(fillW, 0.16f));
+                    }
+                }
             }
 
             if (hasSecondary)
@@ -561,6 +606,19 @@ namespace CourierEmpire.UI
             Image barFill = UIStyleHelper.CreatePanel(barBg.transform, "ProgFill", UIPalette.PrimaryLight, _cardSprite, Vector2.zero, new Vector2(0.2f, 1f), false);
             Text barLbl = UIStyleHelper.CreateLabel(barBg.transform, "ProgLbl", "", 14, 19, Color.white, TextAnchor.MiddleCenter, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f));
 
+            // Buyutulmus Tahmini / Kalan Sure Hero Alani (Peronlar icin belirgin gorsel hiyerarsi)
+            Image heroBg = UIStyleHelper.CreatePanel(go.transform, "TimeHeroBg", UIPalette.SlateDark, _cardSprite, new Vector2(0.03f, 0.06f), new Vector2(0.575f, 0.54f), false);
+            Image heroFill = UIStyleHelper.CreatePanel(heroBg.transform, "TimeHeroFill", UIPalette.PrimaryLight, null, Vector2.zero, new Vector2(1f, 0.16f), false);
+            Text heroHeader = UIStyleHelper.CreateLabel(
+                heroBg.transform, "TimeHeroHeader", "TAHMİNİ SÜRE", 13, 17,
+                new Color(0.76f, 0.96f, 0.94f, 0.96f), TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.62f), new Vector2(0.96f, 0.96f));
+            Text heroVal = UIStyleHelper.CreateLabel(
+                heroBg.transform, "TimeHeroValue", "05:00", 26, 36,
+                Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.15f), new Vector2(0.96f, 0.66f));
+            heroBg.gameObject.SetActive(false);
+
             Button pBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Primary", "", ColGreen, _cardSprite, new Vector2(0.59f, 0.10f), new Vector2(0.78f, 0.90f), out Text pLbl, 16, 22);
             Button sBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Secondary", "", ColBlue, _cardSprite, new Vector2(0.80f, 0.10f), new Vector2(0.98f, 0.90f), out Text sLbl, 16, 22);
 
@@ -569,6 +627,8 @@ namespace CourierEmpire.UI
                 Root = go, Rect = rt, Background = bg, IconImage = iconImg,
                 Title = title, Subtitle = sub, ProgressBarRoot = barBg.gameObject,
                 ProgressFill = barFill, ProgressLabel = barLbl,
+                TimeHeroRoot = heroBg.gameObject, TimeHeroBg = heroBg,
+                TimeHeroProgressFill = heroFill, TimeHeroHeader = heroHeader, TimeHeroValue = heroVal,
                 PrimaryButton = pBtn, PrimaryButtonBg = pBtn.GetComponent<Image>(), PrimaryButtonLabel = pLbl,
                 SecondaryButton = sBtn, SecondaryButtonBg = sBtn.GetComponent<Image>(), SecondaryButtonLabel = sLbl
             };

@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using CourierEmpire.Audio;
+using CourierEmpire.Economy;
+using CourierEmpire.Save;
+
+namespace CourierEmpire.Progression
+{
+    /// <summary>
+    /// 8 isletmeyi (Garaj, Arac Galerisi, Tamir Atolyesi, Arac Yikama, Personel Ofisi,
+    /// Depo, Yakit Istasyonu, Lojistik Merkezi) yonetir.
+    /// Kural: Level acilmasi ile parayla kurulum/satin alma ve gelistirme ayri islemlerdir.
+    /// </summary>
+    public class BusinessManager : MonoBehaviour
+    {
+        public static BusinessManager Instance { get; private set; }
+
+        private readonly Dictionary<string, OwnedBusinessRecord> _records = new Dictionary<string, OwnedBusinessRecord>();
+        private float _passiveIncomeTimer;
+
+        public event Action OnBusinessesChanged;
+
+        private ProgressionConfig Config => PlayerLevelSystem.Instance != null
+            ? PlayerLevelSystem.Instance.Config
+            : null;
+
+        private int CurrentLevel => PlayerLevelSystem.Instance != null
+            ? PlayerLevelSystem.Instance.CurrentLevel
+            : 1;
+
+        public IReadOnlyList<BusinessData> AllBusinesses => Config != null
+            ? Config.businesses
+            : (IReadOnlyList<BusinessData>)Array.Empty<BusinessData>();
+
+        public float TotalBusinessIncomeMultiplier
+        {
+            get
+            {
+                if (Config == null || Config.businesses == null) return 1f;
+                float bonus = 0f;
+                for (int i = 0; i < Config.businesses.Count; i++)
+                {
+                    BusinessData b = Config.businesses[i];
+                    if (b == null) continue;
+                    int lvl = GetBusinessLevel(b.businessId);
+                    if (lvl > 0) bonus += lvl * b.incomeBonusPerLevel;
+                }
+                return 1f + bonus;
+            }
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        private void Update()
+        {
+            // Kurulu isletmelerden 15 saniyede bir dengeli pasif isletme geliri
+            _passiveIncomeTimer += Time.deltaTime;
+            if (_passiveIncomeTimer < 15f) return;
+            _passiveIncomeTimer = 0f;
+
+            double payout = GetPassiveIncomePer15Seconds();
+            if (payout > 0 && EconomyManager.Instance != null)
+            {
+                EconomyManager.Instance.AddMoney(payout);
+            }
+        }
+
+        public double GetPassiveIncomePer15Seconds()
+        {
+            if (Config == null || Config.businesses == null) return 0;
+            double perMinute = 0;
+            for (int i = 0; i < Config.businesses.Count; i++)
+            {
+                BusinessData b = Config.businesses[i];
+                if (b == null) continue;
+                int lvl = GetBusinessLevel(b.businessId);
+                if (lvl > 0)
+                {
+                    perMinute += b.passiveCashPerMinuteBase * (1.0 + (lvl - 1) * 0.45);
+                }
+            }
+            return Math.Round(perMinute * 0.25); // 15 saniye = 0.25 dk
+        }
+
+        public bool IsBusinessLevelUnlocked(BusinessData data)
+        {
+            return data != null && CurrentLevel >= data.requiredLevel;
+        }
+
+        public bool IsBusinessOwned(string businessId)
+        {
+            return _records.TryGetValue(businessId, out var rec) && rec.isOwned && rec.level > 0;
+        }
+
+        public int GetBusinessLevel(string businessId)
+        {
+            return _records.TryGetValue(businessId, out var rec) && rec.isOwned ? Mathf.Max(1, rec.level) : 0;
+        }
+
+        public int GetOwnedBusinessCount()
+        {
+            int c = 0;
+            foreach (var kv in _records)
+                if (kv.Value != null && kv.Value.isOwned) c++;
+            return c;
+        }
+
+        public double GetUpgradeCost(BusinessData data)
+        {
+            if (data == null) return 0;
+            int lvl = Mathf.Max(1, GetBusinessLevel(data.businessId));
+            return Math.Round(data.baseUpgradeCost * Math.Pow(Mathf.Max(1.1f, data.upgradeCostGrowth), lvl - 1));
+        }
+
+        public bool CanPurchaseBusiness(BusinessData data, out string label)
+        {
+            label = "";
+            if (data == null) return false;
+            if (IsBusinessOwned(data.businessId))
+            {
+                label = "KURULU";
+                return false;
+            }
+            if (!IsBusinessLevelUnlocked(data))
+            {
+                label = $"Sv.{data.requiredLevel} Gerekli";
+                return false;
+            }
+            label = $"KUR (₺{data.purchaseCost:N0})";
+            return EconomyManager.Instance != null && EconomyManager.Instance.CanAfford(data.purchaseCost);
+        }
+
+        public bool CanUpgradeBusiness(BusinessData data, out string label)
+        {
+            label = "";
+            if (data == null || !IsBusinessOwned(data.businessId)) return false;
+
+            int lvl = GetBusinessLevel(data.businessId);
+            if (lvl >= data.maxLevel)
+            {
+                label = $"MAX (Sv.{lvl})";
+                return false;
+            }
+
+            double cost = GetUpgradeCost(data);
+            label = $"YÜKSELT (₺{cost:N0})";
+            return EconomyManager.Instance != null && EconomyManager.Instance.CanAfford(cost);
+        }
+
+        public bool TryPurchaseBusiness(string businessId)
+        {
+            BusinessData data = GetBusinessData(businessId);
+            if (!CanPurchaseBusiness(data, out _)) return false;
+            if (!EconomyManager.Instance.SpendMoney(data.purchaseCost)) return false;
+
+            _records[businessId] = new OwnedBusinessRecord
+            {
+                businessId = businessId,
+                isOwned = true,
+                level = 1
+            };
+
+            AudioManager.Instance?.PlayUpgrade();
+            ExperienceManager.Instance?.AwardBusinessPurchaseXp();
+            OnBusinessesChanged?.Invoke();
+            SaveManager.Instance?.SaveGame();
+            return true;
+        }
+
+        public bool TryUpgradeBusiness(string businessId)
+        {
+            BusinessData data = GetBusinessData(businessId);
+            if (!CanUpgradeBusiness(data, out _)) return false;
+            double cost = GetUpgradeCost(data);
+            if (!EconomyManager.Instance.SpendMoney(cost)) return false;
+
+            _records[businessId].level++;
+
+            AudioManager.Instance?.PlayUpgrade();
+            ExperienceManager.Instance?.AwardBusinessUpgradeXp();
+            OnBusinessesChanged?.Invoke();
+            SaveManager.Instance?.SaveGame();
+            return true;
+        }
+
+        public BusinessData GetBusinessData(string businessId)
+        {
+            if (Config == null || Config.businesses == null) return null;
+            for (int i = 0; i < Config.businesses.Count; i++)
+            {
+                if (Config.businesses[i] != null && Config.businesses[i].businessId == businessId)
+                    return Config.businesses[i];
+            }
+            return null;
+        }
+
+        public List<OwnedBusinessRecord> ExportRecords()
+        {
+            var list = new List<OwnedBusinessRecord>(_records.Count);
+            foreach (var kv in _records)
+            {
+                if (kv.Value != null)
+                {
+                    list.Add(new OwnedBusinessRecord
+                    {
+                        businessId = kv.Value.businessId,
+                        isOwned = kv.Value.isOwned,
+                        level = kv.Value.level
+                    });
+                }
+            }
+            return list;
+        }
+
+        public void LoadRecords(List<OwnedBusinessRecord> saved)
+        {
+            _records.Clear();
+            if (saved != null)
+            {
+                for (int i = 0; i < saved.Count; i++)
+                {
+                    var r = saved[i];
+                    if (r != null && !string.IsNullOrEmpty(r.businessId))
+                    {
+                        _records[r.businessId] = new OwnedBusinessRecord
+                        {
+                            businessId = r.businessId,
+                            isOwned = r.isOwned,
+                            level = Mathf.Max(0, r.level)
+                        };
+                    }
+                }
+            }
+            OnBusinessesChanged?.Invoke();
+        }
+
+        public void ResetBusinesses()
+        {
+            _records.Clear();
+            OnBusinessesChanged?.Invoke();
+        }
+    }
+}

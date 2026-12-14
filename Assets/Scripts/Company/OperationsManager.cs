@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using CourierEmpire.Delivery;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression;
 using CourierEmpire.Vehicles;
 
 namespace CourierEmpire.Company
@@ -156,12 +157,104 @@ namespace CourierEmpire.Company
 
         public bool TryClaimQuestReward()
         {
+            return TryClaimQuestReward(out _);
+        }
+
+        public bool TryClaimQuestReward(out ClaimedRewardInfo reward)
+        {
+            reward = default;
             if (!IsCurrentQuestCompleted()) return false;
             QuestDefinition q = GetCurrentQuest();
+            int tierBonus = CurrentQuestIndex + 1;
 
-            if (EconomyManager.Instance != null)
+            // Gorev tamamlandiginda tiklandigi anda rastgele odul belirlenir
+            int roll = UnityEngine.Random.Range(0, 100);
+            int baseXp = 120 + tierBonus * 45;
+
+            if (roll < 35)
             {
-                EconomyManager.Instance.AddMoney(q.cashReward);
+                // Rastgele Nakit (gorev tabaninin %85 - %145'i)
+                float factor = UnityEngine.Random.Range(0.85f, 1.45f);
+                double cash = Math.Round((q.cashReward * factor) / 50.0) * 50.0;
+                EconomyManager.Instance?.AddMoney(cash);
+                ExperienceManager.Instance?.AwardQuestXp(baseXp);
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.Cash,
+                    SourceTitle = "GÜNLÜK GÖREV ÖDÜLÜ!",
+                    HeadlineLabel = $"+₺{cash:N0}",
+                    DetailLabel = $"Sürpriz Nakit Ödülü • +{baseXp} XP",
+                    CashAmount = cash,
+                    XpAmount = baseXp,
+                    PrimaryNumericTarget = cash,
+                    PrimaryPrefix = "+₺",
+                    PrimarySuffix = ""
+                };
+            }
+            else if (roll < 65)
+            {
+                // Rastgele Elmas + Kucuk Nakit
+                int gems = UnityEngine.Random.Range(8 + tierBonus * 2, 18 + tierBonus * 4);
+                EconomyManager.Instance?.AddGems(gems);
+                ExperienceManager.Instance?.AwardQuestXp(baseXp);
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.Gems,
+                    SourceTitle = "GÜNLÜK GÖREV ÖDÜLÜ!",
+                    HeadlineLabel = $"+{gems} ELMAS",
+                    DetailLabel = $"Sürpriz Elmas Ödülü • +{baseXp} XP",
+                    GemAmount = gems,
+                    XpAmount = baseXp,
+                    PrimaryNumericTarget = gems,
+                    PrimaryPrefix = "+",
+                    PrimarySuffix = " ELMAS"
+                };
+            }
+            else if (roll < 85)
+            {
+                // Rastgele Yuksek XP + Nakit
+                int xpReward = UnityEngine.Random.Range(180 + tierBonus * 50, 320 + tierBonus * 80);
+                double bonusCash = Math.Round((q.cashReward * 0.5) / 50.0) * 50.0;
+                EconomyManager.Instance?.AddMoney(bonusCash);
+                ExperienceManager.Instance?.AwardQuestXp(xpReward);
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.Xp,
+                    SourceTitle = "GÜNLÜK GÖREV ÖDÜLÜ!",
+                    HeadlineLabel = $"+{xpReward} XP",
+                    DetailLabel = $"Sürpriz XP + ₺{bonusCash:N0} Nakit!",
+                    CashAmount = bonusCash,
+                    XpAmount = xpReward,
+                    PrimaryNumericTarget = xpReward,
+                    PrimaryPrefix = "+",
+                    PrimarySuffix = " XP"
+                };
+            }
+            else
+            {
+                // Super Kombo Kutu (Tam Nakit + Rastgele Elmas)
+                double cash = Math.Round((q.cashReward * UnityEngine.Random.Range(1.0f, 1.3f)) / 50.0) * 50.0;
+                int gems = UnityEngine.Random.Range(10 + tierBonus * 2, 20 + tierBonus * 3);
+                EconomyManager.Instance?.AddMoney(cash);
+                EconomyManager.Instance?.AddGems(gems);
+                ExperienceManager.Instance?.AwardQuestXp(baseXp);
+
+                reward = new ClaimedRewardInfo
+                {
+                    Kind = RandomRewardKind.ComboCashAndGems,
+                    SourceTitle = "SÜPER GÖREV ÖDÜLÜ!",
+                    HeadlineLabel = $"+₺{cash:N0}",
+                    DetailLabel = $"+{gems} Elmas ve +{baseXp} XP Bonus!",
+                    CashAmount = cash,
+                    GemAmount = gems,
+                    XpAmount = baseXp,
+                    PrimaryNumericTarget = cash,
+                    PrimaryPrefix = "+₺",
+                    PrimarySuffix = ""
+                };
             }
 
             CurrentQuestIndex++;

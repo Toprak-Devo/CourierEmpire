@@ -1,0 +1,141 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="ProgressionOverlay.uss" />
+
+    <!-- Ana seffaf kok: kapaliyken dokunmalari 3D sehre ve UGUI'ye gecirir -->
+    <ui:VisualElement name="progression-root" class="prog-root" picking-mode="Ignore">
+
+        <!-- 1. ANA HARITA / ISLETME / GOREV / KILIT MERKEZI -->
+        <ui:VisualElement name="hub-scrim" class="modal-scrim hidden">
+            <ui:VisualElement name="hub-sheet" class="hub-sheet">
+
+                <!-- Ust Baslik ve Oyuncu Level / Unvan Ozeti -->
+                <ui:VisualElement class="hub-header">
+                    <ui:VisualElement class="hub-level-circle">
+                        <ui:Label name="hub-level-number" text="1" class="hub-level-number" />
+                        <ui:Label text="SV" class="hub-level-sub" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="hub-header-info">
+                        <ui:Label name="hub-rank-title" text="Bağımsız Kurye" class="hub-rank-title" />
+                        <ui:Label name="hub-xp-label" text="0 / 150 XP • Toplam: 0 XP" class="hub-xp-label" />
+                        <ui:VisualElement class="hub-xp-track">
+                            <ui:VisualElement name="hub-xp-fill" class="hub-xp-fill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:Button name="btn-hub-close" text="✕" class="close-btn" />
+                </ui:VisualElement>
+
+                <!-- 4 Sekme Cubugu -->
+                <ui:VisualElement class="tab-bar">
+                    <ui:Button name="tab-map" text="HARİTA" class="tab-btn tab-btn--active" />
+                    <ui:Button name="tab-businesses" text="İŞLETME" class="tab-btn" />
+                    <ui:Button name="tab-quests" text="GÖREV" class="tab-btn" />
+                    <ui:Button name="tab-unlocks" text="KİLİTLER" class="tab-btn" />
+                </ui:VisualElement>
+
+                <!-- Ozet Bilgi Seridi -->
+                <ui:VisualElement class="summary-strip">
+                    <ui:Label name="hub-summary-left" text="Açık Bölge: 1 / 7" class="summary-pill" />
+                    <ui:Label name="hub-summary-right" text="Gelir Çarpanı: 1.00x" class="summary-pill summary-pill--accent" />
+                </ui:VisualElement>
+
+                <!-- Kaydirilabilir Icerik -->
+                <ui:ScrollView name="hub-scroll" class="hub-scroll" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="hub-content" class="hub-content" />
+                </ui:ScrollView>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 2. BOLGE BILGI PENCERESI (Kilitli / Yakinda / Acik) -->
+        <ui:VisualElement name="region-modal-scrim" class="modal-scrim modal-scrim--deep hidden">
+            <ui:VisualElement name="region-modal-card" class="dialog-card">
+                <ui:VisualElement name="region-banner" class="region-banner">
+                    <ui:VisualElement class="region-banner-left">
+                        <ui:VisualElement name="region-badge-circle" class="region-badge-circle">
+                            <ui:Label name="region-badge-text" text="01" class="region-badge-text" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="region-banner-titles">
+                            <ui:Label name="region-modal-name" text="Bölge Adı" class="region-modal-name" />
+                            <ui:Label name="region-modal-sub" text="Alt başlık" class="region-modal-sub" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Button name="btn-region-close" text="✕" class="close-btn close-btn--light" />
+                </ui:VisualElement>
+
+                <ui:ScrollView class="dialog-scroll" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement class="dialog-body">
+
+                        <!-- Durum ve Seviye Karsilastirmasi -->
+                        <ui:VisualElement class="level-compare-row">
+                            <ui:VisualElement class="stat-box">
+                                <ui:Label text="GEREKLİ SEVİYE" class="stat-box-label" />
+                                <ui:Label name="region-req-level" text="Sv.5" class="stat-box-val" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="stat-box">
+                                <ui:Label text="MEVCUT SEVİYE" class="stat-box-label" />
+                                <ui:Label name="region-cur-level" text="Sv.1" class="stat-box-val" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="stat-box stat-box--highlight">
+                                <ui:Label text="DURUM" class="stat-box-label" />
+                                <ui:Label name="region-remaining" text="4 Sv. Kaldı" class="stat-box-val stat-box-val--accent" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- Bolge Icerigi -->
+                        <ui:VisualElement class="info-block">
+                            <ui:Label text="BÖLGE İÇERİĞİ" class="info-block-title" />
+                            <ui:Label name="region-content-text" text="..." class="info-block-text" />
+                        </ui:VisualElement>
+
+                        <!-- Acilma Odulleri -->
+                        <ui:VisualElement class="info-block info-block--reward">
+                            <ui:Label text="AÇILMA ÖDÜLLERİ &amp; BONUSU" class="info-block-title" />
+                            <ui:Label name="region-reward-text" text="..." class="info-block-text" />
+                        </ui:VisualElement>
+
+                        <!-- Bolge Gorevleri -->
+                        <ui:Label text="BÖLGE GÖREVLERİ" class="section-heading" />
+                        <ui:VisualElement name="region-modal-quests" class="region-modal-quests" />
+
+                    </ui:VisualElement>
+                </ui:ScrollView>
+
+                <ui:Button name="btn-region-ok" text="TAMAM" class="primary-cta" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 3. SEVIYE ATLAMA KUTLAMA & ODUL PENCERESI -->
+        <ui:VisualElement name="levelup-scrim" class="modal-scrim modal-scrim--deep hidden">
+            <ui:VisualElement name="levelup-card" class="levelup-card">
+                <ui:Label text="SEVİYE ATLADIN!" class="levelup-kicker" />
+
+                <ui:VisualElement class="levelup-badge-wrap">
+                    <ui:Label name="levelup-transition" text="Sv.1 → Sv.2" class="levelup-transition" />
+                </ui:VisualElement>
+
+                <ui:Label name="levelup-rank-pill" text="UNVAN: Bağımsız Kurye" class="levelup-rank-pill" />
+
+                <ui:VisualElement class="levelup-rewards-row">
+                    <ui:VisualElement class="reward-chip reward-chip--cash">
+                        <ui:Label text="PARA ÖDÜLÜ" class="reward-chip-label" />
+                        <ui:Label name="levelup-cash" text="+₺500" class="reward-chip-value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="reward-chip reward-chip--gem">
+                        <ui:Label text="ELMAS ÖDÜLÜ" class="reward-chip-label" />
+                        <ui:Label name="levelup-gems" text="+3 Elmas" class="reward-chip-value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="levelup-unlocks-box" class="levelup-unlocks-box hidden">
+                    <ui:Label text="YENİ AÇILANLAR" class="levelup-unlocks-title" />
+                    <ui:VisualElement name="levelup-unlocks-list" class="levelup-unlocks-list" />
+                </ui:VisualElement>
+
+                <ui:Button name="btn-levelup-claim" text="HARİKA!" class="primary-cta primary-cta--celebrate" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

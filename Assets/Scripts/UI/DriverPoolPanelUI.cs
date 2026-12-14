@@ -34,6 +34,8 @@ namespace CourierEmpire.UI
         private int _activeRowCount;
         private int _lastDisplayedSecond = -1;
         private int _lastCandidateCount = -1;
+        private int _lastAvailableVehicles = -1;
+        private int _lastIdleDrivers = -1;
         private bool _showingManagersTab;
         private bool _subChromeBuilt;
 
@@ -200,11 +202,16 @@ namespace CourierEmpire.UI
 
             int totalSecs = Mathf.CeilToInt(fleet.TimeUntilNextDriverRefresh);
             int candCount = fleet.AvailableCandidates.Count;
-            if (totalSecs != _lastDisplayedSecond || candCount != _lastCandidateCount)
+            int availVeh = fleet.GetAvailableVehicleCount();
+            int idleDrv = fleet.GetIdleDriverCount();
+            if (totalSecs != _lastDisplayedSecond || candCount != _lastCandidateCount ||
+                availVeh != _lastAvailableVehicles || idleDrv != _lastIdleDrivers)
             {
                 _lastDisplayedSecond = totalSecs;
                 _lastCandidateCount = candCount;
-                timerHeaderText.text = $"Havuz: {candCount} Aday  |  {totalSecs / 60:00}:{totalSecs % 60:00}";
+                _lastAvailableVehicles = availVeh;
+                _lastIdleDrivers = idleDrv;
+                timerHeaderText.text = $"Müsait Araç: {availVeh} • Boşta: {idleDrv}  |  Aday: {candCount} ({totalSecs / 60:00}:{totalSecs % 60:00})";
             }
         }
 
@@ -267,6 +274,9 @@ namespace CourierEmpire.UI
             var eco = EconomyManager.Instance;
             if (fleet == null) return;
 
+            int availableVehicleCount = fleet.GetAvailableVehicleCount();
+            bool hasAvailableVehicle = availableVehicleCount > 0;
+
             for (int i = 0; i < fleet.HiredDrivers.Count; i++)
             {
                 HiredDriverUnit drv = fleet.HiredDrivers[i];
@@ -274,29 +284,58 @@ namespace CourierEmpire.UI
 
                 bool onVehicle = drv.assignedVehicleSlot >= 0 && drv.assignedVehicleSlot < fleet.OwnedVehicles.Count;
                 bool inCarWash = drv.IsAssignedToCarWash;
-                bool hasEmptyVehicle = fleet.OwnedVehicles.Count > fleet.ActiveCourierCount;
 
-                string status = onVehicle
-                    ? $"Araçta: {fleet.OwnedVehicles[drv.assignedVehicleSlot].displayName}"
+                string status;
+                if (onVehicle)
+                {
+                    var assignedVeh = fleet.OwnedVehicles[drv.assignedVehicleSlot];
+                    string vehStateTag = assignedVeh.isOutOfService
+                        ? " (Arızalı)"
+                        : (assignedVeh.isInCarWash ? " (Yıkamada)" : "");
+                    status = $"Araçta: {assignedVeh.displayName}{vehStateTag}";
+                }
+                else if (inCarWash)
+                {
+                    status = $"Oto Yıkamada (Peron #{drv.assignedCarWashBayId} • Sv.{drv.staffLevel})";
+                }
+                else
+                {
+                    status = hasAvailableVehicle
+                        ? $"Boşta • {availableVehicleCount} Müsait Araç Hazır"
+                        : "Boşta • Uygun Araç Bekliyor";
+                }
+
+                bool canTapAssign = !onVehicle && !inCarWash;
+                string btnLabel = onVehicle ? "ARAÇTA" : (inCarWash ? "YIKAMADA" : "ARAÇ ATA");
+                Color btnColor = onVehicle
+                    ? ColBtnDone
                     : (inCarWash
-                        ? $"Oto Yıkamada (Peron #{drv.assignedCarWashBayId} • Sv.{drv.staffLevel})"
-                        : (hasEmptyVehicle ? "Boşta (Araç Hazır)" : "Boşta (Önce Araç Al)"));
-
-                string btnLabel = onVehicle ? "ARAÇTA" : (inCarWash ? "YIKAMADA" : (hasEmptyVehicle ? "ARACA ATA" : "ARAÇ YOK"));
-                Color btnColor = onVehicle ? ColBtnDone : (inCarWash ? new Color(0.14f, 0.56f, 0.86f, 1f) : (hasEmptyVehicle ? ColBtnAssign : ColBtnDisabled));
+                        ? new Color(0.14f, 0.56f, 0.86f, 1f)
+                        : (hasAvailableVehicle ? ColBtnAssign : new Color(0.84f, 0.48f, 0.14f, 1f)));
 
                 BindPooledRow(
                     _activeRowCount++, rowHeight, spacing,
                     $"{drv.driverName} ({drv.specialtyLabel})", status, btnLabel, btnColor,
-                    !onVehicle && !inCarWash && hasEmptyVehicle,
+                    canTapAssign,
                     new Color(0.86f, 0.96f, 0.91f, 0.97f), false, 0,
                     () =>
                     {
-                        if (FleetManager.Instance != null && FleetManager.Instance.TryAssignHiredDriverToEmptyVehicle(capturedDriverId))
+                        if (FleetManager.Instance == null) return;
+
+                        if (FleetManager.Instance.TryAssignHiredDriverToEmptyVehicle(
+                            capturedDriverId, out VehicleAssignmentResult assignResult, out string msg))
                         {
                             AudioManager.Instance?.PlayClick();
                             SaveManager.Instance?.SaveGame();
                             RebuildList();
+                        }
+                        else
+                        {
+                            AudioManager.Instance?.PlayPenalty();
+                            string toastMsg = assignResult == VehicleAssignmentResult.NoAvailableVehicle
+                                ? "Yeterli araç yok!"
+                                : (!string.IsNullOrEmpty(msg) ? msg : "Yeterli araç yok!");
+                            UIManager.Instance?.ShowToast(toastMsg, isWarning: true);
                         }
                     });
             }

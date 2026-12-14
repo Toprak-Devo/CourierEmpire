@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using CourierEmpire.UI;
+using CourierEmpire.World;
 
 namespace CourierEmpire.EditorTools
 {
@@ -588,6 +589,47 @@ namespace CourierEmpire.EditorTools
                     EditorUtility.SetDirty(uiMgr.imgActiveVehicleCard);
                     updatedCount++;
                 }
+            }
+
+            // =================================================================
+            // 8. SIVIL SEHIR TRAFIGI (Simple Poly City sivil araclariyla otomatik bagla)
+            // =================================================================
+            GameObject spCityRoot = GameObject.Find("SimplePoly_City_Root");
+            if (spCityRoot != null)
+            {
+                Transform trafficTr = spCityRoot.transform.Find("City_Traffic_Manager");
+                if (trafficTr == null)
+                {
+                    GameObject tGo = new GameObject("City_Traffic_Manager");
+                    Undo.RegisterCreatedObjectUndo(tGo, "Create City Traffic Manager");
+                    tGo.transform.SetParent(spCityRoot.transform, false);
+                    trafficTr = tGo.transform;
+                }
+                CityTrafficManager trafficMgr = trafficTr.GetComponent<CityTrafficManager>();
+                if (trafficMgr == null) trafficMgr = Undo.AddComponent<CityTrafficManager>(trafficTr.gameObject);
+
+                string vehDir = "Assets/SimplePoly City - Low Poly Assets/Prefab/Vehicles/Vehicle with Static Wheels";
+                string[] civNames =
+                {
+                    "Vehicle_Car_color01",
+                    "Vehicle_Car_color03",
+                    "Vehicle_Taxi",
+                    "Vehicle_SUV_color02",
+                    "Vehicle_SUV_color03",
+                    "Vehicle_Bus_color01",
+                    "Vehicle_Police Car",
+                    "Vehicle_Ambulance"
+                };
+                var civPrefabs = new List<GameObject>();
+                for (int i = 0; i < civNames.Length; i++)
+                {
+                    GameObject p = AssetDatabase.LoadAssetAtPath<GameObject>($"{vehDir}/{civNames[i]}.prefab");
+                    if (p != null) civPrefabs.Add(p);
+                }
+                Undo.RecordObject(trafficMgr, "Wire Civilian Traffic Prefabs");
+                trafficMgr.SetCivilianPrefabs(civPrefabs);
+                EditorUtility.SetDirty(trafficMgr);
+                updatedCount++;
             }
 
             EditorSceneManager.MarkSceneDirty(activeScene);

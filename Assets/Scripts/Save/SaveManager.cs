@@ -6,6 +6,7 @@ using CourierEmpire.CarWash;
 using CourierEmpire.Company;
 using CourierEmpire.Delivery;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression;
 using CourierEmpire.Regions;
 using CourierEmpire.Vehicles;
 using CourierEmpire.Warehouse;
@@ -15,7 +16,7 @@ namespace CourierEmpire.Save
     [Serializable]
     public class GameSaveData
     {
-        public int saveVersion = 4;
+        public int saveVersion = 5;
 
         // Ekonomi & Finans
         public double currentMoney = 5000;
@@ -53,6 +54,9 @@ namespace CourierEmpire.Save
         // Oto Yikama Isletmesi (v4)
         public CarWashSaveData carWashData = new CarWashSaveData();
 
+        // Level, XP, Bolge Kilidi, Isletme ve Bolge Gorevleri (v5)
+        public ProgressionSaveData progressionData = new ProgressionSaveData();
+
         // Zaman Damgasi
         public long lastSaveUtcTicks = 0;
     }
@@ -86,11 +90,26 @@ namespace CourierEmpire.Save
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
-            // Sahne yeniden yuklenmeden Play'e basilsa bile CarWashManager hazir olsun
+            // Sahne yeniden yuklenmeden Play'e basilsa bile CarWash ve Progression yoneticileri hazir olsun
             if (CarWashManager.Instance == null && GetComponent<CarWashManager>() == null)
             {
                 gameObject.AddComponent<CarWashManager>();
             }
+            EnsureProgressionManagers();
+        }
+
+        private void EnsureProgressionManagers()
+        {
+            if (PlayerLevelSystem.Instance == null && FindAnyObjectByType<PlayerLevelSystem>() == null)
+                gameObject.AddComponent<PlayerLevelSystem>();
+            if (ExperienceManager.Instance == null && FindAnyObjectByType<ExperienceManager>() == null)
+                gameObject.AddComponent<ExperienceManager>();
+            if (UnlockManager.Instance == null && FindAnyObjectByType<UnlockManager>() == null)
+                gameObject.AddComponent<UnlockManager>();
+            if (BusinessManager.Instance == null && FindAnyObjectByType<BusinessManager>() == null)
+                gameObject.AddComponent<BusinessManager>();
+            if (RegionQuestManager.Instance == null && FindAnyObjectByType<RegionQuestManager>() == null)
+                gameObject.AddComponent<RegionQuestManager>();
         }
 
         private void OnDestroy()
@@ -124,7 +143,7 @@ namespace CourierEmpire.Save
 
             GameSaveData data = new GameSaveData
             {
-                saveVersion = 4,
+                saveVersion = 5,
                 currentMoney = EconomyManager.Instance.CurrentMoney,
                 currentGems = EconomyManager.Instance.CurrentGems,
                 totalEarned = EconomyManager.Instance.TotalEarned,
@@ -155,6 +174,16 @@ namespace CourierEmpire.Save
                 currentQuestIndex = OperationsManager.Instance != null ? OperationsManager.Instance.CurrentQuestIndex : 0,
 
                 carWashData = CarWashManager.Instance != null ? CarWashManager.Instance.ExportSaveData() : new CarWashSaveData(),
+
+                progressionData = new ProgressionSaveData
+                {
+                    playerLevel = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1,
+                    currentXp = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentXp : 0,
+                    totalXp = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.TotalXp : 0,
+                    unlockedRegionIds = UnlockManager.Instance != null ? UnlockManager.Instance.ExportUnlockedRegionIds() : new List<string>(),
+                    businesses = BusinessManager.Instance != null ? BusinessManager.Instance.ExportRecords() : new List<OwnedBusinessRecord>(),
+                    claimedRegionQuestIds = RegionQuestManager.Instance != null ? RegionQuestManager.Instance.ExportClaimedIds() : new List<string>()
+                },
 
                 lastSaveUtcTicks = DateTime.UtcNow.Ticks
             };
@@ -195,6 +224,11 @@ namespace CourierEmpire.Save
                 LoadedData = new GameSaveData();
                 FleetManager.Instance?.EnsureDefaultStarterVehicleAndDriver();
                 CarWashManager.Instance?.InitializeDefaultBusiness();
+                PlayerLevelSystem.Instance?.ResetProgress();
+                UnlockManager.Instance?.ResetUnlocks();
+                BusinessManager.Instance?.ResetBusinesses();
+                RegionQuestManager.Instance?.ResetQuests();
+                ExperienceManager.Instance?.CaptureSnapshots();
                 return;
             }
 
@@ -262,6 +296,26 @@ namespace CourierEmpire.Save
                 else
                     CarWashManager.Instance.InitializeDefaultBusiness();
             }
+
+            if (data.saveVersion >= 5 && data.progressionData != null)
+            {
+                PlayerLevelSystem.Instance?.LoadState(
+                    data.progressionData.playerLevel,
+                    data.progressionData.currentXp,
+                    data.progressionData.totalXp);
+                UnlockManager.Instance?.LoadUnlockedRegions(data.progressionData.unlockedRegionIds);
+                BusinessManager.Instance?.LoadRecords(data.progressionData.businesses);
+                RegionQuestManager.Instance?.LoadClaimedIds(data.progressionData.claimedRegionQuestIds);
+            }
+            else
+            {
+                PlayerLevelSystem.Instance?.ResetProgress();
+                UnlockManager.Instance?.ResetUnlocks();
+                BusinessManager.Instance?.ResetBusinesses();
+                RegionQuestManager.Instance?.ResetQuests();
+            }
+
+            ExperienceManager.Instance?.CaptureSnapshots();
         }
 
         private GameSaveData TryReadFile(string path)
@@ -299,6 +353,10 @@ namespace CourierEmpire.Save
             CityPrestigeManager.Instance?.ResetCities();
             OperationsManager.Instance?.ResetOperations();
             CarWashManager.Instance?.ResetCarWash();
+            PlayerLevelSystem.Instance?.ResetProgress();
+            UnlockManager.Instance?.ResetUnlocks();
+            BusinessManager.Instance?.ResetBusinesses();
+            RegionQuestManager.Instance?.ResetQuests();
             HasSavedData = false;
             LoadedData = new GameSaveData();
         }

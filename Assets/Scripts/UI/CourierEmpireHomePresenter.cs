@@ -3,6 +3,7 @@ using CourierEmpire.Audio;
 using CourierEmpire.Company;
 using CourierEmpire.Delivery;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression;
 using CourierEmpire.Save;
 using CourierEmpire.Vehicles;
 
@@ -60,6 +61,8 @@ namespace CourierEmpire.UI
                 FleetManager.Instance.OnFleetChanged += RefreshView;
             if (OperationsManager.Instance != null)
                 OperationsManager.Instance.OnOperationsChanged += RefreshView;
+            if (PlayerLevelSystem.Instance != null)
+                PlayerLevelSystem.Instance.OnXpChanged += HandleXpChanged;
         }
 
         private void UnsubscribeGameManagers()
@@ -75,10 +78,13 @@ namespace CourierEmpire.UI
                 FleetManager.Instance.OnFleetChanged -= RefreshView;
             if (OperationsManager.Instance != null)
                 OperationsManager.Instance.OnOperationsChanged -= RefreshView;
+            if (PlayerLevelSystem.Instance != null)
+                PlayerLevelSystem.Instance.OnXpChanged -= HandleXpChanged;
         }
 
         private void HandleMoneyChanged(double _) => RefreshView();
         private void HandleOrderCompleted(DeliveryOrder _) => RefreshView();
+        private void HandleXpChanged(int _, int __, int ___) => RefreshView();
 
         public void RefreshView()
         {
@@ -101,12 +107,14 @@ namespace CourierEmpire.UI
             _view.SetHourlyIncome(hourlyIncome);
 
             // 2. Seviye & XP
-            int level = fleet != null ? fleet.GetCompanyLevel() : 1;
+            var lvlSys = PlayerLevelSystem.Instance;
+            int level = lvlSys != null ? lvlSys.CurrentLevel : (fleet != null ? fleet.GetCompanyLevel() : 1);
             int completedDeliveries = del != null ? del.CompletedDeliveriesCount : 0;
-            float currentXp = (completedDeliveries % 12) * XP_PER_DELIVERY;
+            float currentXp = lvlSys != null ? lvlSys.CurrentXp : (completedDeliveries % 12) * XP_PER_DELIVERY;
+            float maxXp = lvlSys != null ? lvlSys.XpToNextLevel : XP_PER_LEVEL;
 
             _view.SetLevel(level);
-            _view.SetXp(currentXp, XP_PER_LEVEL);
+            _view.SetXp(currentXp, maxXp);
 
             // 3. Aktif Görev & Ana Buton (sahte manuel teslimat aksiyonu oluşturulmaz)
             if (ops == null)
@@ -130,7 +138,7 @@ namespace CourierEmpire.UI
 
             if (questDone)
             {
-                _view.SetDeliverButtonState($"ÖDÜLÜ AL (+₺{q.cashReward:N0})", true);
+                _view.SetDeliverButtonState("SÜRPRİZ ÖDÜLÜ AL!", true);
             }
             else
             {
@@ -144,11 +152,12 @@ namespace CourierEmpire.UI
             var ops = OperationsManager.Instance;
             if (ops != null && ops.IsCurrentQuestCompleted())
             {
-                if (ops.TryClaimQuestReward())
+                if (ops.TryClaimQuestReward(out ClaimedRewardInfo reward))
                 {
                     AudioManager.Instance?.PlayCoin();
                     SaveManager.Instance?.SaveGame();
                     RefreshView();
+                    UIManager.Instance?.ShowRewardCelebration(reward);
                 }
                 return;
             }

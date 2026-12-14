@@ -15,6 +15,7 @@ namespace CourierEmpire.Audio
         private AudioClip _clickClip;
         private AudioClip _coinClip;
         private AudioClip _upgradeClip;
+        private AudioClip _penaltyClip;
 
         private void Awake()
         {
@@ -40,6 +41,7 @@ namespace CourierEmpire.Audio
             _clickClip = CreateToneClip("SFX_Click", 650f, 450f, 0.05f, 0.25f);
             _coinClip = CreateToneClip("SFX_Coin", 980f, 1320f, 0.12f, 0.3f);
             _upgradeClip = CreateToneClip("SFX_Upgrade", 520f, 1040f, 0.18f, 0.35f);
+            _penaltyClip = CreateToneClip("SFX_Penalty", 340f, 180f, 0.22f, 0.28f);
 
             if (IsMusicEnabled)
             {
@@ -53,6 +55,7 @@ namespace CourierEmpire.Audio
             if (_clickClip != null) Destroy(_clickClip);
             if (_coinClip != null) Destroy(_coinClip);
             if (_upgradeClip != null) Destroy(_upgradeClip);
+            if (_penaltyClip != null) Destroy(_penaltyClip);
             if (Instance == this) Instance = null;
         }
 
@@ -93,6 +96,12 @@ namespace CourierEmpire.Audio
         {
             if (IsSfxEnabled && _sfxSource != null && _upgradeClip != null)
                 _sfxSource.PlayOneShot(_upgradeClip);
+        }
+
+        public void PlayPenalty()
+        {
+            if (IsSfxEnabled && _sfxSource != null && _penaltyClip != null)
+                _sfxSource.PlayOneShot(_penaltyClip);
         }
 
         private static AudioClip CreateToneClip(string clipName, float startFreq, float endFreq, float duration, float volume)
