@@ -8,6 +8,8 @@ using CourierEmpire.Delivery;
 using CourierEmpire.Economy;
 using CourierEmpire.Progression;
 using CourierEmpire.Regions;
+using CourierEmpire.RepairShop;
+using CourierEmpire.Simulation;
 using CourierEmpire.Vehicles;
 using CourierEmpire.Warehouse;
 
@@ -16,7 +18,7 @@ namespace CourierEmpire.Save
     [Serializable]
     public class GameSaveData
     {
-        public int saveVersion = 5;
+        public int saveVersion = 8;
 
         // Ekonomi & Finans
         public double currentMoney = 5000;
@@ -25,6 +27,9 @@ namespace CourierEmpire.Save
         public double totalSpent = 0;
         public double totalWashExpenses = 0;
         public double totalSalaryExpenses = 0;
+        public double totalMaintenanceExpenses = 0;
+        public double totalFuelExpenses = 0;
+        public double totalInsuranceExpenses = 0;
         public int incomeLevel = 1;
         public long lastDailyGiftTicks = 0;
         public int nextDailyGiftType = 0;
@@ -56,6 +61,12 @@ namespace CourierEmpire.Save
 
         // Level, XP, Bolge Kilidi, Isletme ve Bolge Gorevleri (v5)
         public ProgressionSaveData progressionData = new ProgressionSaveData();
+
+        // Gelismis Sirket Simulasyonu (v7)
+        public SimulationSaveData simulationData = new SimulationSaveData();
+
+        // Bagimsiz Arac Tamir Atolyesi (v8)
+        public RepairShopSaveData repairShopData = new RepairShopSaveData();
 
         // Zaman Damgasi
         public long lastSaveUtcTicks = 0;
@@ -110,6 +121,16 @@ namespace CourierEmpire.Save
                 gameObject.AddComponent<BusinessManager>();
             if (RegionQuestManager.Instance == null && FindAnyObjectByType<RegionQuestManager>() == null)
                 gameObject.AddComponent<RegionQuestManager>();
+            if (MapManager.Instance == null && FindAnyObjectByType<MapManager>() == null)
+                gameObject.AddComponent<MapManager>();
+            if (CompanySimulationManager.Instance == null && FindAnyObjectByType<CompanySimulationManager>() == null)
+                gameObject.AddComponent<CompanySimulationManager>();
+            if (CommercialSystemsManager.Instance == null && FindAnyObjectByType<CommercialSystemsManager>() == null)
+                gameObject.AddComponent<CommercialSystemsManager>();
+            if (RetentionAndEventsManager.Instance == null && FindAnyObjectByType<RetentionAndEventsManager>() == null)
+                gameObject.AddComponent<RetentionAndEventsManager>();
+            if (RepairShopManager.Instance == null && FindAnyObjectByType<RepairShopManager>() == null)
+                gameObject.AddComponent<RepairShopManager>();
         }
 
         private void OnDestroy()
@@ -141,15 +162,23 @@ namespace CourierEmpire.Save
             if (EconomyManager.Instance == null || FleetManager.Instance == null || WarehouseManager.Instance == null)
                 return;
 
+            SimulationSaveData simData = new SimulationSaveData();
+            CompanySimulationManager.Instance?.ExportToSaveData(simData);
+            CommercialSystemsManager.Instance?.ExportToSaveData(simData);
+            RetentionAndEventsManager.Instance?.ExportToSaveData(simData);
+
             GameSaveData data = new GameSaveData
             {
-                saveVersion = 5,
+                saveVersion = 8,
                 currentMoney = EconomyManager.Instance.CurrentMoney,
                 currentGems = EconomyManager.Instance.CurrentGems,
                 totalEarned = EconomyManager.Instance.TotalEarned,
                 totalSpent = EconomyManager.Instance.TotalSpent,
                 totalWashExpenses = EconomyManager.Instance.TotalWashExpenses,
                 totalSalaryExpenses = EconomyManager.Instance.TotalSalaryExpenses,
+                totalMaintenanceExpenses = EconomyManager.Instance.TotalMaintenanceExpenses,
+                totalFuelExpenses = EconomyManager.Instance.TotalFuelExpenses,
+                totalInsuranceExpenses = EconomyManager.Instance.TotalInsuranceExpenses,
                 incomeLevel = EconomyManager.Instance.IncomeLevel,
                 lastDailyGiftTicks = EconomyManager.Instance.LastDailyGiftClaimTicks,
                 nextDailyGiftType = EconomyManager.Instance.NextDailyGiftType,
@@ -180,10 +209,14 @@ namespace CourierEmpire.Save
                     playerLevel = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1,
                     currentXp = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentXp : 0,
                     totalXp = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.TotalXp : 0,
+                    activeRegionId = UnlockManager.Instance != null ? UnlockManager.Instance.ActiveRegionId : "reg_kucuk_mahalle",
                     unlockedRegionIds = UnlockManager.Instance != null ? UnlockManager.Instance.ExportUnlockedRegionIds() : new List<string>(),
                     businesses = BusinessManager.Instance != null ? BusinessManager.Instance.ExportRecords() : new List<OwnedBusinessRecord>(),
                     claimedRegionQuestIds = RegionQuestManager.Instance != null ? RegionQuestManager.Instance.ExportClaimedIds() : new List<string>()
                 },
+
+                simulationData = simData,
+                repairShopData = RepairShopManager.Instance != null ? RepairShopManager.Instance.ExportSaveData() : new RepairShopSaveData(),
 
                 lastSaveUtcTicks = DateTime.UtcNow.Ticks
             };
@@ -224,10 +257,14 @@ namespace CourierEmpire.Save
                 LoadedData = new GameSaveData();
                 FleetManager.Instance?.EnsureDefaultStarterVehicleAndDriver();
                 CarWashManager.Instance?.InitializeDefaultBusiness();
+                RepairShopManager.Instance?.InitializeDefaultState();
                 PlayerLevelSystem.Instance?.ResetProgress();
                 UnlockManager.Instance?.ResetUnlocks();
                 BusinessManager.Instance?.ResetBusinesses();
                 RegionQuestManager.Instance?.ResetQuests();
+                CompanySimulationManager.Instance?.ResetSimulation();
+                CommercialSystemsManager.Instance?.ResetCommercialSystems();
+                RetentionAndEventsManager.Instance?.ResetRetention();
                 ExperienceManager.Instance?.CaptureSnapshots();
                 return;
             }
@@ -235,7 +272,26 @@ namespace CourierEmpire.Save
             HasSavedData = true;
             LoadedData = data;
 
-            // Belirlenmis yukleme sirasi: Depo -> Ekonomi -> Bolge/Sehir -> Operasyon -> Teslimat -> Filo -> Oto Yikama
+            // Belirlenmis yukleme sirasi: Ilerleme(Level) -> Depo -> Ekonomi -> Bolge/Sehir -> Operasyon -> Teslimat -> Filo -> Migrasyon -> Oto Yikama
+            if (data.saveVersion >= 5 && data.progressionData != null)
+            {
+                PlayerLevelSystem.Instance?.LoadState(
+                    data.progressionData.playerLevel,
+                    data.progressionData.currentXp,
+                    data.progressionData.totalXp);
+                UnlockManager.Instance?.LoadUnlockedRegions(data.progressionData.unlockedRegionIds);
+                UnlockManager.Instance?.LoadActiveRegion(data.progressionData.activeRegionId);
+                BusinessManager.Instance?.LoadRecords(data.progressionData.businesses);
+                RegionQuestManager.Instance?.LoadClaimedIds(data.progressionData.claimedRegionQuestIds);
+            }
+            else
+            {
+                PlayerLevelSystem.Instance?.ResetProgress();
+                UnlockManager.Instance?.ResetUnlocks();
+                BusinessManager.Instance?.ResetBusinesses();
+                RegionQuestManager.Instance?.ResetQuests();
+            }
+
             if (WarehouseManager.Instance != null)
                 WarehouseManager.Instance.LoadState(data.warehouseLevel);
 
@@ -253,7 +309,10 @@ namespace CourierEmpire.Save
                         data.nextDailyGiftType,
                         data.nextDailyGiftAmount,
                         data.totalWashExpenses,
-                        data.totalSalaryExpenses);
+                        data.totalSalaryExpenses,
+                        data.saveVersion >= 6 ? data.totalMaintenanceExpenses : 0,
+                        data.saveVersion >= 7 ? data.totalFuelExpenses : 0,
+                        data.saveVersion >= 7 ? data.totalInsuranceExpenses : 0);
                 }
                 else
                 {
@@ -289,32 +348,40 @@ namespace CourierEmpire.Save
                 }
             }
 
+            var migratedWashDrivers = FleetManager.Instance != null
+                ? FleetManager.Instance.ExtractLegacyCarWashDriversForMigration()
+                : null;
+
             if (CarWashManager.Instance != null)
             {
                 if (data.saveVersion >= 4 && data.carWashData != null && data.carWashData.initialized)
-                    CarWashManager.Instance.LoadSaveData(data.carWashData);
+                    CarWashManager.Instance.LoadSaveData(data.carWashData, migratedWashDrivers);
                 else
                     CarWashManager.Instance.InitializeDefaultBusiness();
             }
 
-            if (data.saveVersion >= 5 && data.progressionData != null)
+            if (data.saveVersion >= 7 && data.simulationData != null)
             {
-                PlayerLevelSystem.Instance?.LoadState(
-                    data.progressionData.playerLevel,
-                    data.progressionData.currentXp,
-                    data.progressionData.totalXp);
-                UnlockManager.Instance?.LoadUnlockedRegions(data.progressionData.unlockedRegionIds);
-                BusinessManager.Instance?.LoadRecords(data.progressionData.businesses);
-                RegionQuestManager.Instance?.LoadClaimedIds(data.progressionData.claimedRegionQuestIds);
+                CompanySimulationManager.Instance?.LoadFromSaveData(data.simulationData);
+                CommercialSystemsManager.Instance?.LoadFromSaveData(data.simulationData);
+                RetentionAndEventsManager.Instance?.LoadFromSaveData(data.simulationData);
             }
             else
             {
-                PlayerLevelSystem.Instance?.ResetProgress();
-                UnlockManager.Instance?.ResetUnlocks();
-                BusinessManager.Instance?.ResetBusinesses();
-                RegionQuestManager.Instance?.ResetQuests();
+                CompanySimulationManager.Instance?.ResetSimulation();
+                CommercialSystemsManager.Instance?.ResetCommercialSystems();
+                RetentionAndEventsManager.Instance?.ResetRetention();
             }
 
+            if (RepairShopManager.Instance != null)
+            {
+                if (data.saveVersion >= 8 && data.repairShopData != null && data.repairShopData.initialized)
+                    RepairShopManager.Instance.LoadSaveData(data.repairShopData);
+                else
+                    RepairShopManager.Instance.InitializeDefaultState();
+            }
+
+            FleetManager.Instance?.ValidateFleetConsistency();
             ExperienceManager.Instance?.CaptureSnapshots();
         }
 
@@ -353,10 +420,14 @@ namespace CourierEmpire.Save
             CityPrestigeManager.Instance?.ResetCities();
             OperationsManager.Instance?.ResetOperations();
             CarWashManager.Instance?.ResetCarWash();
+            RepairShopManager.Instance?.ResetRepairShop();
             PlayerLevelSystem.Instance?.ResetProgress();
             UnlockManager.Instance?.ResetUnlocks();
             BusinessManager.Instance?.ResetBusinesses();
             RegionQuestManager.Instance?.ResetQuests();
+            CompanySimulationManager.Instance?.ResetSimulation();
+            CommercialSystemsManager.Instance?.ResetCommercialSystems();
+            RetentionAndEventsManager.Instance?.ResetRetention();
             HasSavedData = false;
             LoadedData = new GameSaveData();
         }

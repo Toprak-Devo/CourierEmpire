@@ -28,13 +28,28 @@ namespace CourierEmpire.Delivery
         public DeliveryRoute route;
         public double reward;
         public OrderStatus status;
+        public bool isUrgent;
+        public float urgentTimeLimit;
+        public string urgentOfferId;
+        public string regionId;
 
-        public void Reset(int id, DeliveryRoute targetRoute, double orderReward)
+        public void Reset(
+            int id,
+            DeliveryRoute targetRoute,
+            double orderReward,
+            bool urgent = false,
+            float timeLimit = 0f,
+            string offerId = "",
+            string targetRegionId = "")
         {
             orderId = id;
             route = targetRoute;
             reward = orderReward;
             status = OrderStatus.Accepted;
+            isUrgent = urgent;
+            urgentTimeLimit = timeLimit;
+            urgentOfferId = offerId ?? "";
+            regionId = targetRegionId ?? "";
         }
     }
 
@@ -80,16 +95,24 @@ namespace CourierEmpire.Delivery
             OnDeliveryCountChanged?.Invoke(CompletedDeliveriesCount);
         }
 
+        private double GetDeliveryScale()
+        {
+            return (EconomyManager.Instance != null && EconomyManager.Instance.Balance != null)
+                ? Mathf.Clamp(EconomyManager.Instance.Balance.deliveryRewardScale, 0.2f, 2f)
+                : 0.52;
+        }
+
         public double GetAverageBaseDeliveryReward()
         {
+            double scale = 0.55 * GetDeliveryScale();
             if (availableRoutes == null || availableRoutes.Count == 0)
-                return Math.Max(45, defaultDeliveryReward * 0.55);
+                return Math.Max(22, defaultDeliveryReward * scale);
 
             double sum = 0;
             for (int i = 0; i < availableRoutes.Count; i++)
             {
                 double r = availableRoutes[i].baseReward > 0 ? availableRoutes[i].baseReward : defaultDeliveryReward;
-                sum += r * 0.55;
+                sum += r * scale;
             }
             return sum / availableRoutes.Count;
         }
@@ -104,14 +127,18 @@ namespace CourierEmpire.Delivery
             DeliveryRoute selectedRoute = availableRoutes[_routeIndex % availableRoutes.Count];
             _routeIndex++;
 
-            double baseVal = (selectedRoute.baseReward > 0 ? selectedRoute.baseReward : defaultDeliveryReward) * 0.55;
+            double scale = 0.55 * GetDeliveryScale();
+            double baseVal = (selectedRoute.baseReward > 0 ? selectedRoute.baseReward : defaultDeliveryReward) * scale;
             float globalMult = EconomyManager.Instance != null ? EconomyManager.Instance.GetGlobalIncomeMultiplier() : 1f;
             float rushMult = WorldEventsManager.Instance != null ? WorldEventsManager.Instance.RushHourMultiplier : 1f;
 
-            double baseOrderReward = Math.Max(45, Math.Round(baseVal * globalMult * rushMult));
+            double baseOrderReward = Math.Max(22, Math.Round(baseVal * globalMult * rushMult));
 
             DeliveryOrder order = _orderPool.Count > 0 ? _orderPool.Dequeue() : new DeliveryOrder();
-            order.Reset(_nextOrderId++, selectedRoute, baseOrderReward);
+            string activeReg = CourierEmpire.Progression.UnlockManager.Instance != null
+                ? CourierEmpire.Progression.UnlockManager.Instance.ActiveRegionId
+                : "reg_kucuk_mahalle";
+            order.Reset(_nextOrderId++, selectedRoute, baseOrderReward, false, 0f, "", activeReg);
             return order;
         }
 

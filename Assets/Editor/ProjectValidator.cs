@@ -34,6 +34,12 @@ namespace CourierEmpire.EditorTools
         [MenuItem("Courier Empire/Oto Yikama Config Olustur ve Bagla")]
         public static void EnsureCarWashSetupInScene()
         {
+            if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("[Validator] Bu islem Play Mode disinda (Edit Mode) calistirilmalidir.");
+                return;
+            }
+
             if (!Directory.Exists("Assets/Data/Upgrades"))
                 Directory.CreateDirectory("Assets/Data/Upgrades");
 

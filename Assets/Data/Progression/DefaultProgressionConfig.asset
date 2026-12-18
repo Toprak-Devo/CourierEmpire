@@ -1,0 +1,497 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6895b896162e7db4ba04ddef61414aa2, type: 3}
+  m_Name: DefaultProgressionConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CourierEmpire.Progression.ProgressionConfig
+  maxPlayerLevel: 60
+  baseXpToLevel2: 220
+  xpGrowthFactor: 1.28
+  levelUpBaseCashReward: 260
+  levelUpCashPerLevel: 140
+  levelUpGemReward: 3
+  galleryTierRequiredLevels: 0200000004000000070000000b00000010000000i
+  xpSources:
+    xpPerDelivery: 24
+    xpPerDailyGift: 80
+    xpPerDriverHired: 70
+    xpPerVehicleBought: 110
+    xpPerVehicleOrFleetUpgrade: 45
+    xpPerWarehouseUpgrade: 95
+    xpPerBusinessPurchased: 150
+    xpPerBusinessUpgraded: 60
+    xpPerAchievementBonus: 120
+  careerRanks:
+  - minLevel: 1
+    titleTR: "Ba\u011F\u0131ms\u0131z Kurye"
+    badgeCode: I
+    accentColor: {r: 0.051, g: 0.58, b: 0.533, a: 1}
+  - minLevel: 5
+    titleTR: Mahalle Kuryesi
+    badgeCode: II
+    accentColor: {r: 0.086, g: 0.639, b: 0.29, a: 1}
+  - minLevel: 10
+    titleTR: "Kurye \u0130\u015Fletmecisi"
+    badgeCode: III
+    accentColor: {r: 0.008, g: 0.518, b: 0.78, a: 1}
+  - minLevel: 15
+    titleTR: "B\xF6lge M\xFCd\xFCr\xFC"
+    badgeCode: IV
+    accentColor: {r: 0.961, g: 0.52, b: 0.043, a: 1}
+  - minLevel: 20
+    titleTR: "Lojistik Y\xF6neticisi"
+    badgeCode: V
+    accentColor: {r: 0.486, g: 0.227, b: 0.929, a: 1}
+  - minLevel: 30
+    titleTR: "\u015Eehirleraras\u0131 Patron"
+    badgeCode: VI
+    accentColor: {r: 0.863, g: 0.149, b: 0.149, a: 1}
+  - minLevel: 40
+    titleTR: "Lojistik \u0130mparatoru"
+    badgeCode: VII
+    accentColor: {r: 0.918, g: 0.702, b: 0.031, a: 1}
+  regions:
+  - regionId: reg_kucuk_mahalle
+    regionNameTR: "K\xFC\xE7\xFCk Mahalle"
+    subtitleTR: "Ba\u015Flang\u0131\xE7 B\xF6lgesi"
+    contentSummaryTR: "\u0130lk teslimatlar, k\xFC\xE7\xFCk marketler, restoranlar, ilk motosiklet ve ba\u015Flang\u0131\xE7 g\xF6revleri."
+    unlockRewardSummaryTR: "Ba\u015Flang\u0131\xE7 B\xF6lgesi (A\xE7\u0131k) \u2022 1.00x Gelir"
+    requiredLevel: 1
+    unlockCashReward: 0
+    unlockGemReward: 0
+    incomeBonusMultiplier: 1
+    themeColor: {r: 0.086, g: 0.639, b: 0.29, a: 1}
+    iconLabel: 01
+    requiresPurchase: 0
+    optionalPurchaseCost: 0
+  - regionId: reg_carsi_merkezi
+    regionNameTR: "\xC7ar\u015F\u0131 Merkezi"
+    subtitleTR: "Yo\u011Fun Esnaf Hatt\u0131"
+    contentSummaryTR: "Daha yo\u011Fun sipari\u015Fler, yeni esnaf i\u015Fletmeleri, ikinci ara\xE7 ve ilk \u015Fof\xF6r geli\u015Ftirmeleri."
+    unlockRewardSummaryTR: "+\u20BA1.200 \u2022 +5 Elmas \u2022 +%15 B\xF6lge Geliri"
+    requiredLevel: 5
+    unlockCashReward: 1200
+    unlockGemReward: 5
+    incomeBonusMultiplier: 1.15
+    themeColor: {r: 0.051, g: 0.58, b: 0.533, a: 1}
+    iconLabel: 02
+    requiresPurchase: 0
+    optionalPurchaseCost: 0
+  - regionId: reg_sanayi
+    regionNameTR: "Sanayi B\xF6lgesi"
+    subtitleTR: "Bak\u0131m & Teknik Merkez"
+    contentSummaryTR: "Tamir at\xF6lyesi, ara\xE7 bak\u0131m sistemi, ara\xE7 geli\u015Ftirme ve sanayi g\xF6revleri."
+    unlockRewardSummaryTR: "+\u20BA3.000 \u2022 +8 Elmas \u2022 +%20 B\xF6lge Geliri"
+    requiredLevel: 10
+    unlockCashReward: 3000
+    unlockGemReward: 8
+    incomeBonusMultiplier: 1.2
+    themeColor: {r: 0.961, g: 0.52, b: 0.043, a: 1}
+    iconLabel: 03
+    requiresPurchase: 0
+    optionalPurchaseCost: 0
+  - regionId: reg_ticaret
+    regionNameTR: "Ticaret B\xF6lgesi"
+    subtitleTR: "Kurumsal & Y\xFCksek Kazan\xE7"
+    contentSummaryTR: "B\xFCy\xFCk i\u015Fletmeler, kurumsal teslimatlar, y\xFCksek kazan\xE7l\u0131 sipari\u015Fler ve yeni personel."
+    unlockRewardSummaryTR: "+\u20BA7.500 \u2022 +12 Elmas \u2022 +%25 B\xF6lge Geliri"
+    requiredLevel: 15
+    unlockCashReward: 7500
+    unlockGemReward: 12
+    incomeBonusMultiplier: 1.25
+    themeColor: {r: 0.008, g: 0.518, b: 0.78, a: 1}
+    iconLabel: 04
+    requiresPurchase: 0
+    optionalPurchaseCost: 0
+  - regionId: reg_lojistik_merkezi
+    regionNameTR: Lojistik Merkezi
+    subtitleTR: "B\xFCy\xFCk Depo & Otomasyon"
+    contentSummaryTR: "B\xFCy\xFCk depo, \u015Fof\xF6r y\xF6netimi, filo organizasyonu ve otomatik teslimat sistemleri."
+    unlockRewardSummaryTR: "+\u20BA15.000 \u2022 +15 Elmas \u2022 +%30 B\xF6lge Geliri"
+    requiredLevel: 20
+    unlockCashReward: 15000
+    unlockGemReward: 15
+    incomeBonusMultiplier: 1.3
+    themeColor: {r: 0.486, g: 0.227, b: 0.929, a: 1}
+    iconLabel: 05
+    requiresPurchase: 0
+    optionalPurchaseCost: 0
+  - regionId: reg_buyuksehir
+    regionNameTR: "B\xFCy\xFCk\u015Fehir"
+    subtitleTR: "\u0130kinci \u015Eehir & Uzun Rotalar"
+    contentSummaryTR: "\u0130kinci \u015Fehir, yeni harita, yeni m\xFC\u015Fteriler, daha uzun teslimat rotalar\u0131 ve b\xFCy\xFCk i\u015Fletmeler."
+    unlockRewardSummaryTR: "+\u20BA35.000 \u2022 +25 Elmas \u2022 +%40 B\xF6lge Geliri"
+    requiredLevel: 30
+    unlockCashReward: 35000
+    unlockGemReward: 25
+    incomeBonusMultiplier: 1.4
+    themeColor: {r: 0.863, g: 0.149, b: 0.149, a: 1}
+    iconLabel: 06
+    requiresPurchase: 0
+    optionalPurchaseCost: 0
+  - regionId: reg_uluslararasi
+    regionNameTR: "Uluslararas\u0131 B\xF6lge"
+    subtitleTR: "K\xFCresel Lojistik A\u011F\u0131"
+    contentSummaryTR: "B\xFCy\xFCk lojistik a\u011F\u0131, \xF6zel teslimatlar, \xFCst d\xFCzey i\u015Fletmeler ve endgame g\xF6revleri."
+    unlockRewardSummaryTR: "+\u20BA100.000 \u2022 +50 Elmas \u2022 +%60 B\xF6lge Geliri"
+    requiredLevel: 40
+    unlockCashReward: 100000
+    unlockGemReward: 50
+    incomeBonusMultiplier: 1.6
+    themeColor: {r: 0.918, g: 0.702, b: 0.031, a: 1}
+    iconLabel: 07
+    requiresPurchase: 0
+    optionalPurchaseCost: 0
+  featureUnlocks:
+  - featureId: feat_starter_moto
+    titleTR: "\u0130lk Motosiklet & Teslimat"
+    descriptionTR: "K\xFC\xE7\xFCk Mahalle'de ilk kurye operasyonun ba\u015Flar."
+    requiredLevel: 1
+  - featureId: feat_vehicle_gallery
+    titleTR: "Ara\xE7 Galerisi"
+    descriptionTR: "Yeni ara\xE7 s\u0131n\u0131flar\u0131n\u0131 incele ve filona ara\xE7 ekle."
+    requiredLevel: 2
+  - featureId: feat_profile_stats
+    titleTR: "Profil & \u0130statistikler"
+    descriptionTR: "Detayl\u0131 \u015Firket istatistikleri ve kariyer unvan\u0131n."
+    requiredLevel: 2
+  - featureId: feat_daily_quests
+    titleTR: "G\xFCnl\xFCk G\xF6revler"
+    descriptionTR: "Ekstra para ve XP kazand\u0131ran g\xF6revler."
+    requiredLevel: 3
+  - featureId: feat_first_driver
+    titleTR: "\u0130lk \u015Eof\xF6r"
+    descriptionTR: "Personel havuzundan yeni \u015Fof\xF6r i\u015Fe alma."
+    requiredLevel: 4
+  - featureId: feat_carsi_merkezi
+    titleTR: "\xC7ar\u015F\u0131 Merkezi B\xF6lgesi"
+    descriptionTR: "Yo\u011Fun esnaf sipari\u015Fleri ve +%15 gelir."
+    requiredLevel: 5
+  - featureId: feat_second_vehicle
+    titleTR: "\u0130kinci Ara\xE7 Sat\u0131n Alma"
+    descriptionTR: "Filona ikinci teslimat arac\u0131n\u0131 ekle."
+    requiredLevel: 6
+  - featureId: feat_vehicle_upgrade
+    titleTR: "Ara\xE7 Geli\u015Ftirme"
+    descriptionTR: "H\u0131z ve kapasite y\xFCkseltmeleri."
+    requiredLevel: 7
+  - featureId: feat_finance_bank
+    titleTR: Finans & Banka
+    descriptionTR: "Gelir \xE7arpan\u0131 ve k\xE2rl\u0131l\u0131k takibi."
+    requiredLevel: 8
+  - featureId: feat_repair_shop
+    titleTR: "Tamir At\xF6lyesi"
+    descriptionTR: "Sanayi B\xF6lgesi'nde tamir at\xF6lyesi kurabilirsin."
+    requiredLevel: 10
+  - featureId: feat_car_wash
+    titleTR: "Ara\xE7 Y\u0131kama Merkezi"
+    descriptionTR: "Oto y\u0131kama i\u015Fletmesini kurup ara\xE7lar\u0131n\u0131 temizle."
+    requiredLevel: 12
+  - featureId: feat_ticaret_bolgesi
+    titleTR: "Ticaret B\xF6lgesi"
+    descriptionTR: "Kurumsal teslimatlar ve y\xFCksek kazan\xE7l\u0131 sipari\u015Fler."
+    requiredLevel: 15
+  - featureId: feat_first_depot
+    titleTR: "\u0130lk Depo"
+    descriptionTR: "B\xFCy\xFCk kargo depolama kapasitesi."
+    requiredLevel: 17
+  - featureId: feat_lojistik_merkezi
+    titleTR: Lojistik Merkezi
+    descriptionTR: "B\xFCy\xFCk depo ve geli\u015Fmi\u015F filo organizasyonu."
+    requiredLevel: 20
+  - featureId: feat_ads_contracts
+    titleTR: "Reklam & Kurumsal Anla\u015Fmalar"
+    descriptionTR: "S\xFCrekli kurumsal gelir anla\u015Fmalar\u0131."
+    requiredLevel: 22
+  - featureId: feat_fleet_management
+    titleTR: "Filo Y\xF6netimi"
+    descriptionTR: "\xDCst d\xFCzey filo optimizasyonu."
+    requiredLevel: 25
+  - featureId: feat_second_city
+    titleTR: "B\xFCy\xFCk\u015Fehir (2. \u015Eehir)"
+    descriptionTR: "Yeni \u015Fehirde uzun mesafeli y\xFCksek kazan\xE7l\u0131 rotalar."
+    requiredLevel: 30
+  - featureId: feat_big_depot_auto
+    titleTR: "B\xFCy\xFCk Depo & Otomasyon"
+    descriptionTR: "Tam otomatik da\u011F\u0131t\u0131m hatlar\u0131."
+    requiredLevel: 35
+  - featureId: feat_intl_logistics
+    titleTR: "Uluslararas\u0131 Lojistik"
+    descriptionTR: "K\xFCresel lojistik imparatorlu\u011Fu!"
+    requiredLevel: 40
+  businesses:
+  - businessId: biz_garage
+    businessNameTR: Garaj
+    regionId: reg_kucuk_mahalle
+    benefitSummaryTR: "Seviye ba\u015F\u0131na +%6 teslimat geliri ve ara\xE7 park deste\u011Fi"
+    requiredLevel: 1
+    purchaseCost: 600
+    baseUpgradeCost: 550
+    upgradeCostGrowth: 1.5
+    maxLevel: 10
+    incomeBonusPerLevel: 0.06
+    passiveCashPerMinuteBase: 90
+    accentColor: {r: 0.086, g: 0.639, b: 0.29, a: 1}
+  - businessId: biz_vehicle_gallery
+    businessNameTR: "Ara\xE7 Galerisi"
+    regionId: reg_carsi_merkezi
+    benefitSummaryTR: "Yeni ara\xE7 s\u0131n\u0131flar\u0131 ve seviye ba\u015F\u0131na +%8 filo geliri"
+    requiredLevel: 6
+    purchaseCost: 1800
+    baseUpgradeCost: 1400
+    upgradeCostGrowth: 1.55
+    maxLevel: 10
+    incomeBonusPerLevel: 0.08
+    passiveCashPerMinuteBase: 210
+    accentColor: {r: 0.961, g: 0.52, b: 0.043, a: 1}
+  - businessId: biz_repair_shop
+    businessNameTR: "Tamir At\xF6lyesi"
+    regionId: reg_sanayi
+    benefitSummaryTR: "Ara\xE7 bak\u0131m\u0131, h\u0131z korumas\u0131 ve seviye ba\u015F\u0131na +%10 gelir"
+    requiredLevel: 10
+    purchaseCost: 4200
+    baseUpgradeCost: 2800
+    upgradeCostGrowth: 1.55
+    maxLevel: 10
+    incomeBonusPerLevel: 0.1
+    passiveCashPerMinuteBase: 420
+    accentColor: {r: 0.863, g: 0.149, b: 0.149, a: 1}
+  - businessId: biz_car_wash
+    businessNameTR: "Ara\xE7 Y\u0131kama Merkezi"
+    regionId: reg_sanayi
+    benefitSummaryTR: "Otomatik ara\xE7 temizli\u011Fi ve seviye ba\u015F\u0131na +%10 verimlilik"
+    requiredLevel: 12
+    purchaseCost: 5500
+    baseUpgradeCost: 3400
+    upgradeCostGrowth: 1.55
+    maxLevel: 10
+    incomeBonusPerLevel: 0.1
+    passiveCashPerMinuteBase: 520
+    accentColor: {r: 0.008, g: 0.518, b: 0.78, a: 1}
+  - businessId: biz_hr_office
+    businessNameTR: Personel Ofisi
+    regionId: reg_ticaret
+    benefitSummaryTR: "Nitelikli \u015Fof\xF6r ak\u0131\u015F\u0131 ve seviye ba\u015F\u0131na +%11 kazan\xE7"
+    requiredLevel: 15
+    purchaseCost: 9500
+    baseUpgradeCost: 5500
+    upgradeCostGrowth: 1.58
+    maxLevel: 10
+    incomeBonusPerLevel: 0.11
+    passiveCashPerMinuteBase: 850
+    accentColor: {r: 0.051, g: 0.58, b: 0.533, a: 1}
+  - businessId: biz_depot
+    businessNameTR: Depo
+    regionId: reg_ticaret
+    benefitSummaryTR: "Kargo tasnif kapasitesi ve seviye ba\u015F\u0131na +%12 kazan\xE7"
+    requiredLevel: 17
+    purchaseCost: 14000
+    baseUpgradeCost: 8200
+    upgradeCostGrowth: 1.6
+    maxLevel: 10
+    incomeBonusPerLevel: 0.12
+    passiveCashPerMinuteBase: 1200
+    accentColor: {r: 0.392, g: 0.455, b: 0.545, a: 1}
+  - businessId: biz_fuel_station
+    businessNameTR: "Yak\u0131t \u0130stasyonu"
+    regionId: reg_lojistik_merkezi
+    benefitSummaryTR: "Filo yak\u0131t tasarrufu ve seviye ba\u015F\u0131na +%14 gelir"
+    requiredLevel: 20
+    purchaseCost: 24000
+    baseUpgradeCost: 14000
+    upgradeCostGrowth: 1.6
+    maxLevel: 10
+    incomeBonusPerLevel: 0.14
+    passiveCashPerMinuteBase: 1950
+    accentColor: {r: 0.961, g: 0.52, b: 0.043, a: 1}
+  - businessId: biz_logistics_hub
+    businessNameTR: Lojistik Merkezi
+    regionId: reg_buyuksehir
+    benefitSummaryTR: "\u015Eehirleraras\u0131 dev da\u011F\u0131t\u0131m a\u011F\u0131 ve seviye ba\u015F\u0131na +%20 gelir"
+    requiredLevel: 30
+    purchaseCost: 65000
+    baseUpgradeCost: 35000
+    upgradeCostGrowth: 1.62
+    maxLevel: 10
+    incomeBonusPerLevel: 0.2
+    passiveCashPerMinuteBase: 4800
+    accentColor: {r: 0.486, g: 0.227, b: 0.929, a: 1}
+  regionQuests:
+  - questId: q_mh_1
+    regionId: reg_kucuk_mahalle
+    titleTR: "\u0130lk Paketi Teslim Et"
+    descriptionTR: Mahallede 1 teslimat tamamla.
+    goalType: 0
+    targetValue: 1
+    targetKey: 
+    cashReward: 240
+    xpReward: 65
+    gemReward: 1
+  - questId: q_mh_2
+    regionId: reg_kucuk_mahalle
+    titleTR: 5 Teslimat Tamamla
+    descriptionTR: Toplam 5 paket teslim et.
+    goalType: 0
+    targetValue: 5
+    targetKey: 
+    cashReward: 500
+    xpReward: 100
+    gemReward: 2
+  - questId: q_mh_3
+    regionId: reg_kucuk_mahalle
+    titleTR: "\u20BA500 Para Kazan"
+    descriptionTR: "Toplamda \u20BA500 gelir elde et."
+    goalType: 1
+    targetValue: 500
+    targetKey: 
+    cashReward: 450
+    xpReward: 110
+    gemReward: 2
+  - questId: q_mh_4
+    regionId: reg_kucuk_mahalle
+    titleTR: "\u0130lk \u015Eof\xF6r\xFCn\xFC \u0130\u015Fe Al"
+    descriptionTR: "En az 2 \u015Fof\xF6re ula\u015F."
+    goalType: 3
+    targetValue: 2
+    targetKey: 
+    cashReward: 800
+    xpReward: 145
+    gemReward: 3
+  - questId: q_cm_1
+    regionId: reg_carsi_merkezi
+    titleTR: 10 Teslimat Yap
+    descriptionTR: "\xC7ar\u015F\u0131 hatt\u0131nda 10 teslimata ula\u015F."
+    goalType: 0
+    targetValue: 10
+    targetKey: 
+    cashReward: 1200
+    xpReward: 175
+    gemReward: 3
+  - questId: q_cm_2
+    regionId: reg_carsi_merkezi
+    titleTR: "\u0130kinci Arac\u0131n\u0131 Sat\u0131n Al"
+    descriptionTR: "Filonda en az 2 ara\xE7 olsun."
+    goalType: 2
+    targetValue: 2
+    targetKey: 
+    cashReward: 1650
+    xpReward: 210
+    gemReward: 4
+  - questId: q_cm_3
+    regionId: reg_carsi_merkezi
+    titleTR: "Ara\xE7 Galerisini Kur"
+    descriptionTR: "\u0130\u015Fletmelerden Ara\xE7 Galerisi sat\u0131n al."
+    goalType: 4
+    targetValue: 1
+    targetKey: biz_vehicle_gallery
+    cashReward: 2100
+    xpReward: 250
+    gemReward: 5
+  - questId: q_sn_1
+    regionId: reg_sanayi
+    titleTR: "Tamir At\xF6lyesini Kur"
+    descriptionTR: "Sanayi B\xF6lgesi'nde Tamir At\xF6lyesi a\xE7."
+    goalType: 4
+    targetValue: 1
+    targetKey: biz_repair_shop
+    cashReward: 3600
+    xpReward: 330
+    gemReward: 6
+  - questId: q_sn_2
+    regionId: reg_sanayi
+    titleTR: "Tamir At\xF6lyesini Geli\u015Ftir"
+    descriptionTR: "Tamir At\xF6lyesini Sv.2 yap."
+    goalType: 5
+    targetValue: 2
+    targetKey: biz_repair_shop
+    cashReward: 4400
+    xpReward: 370
+    gemReward: 6
+  - questId: q_sn_3
+    regionId: reg_sanayi
+    titleTR: "Ara\xE7 Geli\u015Ftirmesi Yap"
+    descriptionTR: "Ara\xE7 H\u0131z veya Filo seviyesini Sv.3 yap."
+    goalType: 6
+    targetValue: 3
+    targetKey: 
+    cashReward: 4900
+    xpReward: 410
+    gemReward: 7
+  - questId: q_tc_1
+    regionId: reg_ticaret
+    titleTR: 'Kurumsal Teslimat: 40 Paket'
+    descriptionTR: Toplam 40 teslimat tamamla.
+    goalType: 0
+    targetValue: 40
+    targetKey: 
+    cashReward: 7800
+    xpReward: 520
+    gemReward: 8
+  - questId: q_tc_2
+    regionId: reg_ticaret
+    titleTR: Personel Ofisini Kur
+    descriptionTR: "Ticaret B\xF6lgesi'nde Personel Ofisi a\xE7."
+    goalType: 4
+    targetValue: 1
+    targetKey: biz_hr_office
+    cashReward: 9800
+    xpReward: 620
+    gemReward: 10
+  - questId: q_lj_1
+    regionId: reg_lojistik_merkezi
+    titleTR: "Yak\u0131t \u0130stasyonunu Kur"
+    descriptionTR: "Filo i\xE7in Yak\u0131t \u0130stasyonu a\xE7."
+    goalType: 4
+    targetValue: 1
+    targetKey: biz_fuel_station
+    cashReward: 18000
+    xpReward: 920
+    gemReward: 12
+  - questId: q_lj_2
+    regionId: reg_lojistik_merkezi
+    titleTR: "Geni\u015F Filo: 5 Ara\xE7"
+    descriptionTR: "Toplam 5 araca ula\u015F."
+    goalType: 2
+    targetValue: 5
+    targetKey: 
+    cashReward: 22500
+    xpReward: 1050
+    gemReward: 15
+  - questId: q_bs_1
+    regionId: reg_buyuksehir
+    titleTR: Lojistik Merkezini Kur
+    descriptionTR: "B\xFCy\xFCk\u015Fehir Lojistik Merkezi'ni kur."
+    goalType: 4
+    targetValue: 1
+    targetKey: biz_logistics_hub
+    cashReward: 48000
+    xpReward: 1700
+    gemReward: 20
+  - questId: q_bs_2
+    regionId: reg_buyuksehir
+    titleTR: "Metropol A\u011F\u0131: 120 Teslimat"
+    descriptionTR: "Toplam 120 teslimata ula\u015F."
+    goalType: 0
+    targetValue: 120
+    targetKey: 
+    cashReward: 58000
+    xpReward: 1950
+    gemReward: 25
+  - questId: q_ul_1
+    regionId: reg_uluslararasi
+    titleTR: "Lojistik \u0130mparatoru"
+    descriptionTR: "Seviye 40'a ula\u015F ve imparatorlu\u011Fu ilan et."
+    goalType: 7
+    targetValue: 40
+    targetKey: 
+    cashReward: 160000
+    xpReward: 3200
+    gemReward: 50

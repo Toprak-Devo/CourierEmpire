@@ -8,6 +8,10 @@
     --muted: rgb(140, 130, 120);
     --disabled-bg: rgb(206, 200, 190);
     --disabled-border: rgb(176, 170, 160);
+    --font-title: 32px;
+    --font-number: 38px;
+    --font-body: 24px;
+    --font-helper: 20px;
 }
 
 .root {
@@ -40,9 +44,9 @@
 }
 .info-card--money { border-bottom-color: var(--teal); }
 .info-card--income { border-bottom-color: var(--orange); }
-.info-title { font-size: 20px; color: var(--muted); -unity-font-style: bold; }
+.info-title { font-size: var(--font-helper); color: var(--muted); -unity-font-style: bold; }
 .info-value {
-    font-size: 36px;
+    font-size: var(--font-number);
     color: var(--ink);
     -unity-font-style: bold;
     overflow: hidden;
@@ -157,14 +161,14 @@
 .nav-button {
     flex-grow: 1;
     flex-basis: 0;
-    height: 84px;
+    height: 86px;
     margin: 0 3px;
     padding: 0 4px;
     border-radius: 18px;
     background-color: transparent;
     border-width: 0;
     color: var(--muted);
-    font-size: 20px;
+    font-size: 21px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: normal;

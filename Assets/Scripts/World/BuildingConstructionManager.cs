@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using CourierEmpire.Economy;
+using CourierEmpire.Progression;
+using CourierEmpire.RepairShop;
+
+namespace CourierEmpire.World
+{
+    public struct BuildingBuildMeta
+    {
+        public WorldBuildingKind Kind;
+        public int UnlockLevel;
+        public double BuildCost;
+        public string TitleTR;
+        public string DescriptionTR;
+        public string QuestBusinessKey;
+    }
+
+    /// <summary>
+    /// Sehirdeki 4 insa edilebilir binanin (Depo, Galeri, Yikama, Atolye) kilit seviyesi,
+    /// insaat maliyeti ve insa edilme durumunu merkezi olarak yonetir.
+    /// </summary>
+    public class BuildingConstructionManager : MonoBehaviour
+    {
+        public static BuildingConstructionManager Instance { get; private set; }
+
+        private const string PREF_BUILT_KEY = "CE_BuiltWorldPlots_V1";
+        private readonly HashSet<WorldBuildingKind> _builtSet = new HashSet<WorldBuildingKind>();
+
+        public event Action<WorldBuildingKind> OnBuildingConstructed;
+
+        private static readonly BuildingBuildMeta[] Catalog =
+        {
+            new BuildingBuildMeta
+            {
+                Kind = WorldBuildingKind.Depot,
+                UnlockLevel = 1,
+                BuildCost = 500,
+                TitleTR = "Ana Depo",
+                DescriptionTR = "Paket tasnif ve şoför sevkiyat merkezini inşa et.",
+                QuestBusinessKey = "biz_depot"
+            },
+            new BuildingBuildMeta
+            {
+                Kind = WorldBuildingKind.AutoGallery,
+                UnlockLevel = 1,
+                BuildCost = 1200,
+                TitleTR = "Araç Galerisi",
+                DescriptionTR = "Yeni kurye araçları satın al ve filonu hızla büyüt.",
+                QuestBusinessKey = "biz_vehicle_gallery"
+            },
+            new BuildingBuildMeta
+            {
+                Kind = WorldBuildingKind.CarWash,
+                UnlockLevel = 5,
+                BuildCost = 15000,
+                TitleTR = "Yıkama İstasyonu",
+                DescriptionTR = "Kirlenen araçları temizleyerek filo hızını ve itibarını koru.",
+                QuestBusinessKey = "biz_car_wash"
+            },
+            new BuildingBuildMeta
+            {
+                Kind = WorldBuildingKind.Workshop,
+                UnlockLevel = 8,
+                BuildCost = 25000,
+                TitleTR = "Tamir Atölyesi",
+                DescriptionTR = "Araç arızalarını gider ve düzenli bakım kapasitesi kazan.",
+                QuestBusinessKey = "biz_repair_shop"
+            },
+            new BuildingBuildMeta
+            {
+                Kind = WorldBuildingKind.FuelStation,
+                UnlockLevel = 3,
+                BuildCost = 6500,
+                TitleTR = "Benzin İstasyonu",
+                DescriptionTR = "Filo yakıt giderlerini düşür ve hızlı ikmal merkezi kur.",
+                QuestBusinessKey = "biz_fuel_station"
+            }
+        };
+
+        public static BuildingConstructionManager EnsureInstance()
+        {
+            if (Instance != null) return Instance;
+            GameObject go = new GameObject("BuildingConstructionManager");
+            Instance = go.AddComponent<BuildingConstructionManager>();
+            return Instance;
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+            LoadBuiltState();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        public bool TryGetMeta(WorldBuildingKind kind, out BuildingBuildMeta meta)
+        {
+            for (int i = 0; i < Catalog.Length; i++)
+            {
+                if (Catalog[i].Kind == kind)
+                {
+                    meta = Catalog[i];
+                    return true;
+                }
+            }
+            meta = default;
+            return false;
+        }
+
+        public bool IsConstructed(WorldBuildingKind kind)
+        {
+            if (kind == WorldBuildingKind.CityHQ) return true;
+            return _builtSet.Contains(kind);
+        }
+
+        public bool IsConstructedByQuestKey(string businessKey)
+        {
+            if (string.IsNullOrEmpty(businessKey)) return false;
+            for (int i = 0; i < Catalog.Length; i++)
+            {
+                if (Catalog[i].QuestBusinessKey == businessKey)
+                    return _builtSet.Contains(Catalog[i].Kind);
+            }
+            return false;
+        }
+
+        public bool IsUnlockedForConstruction(WorldBuildingKind kind, out int requiredLevel)
+        {
+            requiredLevel = 1;
+            if (!TryGetMeta(kind, out var meta)) return true;
+            requiredLevel = meta.UnlockLevel;
+            int playerLvl = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
+            return playerLvl >= requiredLevel;
+        }
+
+        public bool TryConstruct(WorldBuildingKind kind, out string errorMsg)
+        {
+            errorMsg = string.Empty;
+            if (IsConstructed(kind)) return true;
+
+            if (!TryGetMeta(kind, out var meta))
+            {
+                errorMsg = "Bina tanımı bulunamadı.";
+                return false;
+            }
+
+            if (!IsUnlockedForConstruction(kind, out int reqLvl))
+            {
+                errorMsg = $"Seviye {reqLvl}'te Açılır";
+                return false;
+            }
+
+            if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(meta.BuildCost))
+            {
+                errorMsg = "Yetersiz bakiye";
+                return false;
+            }
+
+            _builtSet.Add(kind);
+            SaveBuiltState();
+
+            if (kind == WorldBuildingKind.Workshop)
+                RepairShopManager.Instance?.MarkOwnedFromConstruction();
+
+            if (PlayerLevelSystem.Instance != null)
+                PlayerLevelSystem.Instance.AddXp(60, $"{meta.TitleTR} İnşası");
+
+            OnBuildingConstructed?.Invoke(kind);
+            return true;
+        }
+
+        private void LoadBuiltState()
+        {
+            _builtSet.Clear();
+            string raw = PlayerPrefs.GetString(PREF_BUILT_KEY, string.Empty);
+            if (string.IsNullOrEmpty(raw)) return;
+
+            string[] parts = raw.Split(',');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (int.TryParse(parts[i], out int val))
+                    _builtSet.Add((WorldBuildingKind)val);
+            }
+        }
+
+        private void SaveBuiltState()
+        {
+            var sb = new System.Text.StringBuilder(32);
+            foreach (var k in _builtSet)
+            {
+                if (sb.Length > 0) sb.Append(',');
+                sb.Append((int)k);
+            }
+            PlayerPrefs.SetString(PREF_BUILT_KEY, sb.ToString());
+            PlayerPrefs.Save();
+        }
+    }
+}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using CourierEmpire.Audio;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression;
 using CourierEmpire.Vehicles;
 
 namespace CourierEmpire.CarWash
@@ -16,6 +17,19 @@ namespace CourierEmpire.CarWash
 
         private readonly List<CarWashBayData> _bays = new List<CarWashBayData>(5);
         private readonly List<string> _washQueue = new List<string>(16);
+        private readonly List<CarWashWorkerUnit> _workers = new List<CarWashWorkerUnit>(8);
+
+        private int _extraWorkerCapacityUpgrades;
+        private int _nextWorkerIdCounter = 500;
+
+        private static readonly string[] WorkerFirstNames =
+        {
+            "Mehmet", "Hasan", "Ali", "Yusuf", "Kemal", "Hakan", "Serkan", "Okan", "Murat", "Tarik", "Fatih", "Cemil"
+        };
+        private static readonly string[] WorkerLastNames =
+        {
+            "Kaya", "Demir", "Sahin", "Yilmaz", "Ozturk", "Koc", "Aydin", "Celik", "Polat", "Karaca"
+        };
 
         public CarWashConfig Config
         {
@@ -33,9 +47,47 @@ namespace CourierEmpire.CarWash
 
         public IReadOnlyList<CarWashBayData> Bays => _bays;
         public IReadOnlyList<string> WashQueue => _washQueue;
+        public IReadOnlyList<CarWashWorkerUnit> Workers => _workers;
 
         public int TotalBayCount => _bays.Count;
         public int MaxBayCapacity => Config.GetBayCapacityForBuildingLevel(BuildingLevel);
+
+        public int TotalWorkerCount => _workers.Count;
+        public int MaxWorkerCapacity => Config.baseWorkerCapacity + Mathf.Max(0, BuildingLevel - 1) * Config.extraWorkerCapacityPerBuildingLevel + _extraWorkerCapacityUpgrades;
+        public int ExtraWorkerCapacityUpgrades => _extraWorkerCapacityUpgrades;
+
+        public int WorkingWorkerCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _workers.Count; i++)
+                {
+                    if (_workers[i] != null && _workers[i].IsWorking) count++;
+                }
+                return count;
+            }
+        }
+
+        public int IdleWorkerCount => Mathf.Max(0, TotalWorkerCount - WorkingWorkerCount);
+
+        public float TeamSpeedMultiplier => CarWashCalculator.GetTeamWorkerSpeedMultiplier(TotalWorkerCount, WorkingWorkerCount, Config);
+
+        public int RequiredUnlockLevel => UnlockManager.Instance != null
+            ? UnlockManager.Instance.GetRequiredLevelForFeature("feat_car_wash", 12)
+            : 12;
+
+        public bool IsCarWashUnlocked(out int requiredLevel, out int remainingLevels)
+        {
+            if (UnlockManager.Instance != null)
+            {
+                return UnlockManager.Instance.IsFeatureUnlocked("feat_car_wash", out requiredLevel, out remainingLevels);
+            }
+            requiredLevel = RequiredUnlockLevel;
+            int playerLevel = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
+            remainingLevels = Mathf.Max(0, requiredLevel - playerLevel);
+            return playerLevel >= requiredLevel;
+        }
 
         public int ActiveWashingBayCount
         {
@@ -131,8 +183,11 @@ namespace CourierEmpire.CarWash
 
             _washQueue.Clear();
             _bays.Clear();
+            _workers.Clear();
+            _extraWorkerCapacityUpgrades = 0;
+            _nextWorkerIdCounter = 500;
 
-            // Baslangic: Bina Lv.1, 1 Peron, 1 Baslangic Personeli
+            // Baslangic: Bina Lv.1, 1 Peron, 1 Baslangic Yikama Iscisi (Soforlerden tamamen bagimsiz)
             var firstBay = new CarWashBayData
             {
                 bayId = 1,
@@ -143,38 +198,54 @@ namespace CourierEmpire.CarWash
             };
             _bays.Add(firstBay);
 
-            if (FleetManager.Instance != null)
-            {
-                HiredDriverUnit starterWashStaff = FleetManager.Instance.EnsureDefaultCarWashStaff();
-                if (starterWashStaff != null)
-                {
-                    AssignStaffToBay(starterWashStaff.driverId, firstBay.bayId, notify: false);
-                }
-            }
+            CarWashWorkerUnit starterWorker = CreateDefaultStarterWorker();
+            _workers.Add(starterWorker);
+            AssignWorkerToBay(starterWorker.workerId, firstBay.bayId, notify: false);
 
             RefreshBayStates();
             OnCarWashStateChanged?.Invoke();
+        }
+
+        private CarWashWorkerUnit CreateDefaultStarterWorker()
+        {
+            return new CarWashWorkerUnit
+            {
+                workerId = _nextWorkerIdCounter++,
+                workerName = "Mehmet Kaya",
+                level = 1,
+                assignedBayId = -1,
+                baseSpeedBonus = 1.00f,
+                salaryPerMinute = Config.baseWorkerSalaryPerMinute,
+                hireCost = 0,
+                state = WashWorkerState.Idle
+            };
         }
 
         #region Bina ve Peron Gelistirme
 
         public bool CanUpgradeBuilding(out string reason)
         {
+            if (!IsCarWashUnlocked(out int unlockReq, out _))
+            {
+                reason = $"Sv.{unlockReq} Gerekli";
+                return false;
+            }
+
             if (BuildingLevel >= Config.MaxBuildingLevel)
             {
-                reason = "BINA MAX";
+                reason = "BİNA MAX";
                 return false;
             }
 
             CarWashBuildingLevelConfig nextCfg = Config.GetBuildingLevelConfig(BuildingLevel + 1);
-            int compLvl = FleetManager.Instance != null ? FleetManager.Instance.GetCompanyLevel() : 1;
-            if (compLvl < nextCfg.requiredCompanyLevel)
+            int playerLvl = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
+            if (playerLvl < nextCfg.requiredCompanyLevel)
             {
                 reason = $"Sv.{nextCfg.requiredCompanyLevel} Gerekli";
                 return false;
             }
 
-            reason = $"BINA Lv.{BuildingLevel + 1} (₺{nextCfg.upgradeCost:N0})";
+            reason = $"BİNA Lv.{BuildingLevel + 1} (₺{nextCfg.upgradeCost:N0})";
             return EconomyManager.Instance != null && EconomyManager.Instance.CanAfford(nextCfg.upgradeCost);
         }
 
@@ -221,6 +292,12 @@ namespace CourierEmpire.CarWash
 
         public bool CanUpgradeBay(int bayId, out string reason)
         {
+            if (!IsCarWashUnlocked(out int unlockReq, out _))
+            {
+                reason = $"Sv.{unlockReq}";
+                return false;
+            }
+
             CarWashBayData bay = GetBay(bayId);
             if (bay == null)
             {
@@ -235,7 +312,7 @@ namespace CourierEmpire.CarWash
             }
 
             double cost = Config.GetBayUpgradeCost(bay.level);
-            reason = $"YUKSELT\n₺{cost:N0}";
+            reason = $"YÜKSELT\n₺{cost:N0}";
             return EconomyManager.Instance != null && EconomyManager.Instance.CanAfford(cost);
         }
 
@@ -255,139 +332,298 @@ namespace CourierEmpire.CarWash
 
         #endregion
 
-        #region Personel Atama ve Gelistirme
+        #region Yikama Iscisi Yonetimi (Soforlerden Tamamen Bagimsiz)
 
-        public bool AssignStaffToBay(int driverId, int bayId, bool notify = true)
+        public CarWashWorkerUnit GetWorkerById(int workerId)
+        {
+            for (int i = 0; i < _workers.Count; i++)
+            {
+                if (_workers[i] != null && _workers[i].workerId == workerId)
+                    return _workers[i];
+            }
+            return null;
+        }
+
+        public double GetNextWorkerHireCost() => Config.GetWorkerHireCost(TotalWorkerCount + 1);
+
+        public double GetWorkerCapacityUpgradeCost() => Config.GetWorkerCapacityUpgradeCost(_extraWorkerCapacityUpgrades);
+
+        public bool CanUpgradeWorkerCapacity => _extraWorkerCapacityUpgrades < Config.maxWorkerCapacityUpgrades;
+
+        public double GetTotalWorkerSalaryPerMinute()
+        {
+            double sum = 0;
+            for (int i = 0; i < _workers.Count; i++)
+            {
+                if (_workers[i] != null) sum += Math.Max(0, _workers[i].salaryPerMinute);
+            }
+            return Math.Round(sum);
+        }
+
+        public int GetEstimatedDailyWashCapacity()
+        {
+            double washesPerHour = 0;
+            for (int i = 0; i < _bays.Count; i++)
+            {
+                CarWashBayData bay = _bays[i];
+                if (bay.assignedStaffId < 0) continue;
+                float sec = Mathf.Max(15f, GetEstimatedWashSecondsForBay(bay));
+                washesPerHour += 3600.0 / sec;
+            }
+            if (washesPerHour <= 0 && TotalWorkerCount > 0 && _bays.Count > 0)
+            {
+                float sec = Mathf.Max(20f, GetEstimatedWashSecondsForBay(_bays[0]));
+                washesPerHour = 3600.0 / sec;
+            }
+            return Mathf.RoundToInt((float)(washesPerHour * 8.0));
+        }
+
+        public bool TryHireWashWorker(out string failReason)
+        {
+            failReason = "";
+            if (!IsCarWashUnlocked(out int reqLvl, out _))
+            {
+                failReason = $"Oto Yıkama Sv.{reqLvl} seviyesinde açılır.";
+                return false;
+            }
+
+            if (TotalWorkerCount >= MaxWorkerCapacity)
+            {
+                failReason = $"İşçi kapasitesi dolu ({TotalWorkerCount}/{MaxWorkerCapacity}).";
+                return false;
+            }
+
+            double cost = GetNextWorkerHireCost();
+            if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(cost))
+            {
+                failReason = $"Yetersiz para (₺{cost:N0} gerekli).";
+                return false;
+            }
+
+            string fName = WorkerFirstNames[UnityEngine.Random.Range(0, WorkerFirstNames.Length)];
+            string lName = WorkerLastNames[UnityEngine.Random.Range(0, WorkerLastNames.Length)];
+            float speedBonus = 1.0f + UnityEngine.Random.Range(0, 4) * 0.04f;
+
+            var worker = new CarWashWorkerUnit
+            {
+                workerId = _nextWorkerIdCounter++,
+                workerName = $"{fName} {lName}",
+                level = 1,
+                assignedBayId = -1,
+                baseSpeedBonus = speedBonus,
+                salaryPerMinute = Config.baseWorkerSalaryPerMinute,
+                hireCost = cost,
+                state = WashWorkerState.Idle
+            };
+            _workers.Add(worker);
+
+            for (int i = 0; i < _bays.Count; i++)
+            {
+                if (_bays[i].assignedStaffId < 0)
+                {
+                    AssignWorkerToBay(worker.workerId, _bays[i].bayId, notify: false);
+                    break;
+                }
+            }
+
+            RecalculateAllActiveBayDurations();
+            TryDispatchQueueToAvailableBays();
+            RefreshBayStates();
+            AudioManager.Instance?.PlayUpgrade();
+            OnCarWashStateChanged?.Invoke();
+            return true;
+        }
+
+        public bool TryFireWashWorker(int workerId, out string failReason)
+        {
+            failReason = "";
+            CarWashWorkerUnit worker = GetWorkerById(workerId);
+            if (worker == null)
+            {
+                failReason = "İşçi bulunamadı.";
+                return false;
+            }
+
+            if (worker.assignedBayId >= 0)
+            {
+                UnassignWorkerFromBay(worker.assignedBayId, notify: false);
+            }
+
+            _workers.Remove(worker);
+            RecalculateAllActiveBayDurations();
+            RefreshBayStates();
+            AudioManager.Instance?.PlayClick();
+            OnCarWashStateChanged?.Invoke();
+            return true;
+        }
+
+        public bool TryUpgradeWorkerCapacity(out string failReason)
+        {
+            failReason = "";
+            if (!IsCarWashUnlocked(out int reqLvl, out _))
+            {
+                failReason = $"Oto Yıkama Sv.{reqLvl} seviyesinde açılır.";
+                return false;
+            }
+
+            if (!CanUpgradeWorkerCapacity)
+            {
+                failReason = "İşçi kapasitesi maksimum seviyede.";
+                return false;
+            }
+
+            double cost = GetWorkerCapacityUpgradeCost();
+            if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(cost))
+            {
+                failReason = $"Yetersiz para (₺{cost:N0} gerekli).";
+                return false;
+            }
+
+            _extraWorkerCapacityUpgrades++;
+            AudioManager.Instance?.PlayUpgrade();
+            OnCarWashStateChanged?.Invoke();
+            return true;
+        }
+
+        public bool AssignWorkerToBay(int workerId, int bayId, bool notify = true)
         {
             CarWashBayData targetBay = GetBay(bayId);
-            var fleet = FleetManager.Instance;
-            if (targetBay == null || fleet == null) return false;
+            CarWashWorkerUnit worker = GetWorkerById(workerId);
+            if (targetBay == null || worker == null) return false;
 
-            HiredDriverUnit staff = fleet.GetDriverById(driverId);
-            if (staff == null) return false;
-
-            // Zaten bu perondaysa islem yapma
-            if (targetBay.assignedStaffId == driverId && staff.assignedCarWashBayId == bayId)
+            if (targetBay.assignedStaffId == workerId && worker.assignedBayId == bayId)
                 return false;
 
-            // 1. Personel baska bir perondaysa once oradan cikar (iki peronda ayni anda calisamaz)
-            if (staff.assignedCarWashBayId >= 0 && staff.assignedCarWashBayId != bayId)
+            if (worker.assignedBayId >= 0 && worker.assignedBayId != bayId)
             {
-                UnassignStaffFromBay(staff.assignedCarWashBayId, notify: false);
+                UnassignWorkerFromBay(worker.assignedBayId, notify: false);
             }
 
-            // 2. Personel bir aracta soforse gorev cakismasini onle -> aractan cikar
-            if (staff.assignedVehicleSlot >= 0)
+            if (targetBay.assignedStaffId >= 0 && targetBay.assignedStaffId != workerId)
             {
-                fleet.UnassignDriverFromVehicle(staff.assignedVehicleSlot, notify: false);
+                CarWashWorkerUnit prevWorker = GetWorkerById(targetBay.assignedStaffId);
+                if (prevWorker != null)
+                {
+                    prevWorker.assignedBayId = -1;
+                    prevWorker.state = WashWorkerState.Idle;
+                }
             }
 
-            // 3. Hedef peronda baska personel varsa onu bosa cikar (devam eden yikama BOZULMAZ!)
-            if (targetBay.assignedStaffId >= 0 && targetBay.assignedStaffId != driverId)
-            {
-                HiredDriverUnit prevStaff = fleet.GetDriverById(targetBay.assignedStaffId);
-                if (prevStaff != null) prevStaff.assignedCarWashBayId = -1;
-            }
+            targetBay.assignedStaffId = workerId;
+            worker.assignedBayId = bayId;
+            worker.state = WashWorkerState.Working;
 
-            targetBay.assignedStaffId = driverId;
-            staff.assignedCarWashBayId = bayId;
-
-            // Devam eden yikama varsa ilerleme yuzdesini koruyarak yeni personel hizina gore guncelle
             if (!string.IsNullOrEmpty(targetBay.washingVehicleUnitId))
             {
                 targetBay.state = CarWashBayState.Washing;
-                RecalculateActiveWashDurationPreservingProgress(targetBay);
             }
 
+            RecalculateAllActiveBayDurations();
             TryDispatchQueueToAvailableBays();
             RefreshBayStates();
 
             if (notify)
-            {
-                fleet.NotifyFleetChangedExternal();
                 OnCarWashStateChanged?.Invoke();
-            }
             return true;
         }
 
-        public bool UnassignStaffFromBay(int bayId, bool notify = true)
+        public bool UnassignWorkerFromBay(int bayId, bool notify = true)
         {
             CarWashBayData bay = GetBay(bayId);
             if (bay == null || bay.assignedStaffId < 0) return false;
 
-            var fleet = FleetManager.Instance;
-            if (fleet != null)
+            CarWashWorkerUnit worker = GetWorkerById(bay.assignedStaffId);
+            if (worker != null)
             {
-                HiredDriverUnit staff = fleet.GetDriverById(bay.assignedStaffId);
-                if (staff != null) staff.assignedCarWashBayId = -1;
+                worker.assignedBayId = -1;
+                worker.state = WashWorkerState.Idle;
             }
 
             bay.assignedStaffId = -1;
-            // Devam eden arac varsa state WaitingForStaff olur ama ilerleme/ucret korunur!
+            RecalculateAllActiveBayDurations();
             RefreshBayStates();
 
             if (notify)
-            {
-                fleet?.NotifyFleetChangedExternal();
                 OnCarWashStateChanged?.Invoke();
-            }
             return true;
         }
 
-        public bool CanUpgradeStaff(int driverId, out string reason)
+        public bool CanUpgradeWorker(int workerId, out string reason)
         {
-            var fleet = FleetManager.Instance;
-            HiredDriverUnit staff = fleet != null ? fleet.GetDriverById(driverId) : null;
-            if (staff == null)
+            if (!IsCarWashUnlocked(out int reqLvl, out _))
             {
-                reason = "Personel Yok";
+                reason = $"Sv.{reqLvl}";
                 return false;
             }
 
-            if (staff.staffLevel >= Config.maxStaffLevel)
+            CarWashWorkerUnit worker = GetWorkerById(workerId);
+            if (worker == null)
+            {
+                reason = "İşçi Yok";
+                return false;
+            }
+
+            if (worker.level >= Config.maxStaffLevel)
             {
                 reason = "MAX";
                 return false;
             }
 
-            double cost = Config.GetStaffUpgradeCost(staff.staffLevel);
-            reason = $"LV.{staff.staffLevel + 1} (₺{cost:N0})";
+            double cost = Config.GetStaffUpgradeCost(worker.level);
+            reason = $"GELİŞTİR\n₺{cost:N0}";
             return EconomyManager.Instance != null && EconomyManager.Instance.CanAfford(cost);
         }
 
-        public bool TryUpgradeStaff(int driverId)
+        public bool TryUpgradeWorker(int workerId)
         {
-            if (!CanUpgradeStaff(driverId, out _)) return false;
-            HiredDriverUnit staff = FleetManager.Instance.GetDriverById(driverId);
-            double cost = Config.GetStaffUpgradeCost(staff.staffLevel);
+            if (!CanUpgradeWorker(workerId, out _)) return false;
+            CarWashWorkerUnit worker = GetWorkerById(workerId);
+            double cost = Config.GetStaffUpgradeCost(worker.level);
             if (!EconomyManager.Instance.SpendMoney(cost)) return false;
 
-            staff.staffLevel++;
-
-            if (staff.assignedCarWashBayId >= 0)
-            {
-                CarWashBayData bay = GetBay(staff.assignedCarWashBayId);
-                if (bay != null) RecalculateActiveWashDurationPreservingProgress(bay);
-            }
+            worker.level++;
+            worker.salaryPerMinute += 4;
+            RecalculateAllActiveBayDurations();
 
             AudioManager.Instance?.PlayUpgrade();
-            FleetManager.Instance.NotifyFleetChangedExternal();
             OnCarWashStateChanged?.Invoke();
             return true;
         }
+
+        public bool AssignStaffToBay(int workerId, int bayId, bool notify = true) => AssignWorkerToBay(workerId, bayId, notify);
+        public bool UnassignStaffFromBay(int bayId, bool notify = true) => UnassignWorkerFromBay(bayId, notify);
+        public bool CanUpgradeStaff(int workerId, out string reason) => CanUpgradeWorker(workerId, out reason);
+        public bool TryUpgradeStaff(int workerId) => TryUpgradeWorker(workerId);
 
         public float GetEstimatedWashSecondsForBay(CarWashBayData bay, VehicleTierConfig tier = null)
         {
             if (bay == null) return Config.baseWashDurationSeconds;
             int staffLvl = GetBayStaffLevel(bay);
-            return CarWashCalculator.CalculateWashDurationSeconds(bay.level, staffLvl, Config, tier);
+            float teamMult = TeamSpeedMultiplier * GetBayWorkerSpeedBonus(bay);
+            return CarWashCalculator.CalculateWashDurationSeconds(bay.level, staffLvl, Config, tier, teamMult);
         }
 
         private int GetBayStaffLevel(CarWashBayData bay)
         {
-            if (bay == null || bay.assignedStaffId < 0 || FleetManager.Instance == null) return 1;
-            HiredDriverUnit staff = FleetManager.Instance.GetDriverById(bay.assignedStaffId);
-            return staff != null ? Mathf.Max(1, staff.staffLevel) : 1;
+            if (bay == null || bay.assignedStaffId < 0) return 1;
+            CarWashWorkerUnit worker = GetWorkerById(bay.assignedStaffId);
+            return worker != null ? Mathf.Max(1, worker.level) : 1;
+        }
+
+        private float GetBayWorkerSpeedBonus(CarWashBayData bay)
+        {
+            if (bay == null || bay.assignedStaffId < 0) return 1f;
+            CarWashWorkerUnit worker = GetWorkerById(bay.assignedStaffId);
+            return worker != null ? Mathf.Max(0.8f, worker.baseSpeedBonus) : 1f;
+        }
+
+        private void RecalculateAllActiveBayDurations()
+        {
+            for (int i = 0; i < _bays.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(_bays[i].washingVehicleUnitId))
+                    RecalculateActiveWashDurationPreservingProgress(_bays[i]);
+            }
         }
 
         private void RecalculateActiveWashDurationPreservingProgress(CarWashBayData bay)
@@ -399,7 +635,7 @@ namespace CourierEmpire.CarWash
                 : 0f;
 
             VehicleTierConfig tier = GetTierForUnitId(bay.washingVehicleUnitId);
-            float newTotal = CarWashCalculator.CalculateWashDurationSeconds(bay.level, GetBayStaffLevel(bay), Config, tier);
+            float newTotal = GetEstimatedWashSecondsForBay(bay, tier);
             bay.totalDurationSeconds = newTotal;
             bay.remainingSeconds = Mathf.Max(0.5f, newTotal * (1f - progress));
         }
@@ -460,7 +696,7 @@ namespace CourierEmpire.CarWash
 
             OnVehicleDirtChanged?.Invoke(veh.unitId, veh.dirtiness);
 
-            if (allowAutoEnqueue && AutoWashEnabled && veh.dirtiness >= AutoWashThreshold)
+            if (allowAutoEnqueue && AutoWashEnabled && IsCarWashUnlocked(out _, out _) && veh.dirtiness >= AutoWashThreshold)
             {
                 TryEnqueueVehicle(veh.unitId, isManual: false);
             }
@@ -480,12 +716,12 @@ namespace CourierEmpire.CarWash
 
         public void CheckAllVehiclesForAutoWash()
         {
-            if (!AutoWashEnabled || FleetManager.Instance == null) return;
+            if (!AutoWashEnabled || FleetManager.Instance == null || !IsCarWashUnlocked(out _, out _)) return;
             var vehicles = FleetManager.Instance.OwnedVehicles;
             for (int i = 0; i < vehicles.Count; i++)
             {
                 var v = vehicles[i];
-                if (!v.isInCarWash && v.dirtiness >= AutoWashThreshold)
+                if (!v.isInCarWash && !v.isOutOfService && v.dirtiness >= AutoWashThreshold)
                 {
                     TryEnqueueVehicle(v.unitId, isManual: false);
                 }
@@ -506,10 +742,11 @@ namespace CourierEmpire.CarWash
         public bool TryEnqueueVehicle(string unitId, bool isManual = true)
         {
             if (string.IsNullOrEmpty(unitId) || FleetManager.Instance == null) return false;
+            if (!IsCarWashUnlocked(out _, out _)) return false;
             if (!isManual && !AutoWashEnabled) return false;
 
             OwnedVehicleUnit veh = FleetManager.Instance.GetVehicleByUnitId(unitId);
-            if (veh == null) return false;
+            if (veh == null || veh.isOutOfService) return false;
             if (veh.dirtiness <= 1f && !isManual) return false;
             if (IsVehicleInWashOrQueue(unitId)) return false; // Cift yikama / cift kuyruk engeli
 
@@ -595,7 +832,7 @@ namespace CourierEmpire.CarWash
         private void StartWashInBay(CarWashBayData bay, string unitId)
         {
             VehicleTierConfig tier = GetTierForUnitId(unitId);
-            float duration = CarWashCalculator.CalculateWashDurationSeconds(bay.level, GetBayStaffLevel(bay), Config, tier);
+            float duration = GetEstimatedWashSecondsForBay(bay, tier);
 
             bay.washingVehicleUnitId = unitId;
             bay.totalDurationSeconds = duration;
@@ -677,8 +914,9 @@ namespace CourierEmpire.CarWash
 
         private void ProcessSalaryTick(float dt)
         {
-            int activeStaff = StaffedBayCount;
-            if (activeStaff <= 0 || Config.staffSalaryPerMinute <= 0 || EconomyManager.Instance == null)
+            if (!IsCarWashUnlocked(out _, out _)) return;
+            double perMin = GetTotalWorkerSalaryPerMinute();
+            if (perMin <= 0 || EconomyManager.Instance == null)
                 return;
 
             _salaryAccumulator += dt;
@@ -688,7 +926,7 @@ namespace CourierEmpire.CarWash
             int ticks = Mathf.FloorToInt(_salaryAccumulator / interval);
             _salaryAccumulator -= ticks * interval;
 
-            double perTickCost = activeStaff * Config.staffSalaryPerMinute * (interval / 60.0) * ticks;
+            double perTickCost = perMin * (interval / 60.0) * ticks;
             double paid = EconomyManager.Instance.ChargeOperatingExpense(Math.Round(perTickCost), isSalary: true);
             TotalStaffSalaryExpenses += paid;
         }
@@ -770,8 +1008,11 @@ namespace CourierEmpire.CarWash
                 totalWashSupplyExpenses = TotalWashSupplyExpenses,
                 totalStaffSalaryExpenses = TotalStaffSalaryExpenses,
                 lastProcessedUtcTicks = DateTime.UtcNow.Ticks,
+                extraWorkerCapacityUpgrades = _extraWorkerCapacityUpgrades,
+                nextWorkerIdCounter = _nextWorkerIdCounter,
                 bays = new List<CarWashBayData>(_bays.Count),
-                queuedVehicleUnitIds = new List<string>(_washQueue)
+                queuedVehicleUnitIds = new List<string>(_washQueue),
+                washWorkers = new List<CarWashWorkerUnit>(_workers.Count)
             };
 
             for (int i = 0; i < _bays.Count; i++)
@@ -790,10 +1031,27 @@ namespace CourierEmpire.CarWash
                 });
             }
 
+            for (int i = 0; i < _workers.Count; i++)
+            {
+                var w = _workers[i];
+                if (w == null) continue;
+                data.washWorkers.Add(new CarWashWorkerUnit
+                {
+                    workerId = w.workerId,
+                    workerName = w.workerName,
+                    level = Mathf.Max(1, w.level),
+                    assignedBayId = w.assignedBayId,
+                    baseSpeedBonus = Mathf.Clamp(w.baseSpeedBonus, 0.8f, 2f),
+                    salaryPerMinute = Math.Max(0, w.salaryPerMinute),
+                    hireCost = Math.Max(0, w.hireCost),
+                    state = w.IsWorking ? WashWorkerState.Working : WashWorkerState.Idle
+                });
+            }
+
             return data;
         }
 
-        public void LoadSaveData(CarWashSaveData data)
+        public void LoadSaveData(CarWashSaveData data, List<HiredDriverUnit> migratedLegacyWashDrivers = null)
         {
             if (data == null || !data.initialized || data.bays == null || data.bays.Count == 0)
             {
@@ -810,9 +1068,57 @@ namespace CourierEmpire.CarWash
             TotalWashSupplyExpenses = Math.Max(0, data.totalWashSupplyExpenses);
             TotalStaffSalaryExpenses = Math.Max(0, data.totalStaffSalaryExpenses);
             _lastProcessedUtcTicks = data.lastProcessedUtcTicks;
+            _extraWorkerCapacityUpgrades = Mathf.Clamp(data.extraWorkerCapacityUpgrades, 0, Config.maxWorkerCapacityUpgrades);
+            _nextWorkerIdCounter = Mathf.Max(500, data.nextWorkerIdCounter);
+
+            _workers.Clear();
+            if (data.washWorkers != null && data.washWorkers.Count > 0)
+            {
+                for (int i = 0; i < data.washWorkers.Count; i++)
+                {
+                    var w = data.washWorkers[i];
+                    if (w == null) continue;
+                    _workers.Add(new CarWashWorkerUnit
+                    {
+                        workerId = w.workerId,
+                        workerName = string.IsNullOrEmpty(w.workerName) ? $"İşçi #{w.workerId}" : w.workerName,
+                        level = Mathf.Clamp(w.level, 1, Config.maxStaffLevel),
+                        assignedBayId = -1,
+                        baseSpeedBonus = Mathf.Clamp(w.baseSpeedBonus <= 0 ? 1f : w.baseSpeedBonus, 0.8f, 2f),
+                        salaryPerMinute = w.salaryPerMinute > 0 ? w.salaryPerMinute : Config.baseWorkerSalaryPerMinute,
+                        hireCost = Math.Max(0, w.hireCost),
+                        state = WashWorkerState.Idle
+                    });
+                    if (w.workerId >= _nextWorkerIdCounter) _nextWorkerIdCounter = w.workerId + 1;
+                }
+            }
+            else if (migratedLegacyWashDrivers != null && migratedLegacyWashDrivers.Count > 0)
+            {
+                for (int i = 0; i < migratedLegacyWashDrivers.Count; i++)
+                {
+                    var old = migratedLegacyWashDrivers[i];
+                    _workers.Add(new CarWashWorkerUnit
+                    {
+                        workerId = old.driverId,
+                        workerName = string.IsNullOrEmpty(old.driverName) ? "Mehmet Kaya" : old.driverName,
+                        level = Mathf.Clamp(old.staffLevel, 1, Config.maxStaffLevel),
+                        assignedBayId = -1,
+                        baseSpeedBonus = 1.0f,
+                        salaryPerMinute = Config.baseWorkerSalaryPerMinute,
+                        hireCost = Math.Max(0, old.hireCost),
+                        state = WashWorkerState.Idle
+                    });
+                    if (old.driverId >= _nextWorkerIdCounter) _nextWorkerIdCounter = old.driverId + 1;
+                }
+            }
+
+            if (_workers.Count == 0)
+            {
+                _workers.Add(CreateDefaultStarterWorker());
+            }
 
             _bays.Clear();
-            var usedStaff = new HashSet<int>();
+            var usedWorkers = new HashSet<int>();
             var usedVehicles = new HashSet<string>();
 
             for (int i = 0; i < data.bays.Count; i++)
@@ -820,17 +1126,19 @@ namespace CourierEmpire.CarWash
                 var src = data.bays[i];
                 if (src == null) continue;
 
-                int safeStaffId = src.assignedStaffId;
-                if (safeStaffId >= 0)
+                int bayId = src.bayId > 0 ? src.bayId : (i + 1);
+                int safeWorkerId = src.assignedStaffId;
+                if (safeWorkerId >= 0)
                 {
-                    var drv = FleetManager.Instance != null ? FleetManager.Instance.GetDriverById(safeStaffId) : null;
-                    if (drv == null || drv.assignedVehicleSlot >= 0 || !usedStaff.Add(safeStaffId))
+                    CarWashWorkerUnit w = GetWorkerById(safeWorkerId);
+                    if (w == null || !usedWorkers.Add(safeWorkerId))
                     {
-                        safeStaffId = -1;
+                        safeWorkerId = -1;
                     }
                     else
                     {
-                        drv.assignedCarWashBayId = src.bayId > 0 ? src.bayId : (i + 1);
+                        w.assignedBayId = bayId;
+                        w.state = WashWorkerState.Working;
                     }
                 }
 
@@ -850,9 +1158,9 @@ namespace CourierEmpire.CarWash
 
                 _bays.Add(new CarWashBayData
                 {
-                    bayId = src.bayId > 0 ? src.bayId : (i + 1),
+                    bayId = bayId,
                     level = Mathf.Clamp(src.level, 1, Config.maxBayLevel),
-                    assignedStaffId = safeStaffId,
+                    assignedStaffId = safeWorkerId,
                     washingVehicleUnitId = safeUnitId,
                     totalDurationSeconds = Mathf.Max(0f, src.totalDurationSeconds),
                     remainingSeconds = Mathf.Max(0f, src.remainingSeconds),
@@ -879,6 +1187,7 @@ namespace CourierEmpire.CarWash
                 }
             }
 
+            RecalculateAllActiveBayDurations();
             RefreshBayStates();
             OnCarWashStateChanged?.Invoke();
         }
@@ -888,6 +1197,9 @@ namespace CourierEmpire.CarWash
             _initialized = false;
             _washQueue.Clear();
             _bays.Clear();
+            _workers.Clear();
+            _extraWorkerCapacityUpgrades = 0;
+            _nextWorkerIdCounter = 500;
             _salaryAccumulator = 0f;
             _tickAccumulator = 0f;
             TotalWashesCompleted = 0;

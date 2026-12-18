@@ -82,6 +82,10 @@ namespace CourierEmpire.Progression
         public double GetPassiveIncomePer15Seconds()
         {
             if (Config == null || Config.businesses == null) return 0;
+            double scale = (EconomyManager.Instance != null && EconomyManager.Instance.Balance != null)
+                ? Mathf.Clamp(EconomyManager.Instance.Balance.passiveBusinessIncomeScale, 0.15f, 2f)
+                : 0.42;
+
             double perMinute = 0;
             for (int i = 0; i < Config.businesses.Count; i++)
             {
@@ -90,10 +94,10 @@ namespace CourierEmpire.Progression
                 int lvl = GetBusinessLevel(b.businessId);
                 if (lvl > 0)
                 {
-                    perMinute += b.passiveCashPerMinuteBase * (1.0 + (lvl - 1) * 0.45);
+                    perMinute += b.passiveCashPerMinuteBase * (1.0 + (lvl - 1) * 0.40);
                 }
             }
-            return Math.Round(perMinute * 0.25); // 15 saniye = 0.25 dk
+            return Math.Round(perMinute * 0.25 * scale); // 15 saniye = 0.25 dk, merkezi denge carpanli
         }
 
         public bool IsBusinessLevelUnlocked(BusinessData data)

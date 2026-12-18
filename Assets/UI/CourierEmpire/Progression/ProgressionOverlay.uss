@@ -8,11 +8,11 @@
     --green: rgb(22, 163, 74);
     --green-dark: rgb(21, 128, 61);
     --purple: rgb(124, 58, 237);
-    --ink: rgb(30, 41, 59);
-    --body: rgb(71, 85, 105);
-    --muted: rgb(115, 130, 150);
-    --border-soft: rgb(224, 229, 236);
-    --slate-locked: rgb(198, 206, 217);
+    --ink: rgb(15, 23, 42);
+    --body: rgb(38, 49, 66);
+    --muted: rgb(62, 76, 96);
+    --border-soft: rgb(214, 222, 232);
+    --slate-locked: rgb(186, 196, 210);
 }
 
 .prog-root {
@@ -94,7 +94,7 @@
 }
 
 .hub-level-number {
-    font-size: 34px;
+    font-size: 38px;
     color: white;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -103,10 +103,10 @@
 }
 
 .hub-level-sub {
-    font-size: 16px;
-    color: rgba(255, 255, 255, 0.92);
+    font-size: 22px;
+    color: rgba(255, 255, 255, 0.96);
     -unity-font-style: bold;
-    margin-top: -4px;
+    margin-top: -2px;
 }
 
 .hub-header-info {
@@ -116,17 +116,18 @@
 }
 
 .hub-rank-title {
-    font-size: 28px;
+    font-size: 34px;
     color: var(--ink);
     -unity-font-style: bold;
     white-space: normal;
 }
 
 .hub-xp-label {
-    font-size: 20px;
+    font-size: 25px;
     color: var(--body);
-    margin-top: 2px;
-    margin-bottom: 6px;
+    -unity-font-style: bold;
+    margin-top: 3px;
+    margin-bottom: 8px;
 }
 
 .hub-xp-track {
@@ -174,15 +175,15 @@
 .tab-btn {
     flex-grow: 1;
     flex-basis: 0;
-    height: 68px;
+    height: 78px;
     margin: 0 5px;
     border-radius: 18px;
     background-color: var(--card-bg);
     border-width: 2px;
     border-color: var(--border-soft);
     border-bottom-width: 5px;
-    color: var(--body);
-    font-size: 21px;
+    color: var(--ink);
+    font-size: 27px;
     -unity-font-style: bold;
 }
 
@@ -206,12 +207,13 @@
     border-radius: 14px;
     border-width: 2px;
     border-color: var(--border-soft);
-    padding: 8px 14px;
+    padding: 10px 14px;
     margin: 0 5px;
-    font-size: 20px;
+    font-size: 25px;
     color: var(--ink);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .summary-pill--accent {
@@ -243,20 +245,20 @@
 }
 
 .region-card--coming {
-    background-color: rgba(244, 240, 232, 0.94);
+    background-color: rgb(252, 246, 232);
     border-color: var(--amber);
-    opacity: 0.92;
+    opacity: 1;
 }
 
 .region-card--locked {
-    background-color: rgba(218, 224, 234, 0.88);
-    border-color: rgb(148, 163, 184);
-    opacity: 0.82;
+    background-color: rgb(228, 234, 243);
+    border-color: rgb(132, 148, 170);
+    opacity: 1;
 }
 
 .region-icon-box {
-    width: 84px;
-    height: 84px;
+    width: 88px;
+    height: 88px;
     border-radius: 22px;
     align-items: center;
     justify-content: center;
@@ -265,7 +267,7 @@
 }
 
 .region-icon-text {
-    font-size: 30px;
+    font-size: 34px;
     color: white;
     -unity-font-style: bold;
 }
@@ -277,21 +279,21 @@
 }
 
 .region-card-title {
-    font-size: 26px;
+    font-size: 32px;
     color: var(--ink);
     -unity-font-style: bold;
     white-space: normal;
 }
 
 .region-card-sub {
-    font-size: 20px;
+    font-size: 25px;
     color: var(--body);
-    margin-top: 3px;
+    margin-top: 4px;
     white-space: normal;
 }
 
 .region-card-meta {
-    font-size: 19px;
+    font-size: 24px;
     color: var(--teal-dark);
     -unity-font-style: bold;
     margin-top: 6px;
@@ -299,9 +301,9 @@
 }
 
 .region-status-pill {
-    padding: 10px 16px;
+    padding: 12px 18px;
     border-radius: 16px;
-    font-size: 20px;
+    font-size: 24px;
     -unity-font-style: bold;
     color: white;
     flex-shrink: 0;
@@ -350,7 +352,7 @@
 }
 
 .item-title {
-    font-size: 25px;
+    font-size: 31px;
     color: var(--ink);
     -unity-font-style: bold;
     flex-shrink: 1;
@@ -358,9 +360,9 @@
 }
 
 .item-badge {
-    padding: 5px 12px;
+    padding: 8px 16px;
     border-radius: 12px;
-    font-size: 18px;
+    font-size: 23px;
     -unity-font-style: bold;
     color: white;
     background-color: var(--teal);
@@ -377,10 +379,10 @@
 }
 
 .item-desc {
-    font-size: 20px;
+    font-size: 26px;
     color: var(--body);
     white-space: normal;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .item-footer-row {
@@ -390,7 +392,7 @@
 }
 
 .item-reward-text {
-    font-size: 20px;
+    font-size: 25px;
     color: var(--amber-dark);
     -unity-font-style: bold;
     flex-shrink: 1;
@@ -399,16 +401,16 @@
 }
 
 .action-btn {
-    height: 62px;
-    min-width: 220px;
-    padding: 0 20px;
+    height: 70px;
+    min-width: 240px;
+    padding: 0 22px;
     border-radius: 16px;
     border-width: 0;
     border-bottom-width: 4px;
     background-color: var(--teal);
     border-bottom-color: var(--teal-dark);
     color: white;
-    font-size: 21px;
+    font-size: 26px;
     -unity-font-style: bold;
     flex-shrink: 0;
 }
@@ -444,11 +446,11 @@
 }
 
 .section-heading {
-    font-size: 22px;
+    font-size: 28px;
     color: var(--teal-dark);
     -unity-font-style: bold;
-    margin-top: 10px;
-    margin-bottom: 10px;
+    margin-top: 12px;
+    margin-bottom: 12px;
 }
 
 /* BOLGE BILGI MODALI */
@@ -504,7 +506,7 @@
 }
 
 .region-badge-text {
-    font-size: 28px;
+    font-size: 32px;
     color: white;
     -unity-font-style: bold;
 }
@@ -515,15 +517,15 @@
 }
 
 .region-modal-name {
-    font-size: 30px;
+    font-size: 36px;
     color: white;
     -unity-font-style: bold;
     white-space: normal;
 }
 
 .region-modal-sub {
-    font-size: 20px;
-    color: rgba(255, 255, 255, 0.9);
+    font-size: 25px;
+    color: rgba(255, 255, 255, 0.94);
     white-space: normal;
 }
 
@@ -559,13 +561,15 @@
 }
 
 .stat-box-label {
-    font-size: 16px;
+    font-size: 22px;
     color: var(--muted);
     -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .stat-box-val {
-    font-size: 26px;
+    font-size: 32px;
     color: var(--ink);
     -unity-font-style: bold;
     margin-top: 4px;
@@ -580,7 +584,7 @@
     border-radius: 20px;
     border-width: 2px;
     border-color: var(--border-soft);
-    padding: 16px 18px;
+    padding: 18px 20px;
     margin-bottom: 14px;
 }
 
@@ -590,14 +594,14 @@
 }
 
 .info-block-title {
-    font-size: 18px;
+    font-size: 24px;
     color: var(--teal-dark);
     -unity-font-style: bold;
     margin-bottom: 6px;
 }
 
 .info-block-text {
-    font-size: 22px;
+    font-size: 27px;
     color: var(--ink);
     white-space: normal;
 }
@@ -607,7 +611,7 @@
 }
 
 .primary-cta {
-    height: 82px;
+    height: 88px;
     margin: 14px 22px 20px 22px;
     border-radius: 22px;
     background-color: var(--teal);
@@ -615,7 +619,7 @@
     border-bottom-width: 6px;
     border-bottom-color: var(--teal-dark);
     color: white;
-    font-size: 28px;
+    font-size: 32px;
     -unity-font-style: bold;
     flex-shrink: 0;
 }
@@ -650,7 +654,7 @@
 }
 
 .levelup-kicker {
-    font-size: 36px;
+    font-size: 40px;
     color: var(--amber-dark);
     -unity-font-style: bold;
     margin-bottom: 14px;
@@ -666,19 +670,19 @@
 }
 
 .levelup-transition {
-    font-size: 40px;
+    font-size: 44px;
     color: white;
     -unity-font-style: bold;
 }
 
 .levelup-rank-pill {
-    padding: 10px 24px;
+    padding: 12px 26px;
     border-radius: 16px;
     background-color: rgba(124, 58, 237, 0.14);
     border-width: 2px;
     border-color: rgba(124, 58, 237, 0.35);
     color: var(--purple);
-    font-size: 23px;
+    font-size: 27px;
     -unity-font-style: bold;
     margin-bottom: 18px;
     white-space: normal;
@@ -712,13 +716,13 @@
 }
 
 .reward-chip-label {
-    font-size: 16px;
+    font-size: 23px;
     color: var(--muted);
     -unity-font-style: bold;
 }
 
 .reward-chip-value {
-    font-size: 30px;
+    font-size: 34px;
     color: var(--ink);
     -unity-font-style: bold;
     margin-top: 4px;
@@ -735,7 +739,7 @@
 }
 
 .levelup-unlocks-title {
-    font-size: 20px;
+    font-size: 25px;
     color: var(--teal-dark);
     -unity-font-style: bold;
     margin-bottom: 8px;
@@ -746,9 +750,9 @@
 }
 
 .unlock-line {
-    font-size: 21px;
+    font-size: 26px;
     color: var(--ink);
     -unity-font-style: bold;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
     white-space: normal;
 }

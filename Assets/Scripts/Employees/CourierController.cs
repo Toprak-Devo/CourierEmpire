@@ -4,7 +4,10 @@ using CourierEmpire.Audio;
 using CourierEmpire.CarWash;
 using CourierEmpire.Delivery;
 using CourierEmpire.Economy;
+using CourierEmpire.RepairShop;
+using CourierEmpire.Simulation;
 using CourierEmpire.UI;
+using CourierEmpire.Vehicles;
 using CourierEmpire.World;
 
 namespace CourierEmpire.Employees
@@ -30,12 +33,16 @@ namespace CourierEmpire.Employees
         private bool _hasAssignedDriver;
         private bool _isInCarWash;
         private bool _isOutOfService;
+        private bool _isOutOfFuel;
         private Vector3 _depotParkPosition;
         private float _personalRewardBonus = 1.0f;
         private float _personalSpeedBonus = 1.0f;
         private float _dirtSpeedMultiplier = 1.0f;
         private float _dirtRewardMultiplier = 1.0f;
+        private float _wearSpeedMultiplier = 1.0f;
         private string _boundVehicleUnitId = "";
+        private int _boundDriverId = -1;
+        private float _orderElapsedSeconds;
 
         private float _accumulatedDistanceMeters;
         private float _accumulatedActiveSeconds;
@@ -118,7 +125,7 @@ namespace CourierEmpire.Employees
             _depotParkPosition.y = transform.position.y;
             _lastProgressPos = transform.position;
 
-            bool shouldShowOnRoad = _hasAssignedDriver && !_isInCarWash && !_isOutOfService && _allowedVisualOnRoad;
+            bool shouldShowOnRoad = _hasAssignedDriver && !_isInCarWash && !_isOutOfService && !_isOutOfFuel && _allowedVisualOnRoad;
             SetVisualVisible(shouldShowOnRoad);
             transform.position = new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z);
 
@@ -133,7 +140,7 @@ namespace CourierEmpire.Employees
         public void SetAllowedVisualOnRoad(bool allowed)
         {
             _allowedVisualOnRoad = allowed;
-            SetVisualVisible(_hasAssignedDriver && !_isInCarWash && !_isOutOfService && _allowedVisualOnRoad);
+            SetVisualVisible(_hasAssignedDriver && !_isInCarWash && !_isOutOfService && !_isOutOfFuel && _allowedVisualOnRoad);
         }
 
         private void SetVisualVisible(bool visible)
@@ -158,6 +165,30 @@ namespace CourierEmpire.Employees
             _boundVehicleUnitId = unitId ?? "";
         }
 
+        public void BindDriver(int driverId)
+        {
+            _boundDriverId = driverId;
+        }
+
+        public void SetOutOfFuel(bool outOfFuel)
+        {
+            _isOutOfFuel = outOfFuel;
+            if (_isOutOfFuel)
+            {
+                _currentOrder = null;
+                _activeRoadPath.Clear();
+                _isWaitingAtStop = false;
+                _isWaitingAtAddress = false;
+                _waitRing?.Hide();
+                transform.position = new Vector3(_depotParkPosition.x, transform.position.y, _depotParkPosition.z);
+                SetVisualVisible(false);
+            }
+            else
+            {
+                SetVisualVisible(_hasAssignedDriver && !_isInCarWash && !_isOutOfService && _allowedVisualOnRoad);
+            }
+        }
+
         public void SetInCarWash(bool inCarWash)
         {
             _isInCarWash = inCarWash;
@@ -175,7 +206,7 @@ namespace CourierEmpire.Employees
             }
             else
             {
-                SetVisualVisible(_hasAssignedDriver && !_isOutOfService && _allowedVisualOnRoad);
+                SetVisualVisible(_hasAssignedDriver && !_isOutOfService && !_isOutOfFuel && _allowedVisualOnRoad);
             }
         }
 
@@ -194,7 +225,7 @@ namespace CourierEmpire.Employees
             }
             else
             {
-                SetVisualVisible(_hasAssignedDriver && !_isInCarWash && _allowedVisualOnRoad);
+                SetVisualVisible(_hasAssignedDriver && !_isInCarWash && !_isOutOfFuel && _allowedVisualOnRoad);
             }
         }
 
@@ -202,6 +233,11 @@ namespace CourierEmpire.Employees
         {
             _dirtSpeedMultiplier = Mathf.Clamp(speedMult, 0.5f, 1.0f);
             _dirtRewardMultiplier = Mathf.Clamp(rewardMult, 0.5f, 1.0f);
+        }
+
+        public void SetWearSpeedMultiplier(float speedMult)
+        {
+            _wearSpeedMultiplier = Mathf.Clamp(speedMult, 0.7f, 1.0f);
         }
 
         public static void RebuildNavigationGrid()
@@ -375,7 +411,7 @@ namespace CourierEmpire.Employees
                 : parkPos;
             _depotParkPosition = FindNearestWalkableWorldPos(desired);
             _depotParkPosition.y = transform.position.y;
-            if (!_hasAssignedDriver || _isInCarWash || _isOutOfService)
+            if (!_hasAssignedDriver || _isInCarWash || _isOutOfService || _isOutOfFuel)
             {
                 transform.position = _depotParkPosition;
                 SetVisualVisible(false);
@@ -400,7 +436,7 @@ namespace CourierEmpire.Employees
             }
             else
             {
-                SetVisualVisible(!_isInCarWash && !_isOutOfService && _allowedVisualOnRoad);
+                SetVisualVisible(!_isInCarWash && !_isOutOfService && !_isOutOfFuel && _allowedVisualOnRoad);
             }
         }
 
@@ -411,9 +447,9 @@ namespace CourierEmpire.Employees
 
         private void Update()
         {
-            if (!_hasAssignedDriver || _isInCarWash || _isOutOfService)
+            if (!_hasAssignedDriver || _isInCarWash || _isOutOfService || _isOutOfFuel)
             {
-                // Garajda, oto yikamada veya arizali/bakimda: yola cikamaz, teslimat yapamaz
+                // Garajda, oto yikamada, arizali/bakimda veya yakiti bitti: yola cikamaz
                 if (_isVisualVisible) SetVisualVisible(false);
                 return;
             }
@@ -426,6 +462,8 @@ namespace CourierEmpire.Employees
                 TryGetNextOrder();
                 return;
             }
+
+            _orderElapsedSeconds += Time.deltaTime;
 
             if (_isWaitingAtStop)
             {
@@ -475,19 +513,26 @@ namespace CourierEmpire.Employees
 
         private void FlushDirtAccumulation()
         {
-            if (string.IsNullOrEmpty(_boundVehicleUnitId) || CarWashManager.Instance == null)
+            if (string.IsNullOrEmpty(_boundVehicleUnitId))
             {
                 _accumulatedDistanceMeters = 0f;
                 _accumulatedActiveSeconds = 0f;
                 return;
             }
 
-            if (_accumulatedDistanceMeters > 0.01f || _accumulatedActiveSeconds > 0.01f)
+            if (_accumulatedDistanceMeters > 0.01f)
+            {
+                FleetManager.Instance?.ConsumeVehicleFuel(_boundVehicleUnitId, _accumulatedDistanceMeters);
+                RepairShopManager.Instance?.AddVehicleWearFromDistance(_boundVehicleUnitId, _accumulatedDistanceMeters);
+            }
+
+            if (CarWashManager.Instance != null && (_accumulatedDistanceMeters > 0.01f || _accumulatedActiveSeconds > 0.01f))
             {
                 CarWashManager.Instance.NotifyVehicleTravelAndTime(_boundVehicleUnitId, _accumulatedDistanceMeters, _accumulatedActiveSeconds);
-                _accumulatedDistanceMeters = 0f;
-                _accumulatedActiveSeconds = 0f;
             }
+
+            _accumulatedDistanceMeters = 0f;
+            _accumulatedActiveSeconds = 0f;
         }
 
         private void TryGetNextOrder()
@@ -498,6 +543,31 @@ namespace CourierEmpire.Employees
             if (next != null && next.route != null && next.route.waypoints.Count > 0)
             {
                 next.reward = System.Math.Max(45, System.Math.Round(next.reward * _personalRewardBonus * _dirtRewardMultiplier));
+                _orderElapsedSeconds = 0f;
+
+                if (CompanySimulationManager.Instance != null && CompanySimulationManager.Instance.UrgentOfferConsumer != null)
+                {
+                    PendingUrgentDispatch urgent = CompanySimulationManager.Instance.UrgentOfferConsumer.Invoke();
+                    if (urgent.HasOffer)
+                    {
+                        next.isUrgent = true;
+                        next.urgentOfferId = urgent.OfferId;
+                        next.urgentTimeLimit = Mathf.Max(15f, urgent.TimeLimitSeconds);
+                        if (!string.IsNullOrEmpty(urgent.RegionId)) next.regionId = urgent.RegionId;
+                        HiredDriverUnit drv = _boundDriverId >= 0 && FleetManager.Instance != null ? FleetManager.Instance.GetDriverById(_boundDriverId) : null;
+                        float urgentDrvMult = drv != null ? drv.UrgentRewardMultiplier : 1f;
+                        next.reward = System.Math.Max(next.reward, System.Math.Round(urgent.Reward * urgentDrvMult));
+
+                        if (_isVisualVisible)
+                        {
+                            FloatingTextManager.Instance?.SpawnInfoPopup(
+                                transform.position + Vector3.up * 2.4f,
+                                "ACİL TESLİMAT!",
+                                new Color(0.95f, 0.25f, 0.20f, 1f));
+                        }
+                    }
+                }
+
                 _currentOrder = next;
                 _currentOrder.status = OrderStatus.InProgress;
 
@@ -737,7 +807,7 @@ namespace CourierEmpire.Employees
             Vector3 targetPos = _activeRoadPath[_currentPathIndex];
             targetPos.y = transform.position.y;
 
-            float effectiveSpeed = moveSpeed * _personalSpeedBonus * _dirtSpeedMultiplier;
+            float effectiveSpeed = moveSpeed * _personalSpeedBonus * _dirtSpeedMultiplier * _wearSpeedMultiplier;
 
             // Sivil sehir trafigi kontrolu: onde yavaslayan arac varsa trafige takil ve gecikme biriktir
             bool inTraffic = _isVisualVisible && CityTrafficManager.IsBlockedByTrafficAhead(transform.position, transform.forward, 3.8f);
@@ -817,6 +887,26 @@ namespace CourierEmpire.Employees
             if (_currentOrder != null)
             {
                 bool isLateFromTraffic = _trafficDelaySeconds >= TRAFFIC_PENALTY_THRESHOLD_SECONDS;
+                bool isUrgent = _currentOrder.isUrgent;
+                bool urgentExpired = isUrgent && _orderElapsedSeconds > _currentOrder.urgentTimeLimit;
+                bool urgentOnTime = isUrgent && !urgentExpired && !isLateFromTraffic;
+
+                bool isDamaged = false;
+                double rewardEarned = 0;
+
+                if (CompanySimulationManager.Instance != null && FleetManager.Instance != null && !string.IsNullOrEmpty(_boundVehicleUnitId))
+                {
+                    var veh = FleetManager.Instance.GetVehicleByUnitId(_boundVehicleUnitId);
+                    var drv = _boundDriverId >= 0 ? FleetManager.Instance.GetDriverById(_boundDriverId) : null;
+                    if (CompanySimulationManager.Instance.EvaluateTripIncident(veh, drv, out isDamaged, out double _, out string incidentSummary) &&
+                        _isVisualVisible && !string.IsNullOrEmpty(incidentSummary))
+                    {
+                        FloatingTextManager.Instance?.SpawnInfoPopup(
+                            transform.position + Vector3.up * 2.6f,
+                            incidentSummary,
+                            new Color(0.95f, 0.35f, 0.15f, 1f));
+                    }
+                }
 
                 if (isLateFromTraffic)
                 {
@@ -837,16 +927,36 @@ namespace CourierEmpire.Employees
                 }
                 else if (DeliveryManager.Instance != null)
                 {
-                    double earned = _currentOrder.reward;
+                    if (urgentExpired)
+                    {
+                        _currentOrder.reward = System.Math.Max(25, System.Math.Round(_currentOrder.reward * 0.45));
+                    }
+                    else if (isDamaged)
+                    {
+                        _currentOrder.reward = System.Math.Max(20, System.Math.Round(_currentOrder.reward * 0.70));
+                    }
+
+                    rewardEarned = _currentOrder.reward;
                     DeliveryManager.Instance.CompleteOrder(_currentOrder);
                     if (_isVisualVisible)
                     {
                         FloatingTextManager.Instance?.SpawnMoneyPopup(
                             transform.position + Vector3.up * 2.0f,
-                            earned);
+                            rewardEarned);
                     }
                 }
+
+                CompanySimulationManager.Instance?.RecordDeliveryOutcome(
+                    _boundVehicleUnitId,
+                    _boundDriverId,
+                    _currentOrder.regionId,
+                    rewardEarned,
+                    isLateFromTraffic || urgentExpired,
+                    isDamaged,
+                    isUrgent,
+                    urgentOnTime);
             }
+            _orderElapsedSeconds = 0f;
             _currentOrder = null;
             _activeRoadPath.Clear();
             _addressStopPathIndex = -1;
@@ -860,6 +970,12 @@ namespace CourierEmpire.Employees
             if (!string.IsNullOrEmpty(_boundVehicleUnitId) && CarWashManager.Instance != null)
             {
                 CarWashManager.Instance.NotifyVehicleDeliveryCompleted(_boundVehicleUnitId);
+            }
+
+            // Bagimsiz tamir atolyesi icin teslimat yipranmasini kaydet
+            if (!string.IsNullOrEmpty(_boundVehicleUnitId))
+            {
+                RepairShopManager.Instance?.NotifyVehicleDeliveryCompleted(_boundVehicleUnitId);
             }
         }
     }

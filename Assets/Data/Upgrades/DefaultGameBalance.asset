@@ -12,21 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d21dcd34ee4036c4580c9a016c2c4cdb, type: 3}
   m_Name: DefaultGameBalance
   m_EditorClassIdentifier: Assembly-CSharp::CourierEmpire.Economy.GameBalanceConfig
-  startingMoney: 5000
-  baseDeliveryReward: 250
-  baseHireCourierCost: 2000
-  hireCostMultiplier: 1.45
+  startingMoney: 2500
+  baseDeliveryReward: 75
+  deliveryRewardScale: 0.32
+  passiveBusinessIncomeScale: 0.18
+  questRewardScale: 0.45
+  driverSalaryPerMinute: 16
+  vehicleMaintenancePerMinute: 10
+  fleetOperatingCostIntervalSeconds: 60
+  baseHireCourierCost: 2200
+  hireCostMultiplier: 1.48
   initialMaxCouriers: 2
-  baseSpeedUpgradeCost: 1200
-  speedUpgradeCostMultiplier: 1.2
-  baseCourierSpeed: 5.5
-  speedIncreasePerLevel: 0.85
-  maxSpeedLevel: 15
-  baseIncomeUpgradeCost: 1500
-  incomeUpgradeCostMultiplier: 1.55
-  incomeMultiplierPerLevel: 0.25
-  maxIncomeLevel: 20
-  baseWarehouseUpgradeCost: 3500
-  warehouseUpgradeCostMultiplier: 1.8
+  baseSpeedUpgradeCost: 1350
+  speedUpgradeCostMultiplier: 1.48
+  baseCourierSpeed: 5.2
+  speedIncreasePerLevel: 0.55
+  maxSpeedLevel: 35
+  baseIncomeUpgradeCost: 1750
+  incomeUpgradeCostMultiplier: 1.62
+  incomeMultiplierPerLevel: 0.06
+  maxIncomeLevel: 40
+  baseWarehouseUpgradeCost: 3800
+  warehouseUpgradeCostMultiplier: 1.85
   extraCouriersPerWarehouseLevel: 2
-  maxWarehouseLevel: 10
+  maxWarehouseLevel: 30

@@ -124,16 +124,16 @@ namespace CourierEmpire.UI
             UICardView.GetOrCreate(_cardPool, _scrollContent, idx, "FinCard").Configure(
                 idx++, rowH, gap, theme.cardBackground, null,
                 $"Toplam Gelir: ₺{eco.TotalEarned:N0}",
-                $"Tahmini Günlük: ₺{estDaily:N0}  •  Tamamlanan Teslimat: {deliveries}",
+                $"Tahmini Günlük: ₺{estDaily:N0}  •  Teslimat: {deliveries}  •  Sözleşme: +₺{eco.TotalContractIncome:N0}",
                 badgeText: "GELİR", badgeColor: theme.success);
 
-            // 2. Isletme Giderleri (Oto Yikama Sarf + Personel Maasi)
-            double cwTotal = eco.TotalWashExpenses + eco.TotalSalaryExpenses;
-            double salaryPerMin = cw != null ? cw.StaffedBayCount * cw.Config.staffSalaryPerMinute : 0;
+            // 2. Isletme Giderleri (Personel Maasi + Arac Bakimi + Oto Yikama + Yakit + Sigorta)
+            double totalOp = eco.TotalWashExpenses + eco.TotalSalaryExpenses + eco.TotalMaintenanceExpenses + eco.TotalFuelExpenses + eco.TotalInsuranceExpenses;
+            double cwSalaryPerMin = cw != null ? cw.GetTotalWorkerSalaryPerMinute() : 0;
             UICardView.GetOrCreate(_cardPool, _scrollContent, idx, "FinCard").Configure(
                 idx++, rowH, gap, theme.cardBackground, null,
-                $"İşletme Giderleri: ₺{cwTotal:N0}",
-                $"Yıkama Sarfı: ₺{eco.TotalWashExpenses:N0}  •  Maaş: ₺{eco.TotalSalaryExpenses:N0} (₺{salaryPerMin:N0}/dk)",
+                $"İşletme Giderleri: ₺{totalOp:N0}",
+                $"Maaş: ₺{eco.TotalSalaryExpenses:N0} • Bakım: ₺{eco.TotalMaintenanceExpenses:N0} • Yakıt: ₺{eco.TotalFuelExpenses:N0} • Sigorta: ₺{eco.TotalInsuranceExpenses:N0} • Yıkama: ₺{eco.TotalWashExpenses:N0} (₺{cwSalaryPerMin:N0}/dk)",
                 badgeText: "GİDER", badgeColor: theme.warning);
 
             // 3. Genel Harcamalar

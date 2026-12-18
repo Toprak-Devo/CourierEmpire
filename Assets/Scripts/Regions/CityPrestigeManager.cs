@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression;
 using CourierEmpire.Vehicles;
 
 namespace CourierEmpire.Regions
@@ -23,8 +24,8 @@ namespace CourierEmpire.Regions
         public List<CityHubData> Cities { get; private set; } = new List<CityHubData>
         {
             new CityHubData { cityName = "Sehir 1: Merkez Ilce", requiredLevel = 1, unlockCost = 0, incomeMultiplier = 1.0f, isUnlocked = true },
-            new CityHubData { cityName = "Sehir 2: Istanbul Metropol", requiredLevel = 15, unlockCost = 85000, incomeMultiplier = 2.5f, isUnlocked = false },
-            new CityHubData { cityName = "Sehir 3: Avrupa Global Hub", requiredLevel = 30, unlockCost = 350000, incomeMultiplier = 6.0f, isUnlocked = false }
+            new CityHubData { cityName = "Sehir 2: Istanbul Metropol", requiredLevel = 15, unlockCost = 85000, incomeMultiplier = 1.30f, isUnlocked = false },
+            new CityHubData { cityName = "Sehir 3: Avrupa Global Hub", requiredLevel = 30, unlockCost = 350000, incomeMultiplier = 1.65f, isUnlocked = false }
         };
 
         public int ActiveCityIndex { get; private set; } = 0;
@@ -65,7 +66,9 @@ namespace CourierEmpire.Regions
                 return true;
             }
 
-            int lvl = FleetManager.Instance != null ? FleetManager.Instance.GetCompanyLevel() : 1;
+            int lvl = PlayerLevelSystem.Instance != null
+                ? PlayerLevelSystem.Instance.CurrentLevel
+                : (FleetManager.Instance != null ? FleetManager.Instance.GetCompanyLevel() : 1);
             if (lvl < city.requiredLevel) return false;
             if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(city.unlockCost)) return false;
 

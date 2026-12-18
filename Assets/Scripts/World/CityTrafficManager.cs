@@ -109,23 +109,37 @@ namespace CourierEmpire.World
             _cars.Clear();
             _activeCarTransforms.Clear();
 
+            // Inspector listesi bossa Resources/Vehicles/Traffic altindaki SimplePoly 3D arac prefablarini yukle
+            if (civilianVehiclePrefabs == null || civilianVehiclePrefabs.Count == 0)
+            {
+                GameObject[] loaded = Resources.LoadAll<GameObject>("Vehicles/Traffic");
+                if (loaded != null && loaded.Length > 0)
+                {
+                    civilianVehiclePrefabs = new List<GameObject>(loaded);
+                }
+            }
+
+            if (civilianVehiclePrefabs == null || civilianVehiclePrefabs.Count == 0)
+            {
+                Debug.LogWarning("[CityTrafficManager] 3D trafik araci prefablari bulunamadi; kutu prototip olusturulmayacak.");
+                return;
+            }
+
             int count = Mathf.Clamp(trafficCarCount, 3, 12);
             for (int i = 0; i < count; i++)
             {
                 GameObject carGo = CreateTrafficCarVisual(i);
+                if (carGo == null) continue;
                 carGo.transform.SetParent(transform, false);
 
                 Vector2Int startNode = new Vector2Int(Random.Range(GRID_MIN, GRID_MAX + 1), Random.Range(GRID_MIN, GRID_MAX + 1));
                 Vector2Int nextNode = PickNextIntersection(startNode, Vector2Int.zero);
 
-                Vector3 startWorld = NodeToLaneWorld(startNode, nextNode);
-                Vector3 targetWorld = NodeToLaneWorld(nextNode, nextNode - startNode + nextNode);
-                // Duz segment sonu
                 Vector3 segDir = (new Vector3(nextNode.x * GRID_STEP, 0f, nextNode.y * GRID_STEP) -
                                   new Vector3(startNode.x * GRID_STEP, 0f, startNode.y * GRID_STEP)).normalized;
                 Vector3 right = new Vector3(segDir.z, 0f, -segDir.x) * RIGHT_LANE_OFFSET;
-                startWorld = new Vector3(startNode.x * GRID_STEP, 0.06f, startNode.y * GRID_STEP) + right;
-                targetWorld = new Vector3(nextNode.x * GRID_STEP, 0.06f, nextNode.y * GRID_STEP) + right;
+                Vector3 startWorld = new Vector3(startNode.x * GRID_STEP, 0.02f, startNode.y * GRID_STEP) + right;
+                Vector3 targetWorld = new Vector3(nextNode.x * GRID_STEP, 0.02f, nextNode.y * GRID_STEP) + right;
 
                 carGo.transform.position = Vector3.Lerp(startWorld, targetWorld, Random.Range(0.15f, 0.85f));
                 if (segDir.sqrMagnitude > 0.01f)
@@ -146,62 +160,44 @@ namespace CourierEmpire.World
 
         private GameObject CreateTrafficCarVisual(int index)
         {
+            if (civilianVehiclePrefabs == null || civilianVehiclePrefabs.Count == 0) return null;
+
+            GameObject prefab = civilianVehiclePrefabs[index % civilianVehiclePrefabs.Count];
+            if (prefab == null) return null;
+
             GameObject root = new GameObject($"Civilian_Traffic_{index + 1:00}");
+            root.transform.position = Vector3.zero;
+            root.transform.rotation = Quaternion.identity;
 
-            if (civilianVehiclePrefabs != null && civilianVehiclePrefabs.Count > 0)
+            GameObject inst = Instantiate(prefab, root.transform);
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.identity;
+            inst.transform.localScale = Vector3.one * 0.175f;
+
+            // Trafik araclarindaki colliderlari kaldir (yol izgarasi ve kuryelerle fiziksel takilma olmasin)
+            Collider[] cols = inst.GetComponentsInChildren<Collider>(true);
+            for (int c = 0; c < cols.Length; c++)
             {
-                GameObject prefab = civilianVehiclePrefabs[index % civilianVehiclePrefabs.Count];
-                if (prefab != null)
-                {
-                    GameObject inst = Instantiate(prefab, root.transform);
-                    inst.transform.localPosition = Vector3.zero;
-                    inst.transform.localRotation = Quaternion.identity;
-                    inst.transform.localScale = Vector3.one * 0.175f;
-
-                    Renderer[] rs = inst.GetComponentsInChildren<Renderer>(true);
-                    if (rs.Length > 0)
-                    {
-                        Bounds b = rs[0].bounds;
-                        for (int r = 1; r < rs.Length; r++) b.Encapsulate(rs[r].bounds);
-                        if (b.size.x > b.size.z * 1.15f)
-                        {
-                            inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                            b = rs[0].bounds;
-                            for (int r = 1; r < rs.Length; r++) b.Encapsulate(rs[r].bounds);
-                        }
-                        inst.transform.position += new Vector3(-b.center.x, 0.04f - b.min.y, -b.center.z);
-                    }
-                    return root;
-                }
+                if (cols[c] != null) Destroy(cols[c]);
             }
 
-            // Guvenli fallback: sade sivil arac kutusu (prefab listesi bos ise)
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            body.name = "FallbackCarBody";
-            body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.35f, 0f);
-            body.transform.localScale = new Vector3(0.82f, 0.56f, 1.55f);
-            Collider col = body.GetComponent<Collider>();
-            if (col != null) Destroy(col);
+            // Yonu ileri (+Z) hizala ve tekerlekleri tam y=0 zeminine oturt
+            Renderer[] rs = inst.GetComponentsInChildren<Renderer>(true);
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                for (int r = 1; r < rs.Length; r++) b.Encapsulate(rs[r].bounds);
 
-            Color[] colors =
-            {
-                new Color(0.88f, 0.89f, 0.92f, 1f),
-                new Color(0.24f, 0.44f, 0.72f, 1f),
-                new Color(0.95f, 0.76f, 0.16f, 1f),
-                new Color(0.32f, 0.36f, 0.42f, 1f)
-            };
-            MeshRenderer mr = body.GetComponent<MeshRenderer>();
-            if (mr != null)
-            {
-                Shader urp = Shader.Find("Universal Render Pipeline/Lit");
-                if (urp != null)
+                if (b.size.x > b.size.z * 1.15f)
                 {
-                    Material mat = new Material(urp);
-                    mat.SetColor("_BaseColor", colors[index % colors.Length]);
-                    mr.sharedMaterial = mat;
+                    inst.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                    b = rs[0].bounds;
+                    for (int r = 1; r < rs.Length; r++) b.Encapsulate(rs[r].bounds);
                 }
+
+                inst.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
             }
+
             return root;
         }
 
@@ -263,7 +259,7 @@ namespace CourierEmpire.World
                         0f,
                         (car.TargetNode.y - car.CurrentNode.y) * GRID_STEP).normalized;
                     Vector3 right = new Vector3(segDir.z, 0f, -segDir.x) * RIGHT_LANE_OFFSET;
-                    car.TargetWorld = new Vector3(car.TargetNode.x * GRID_STEP, 0.06f, car.TargetNode.y * GRID_STEP) + right;
+                    car.TargetWorld = new Vector3(car.TargetNode.x * GRID_STEP, 0.02f, car.TargetNode.y * GRID_STEP) + right;
                 }
             }
         }
@@ -291,15 +287,6 @@ namespace CourierEmpire.World
             }
 
             return valid.Count > 0 ? valid[Random.Range(0, valid.Count)] : node;
-        }
-
-        private static Vector3 NodeToLaneWorld(Vector2Int a, Vector2Int b)
-        {
-            Vector3 va = new Vector3(a.x * GRID_STEP, 0.06f, a.y * GRID_STEP);
-            Vector3 vb = new Vector3(b.x * GRID_STEP, 0.06f, b.y * GRID_STEP);
-            Vector3 dir = (vb - va).normalized;
-            Vector3 right = new Vector3(dir.z, 0f, -dir.x) * RIGHT_LANE_OFFSET;
-            return va + right;
         }
     }
 }

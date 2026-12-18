@@ -6,6 +6,7 @@ using CourierEmpire.Delivery;
 using CourierEmpire.Economy;
 using CourierEmpire.Save;
 using CourierEmpire.Vehicles;
+using CourierEmpire.World;
 
 namespace CourierEmpire.Progression
 {
@@ -53,6 +54,7 @@ namespace CourierEmpire.Progression
             return result;
         }
 
+        public int ClaimedCount => _claimedQuestIds.Count;
         public bool IsClaimed(string questId) => _claimedQuestIds.Contains(questId);
 
         public double GetCurrentProgressValue(RegionQuestData quest)
@@ -70,7 +72,11 @@ namespace CourierEmpire.Progression
                 case RegionQuestGoalType.HiredDriversCount:
                     return FleetManager.Instance != null ? FleetManager.Instance.HiredDrivers.Count : 1;
                 case RegionQuestGoalType.OwnSpecificBusiness:
-                    return (BusinessManager.Instance != null && BusinessManager.Instance.IsBusinessOwned(quest.targetKey)) ? 1 : 0;
+                {
+                    bool bizOwned = BusinessManager.Instance != null && BusinessManager.Instance.IsBusinessOwned(quest.targetKey);
+                    bool plotBuilt = BuildingConstructionManager.Instance != null && BuildingConstructionManager.Instance.IsConstructedByQuestKey(quest.targetKey);
+                    return (bizOwned || plotBuilt) ? 1 : 0;
+                }
                 case RegionQuestGoalType.UpgradeSpecificBusiness:
                     return BusinessManager.Instance != null ? BusinessManager.Instance.GetBusinessLevel(quest.targetKey) : 0;
                 case RegionQuestGoalType.VehicleSpeedOrFleetLevel:

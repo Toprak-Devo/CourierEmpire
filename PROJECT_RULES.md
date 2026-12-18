@@ -1,0 +1,26 @@
+# Courier Empire – Proje Rehberi
+
+**Ortam:** Unity 6 (6000.7.0f1) • URP • C# • UGUI (`02_Game.unity`)
+
+## Klasör Yapısı (`Assets/Scripts/`)
+- `Core`, `Save`, `Economy`, `Progression`, `Regions`, `Company`, `Simulation`
+- `Vehicles`, `Employees`, `Delivery`, `Warehouse`, `CarWash`, `RepairShop`
+- `UI`, `World`, `Audio` (+ `Assets/Resources/Unlocks`, `Fonts`, `UI`, `Vehicles`)
+
+## Mimari ve Kod Kuralları
+- Tüm C# scriptleri SOLID prensiplerine uygun, tek sorumluluklu ve maksimum 150-200 satır olmalıdır. Dev "Manager" sınıfları oluşturma.
+- Veri yapıları için `ScriptableObject`, sistemler arası haberleşme için `C# Events / Actions` veya `Interface` kullan.
+- `Update()` içinde `GetComponent()`, `Camera.main`, `FindObjectOfType()` ve `LINQ` kullanma.
+- `UnityEngine.Object` üzerinde `??` operatörü ve `JsonUtility` içinde `Dictionary` kullanma.
+- Yeni bir temel sistem, Event veya Interface ekledikçe aşağıdaki "Aktif Çekirdek Yapılar" bölümünü tek satırla güncelle.
+
+## Aktif Çekirdek Yapılar
+- `UnlockService` / `IUnlockCondition` / `UnlockDefinitionSO` / `UnlockStatePOCO`: Veri odaklı kilit sistemi (`OnFeatureUnlocked`, `OnUnlockProgressChanged`).
+- `UnlockFeedbackUI` / `UnlockLockedPopupUI`: Kilitli silüet+"?", koşul ilerleme popup'ı, sonraki hedef ve açılış kutlaması.
+- `PlayerLevelSystem` / `UnlockManager`: Oyuncu seviye, XP, unvan ve özellik kilit köprüsü.
+- `EconomyManager` / `OfflineManager`: Bakiye, gelir çarpanı ve çevrimdışı kazanç.
+- `FleetManager` / `DriverManager` / `DeliveryManager`: Filo, şoför atama ve teslimat akışı.
+- `WarehouseManager` / `FuelStationManager` / `BuildingVisualStageController` / `BuildingConstructionManager` / `ConstructionSitePlot` / `BuildingConstructionFX`: 6 binada seviye bazlı 3D geçiş, harabe inşaat etkileşimi ve toz+bounce efektleri.
+- `CompanySimulationManager` / `RetentionAndEventsManager` / `RegionQuestManager`: İtibar, memnuniyet, sözleşme ve günlük/haftalık görevler.
+- `SaveManager`: JSON kayıt/yükleme (v4).
+- `ModernUIKit` / `TopBarModernizer` / `UIThemeConfig` / `UIManager`: Ortak UGUI bileşenleri, modern üst bar, Inter font sistemi ve ekran yönetimi.

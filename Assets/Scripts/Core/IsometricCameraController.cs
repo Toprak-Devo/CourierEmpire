@@ -19,9 +19,9 @@ namespace CourierEmpire.Core
         [SerializeField] private float mouseZoomStep = 2.5f;
 
         [Header("Harita Gezinme (Pan) Sinirlari")]
-        [SerializeField] private float panSpeed = 0.025f;
-        [SerializeField] private Vector2 panLimitX = new Vector2(-36f, 12f);
-        [SerializeField] private Vector2 panLimitZ = new Vector2(-36f, 12f);
+        [SerializeField] private float panSpeed = 1.15f;
+        [SerializeField] private Vector2 panLimitX = new Vector2(-60f, 40f);
+        [SerializeField] private Vector2 panLimitZ = new Vector2(-60f, 40f);
 
         private Camera _camera;
         private float _targetSize;
@@ -50,6 +50,13 @@ namespace CourierEmpire.Core
             pinchZoomSensitivity = Mathf.Clamp(pinchZoomSensitivity, 8f, 80f);
             mouseZoomStep = Mathf.Clamp(mouseZoomStep, 0.5f, 8f);
             if (_camera.farClipPlane < 250f) _camera.farClipPlane = 250f;
+
+            // Sahnede eski dar sinirlar kayitliysa tum 36 blokluk sehri gezecek sekilde genislet
+            if (panLimitX.x > -58f) panLimitX.x = -60f;
+            if (panLimitX.y < 36f) panLimitX.y = 40f;
+            if (panLimitZ.x > -58f) panLimitZ.x = -60f;
+            if (panLimitZ.y < 36f) panLimitZ.y = 40f;
+            if (panSpeed < 0.5f) panSpeed = 1.15f;
         }
 
         private void AdjustForAspectRatio()
@@ -249,8 +256,10 @@ namespace CourierEmpire.Core
 
             Vector3 forward = Vector3.Cross(right, Vector3.up);
 
-            float dynamicSpeed = panSpeed * (Mathf.Max(6f, _camera.orthographicSize) / 12f);
-            Vector3 move = (-right * delta.x - forward * delta.y) * dynamicSpeed;
+            // Yakinlastirildiginda da parmak/fare hareketini 1:1 gercek dunya birimine olcekle
+            float worldUnitsPerPixel = (2f * _camera.orthographicSize) / Mathf.Max(1f, Screen.height);
+            float scale = worldUnitsPerPixel * Mathf.Clamp(panSpeed, 0.75f, 2.2f);
+            Vector3 move = (-right * delta.x - forward * (delta.y * 1.45f)) * scale;
 
             Vector3 nextPos = transform.position + move;
             nextPos.x = Mathf.Clamp(nextPos.x, panLimitX.x, panLimitX.y);

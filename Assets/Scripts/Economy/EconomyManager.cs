@@ -3,6 +3,10 @@ using UnityEngine;
 using CourierEmpire.Company;
 using CourierEmpire.Progression;
 using CourierEmpire.Regions;
+using CourierEmpire.RepairShop;
+using CourierEmpire.Simulation;
+using CourierEmpire.Vehicles;
+using CourierEmpire.Warehouse;
 
 namespace CourierEmpire.Economy
 {
@@ -48,11 +52,19 @@ namespace CourierEmpire.Economy
         public double TotalSpent { get; private set; }
         public double TotalWashExpenses { get; private set; }
         public double TotalSalaryExpenses { get; private set; }
+        public double TotalMaintenanceExpenses { get; private set; }
         public double TotalPenaltyExpenses { get; private set; }
+        public double TotalFuelExpenses { get; private set; }
+        public double TotalInsuranceExpenses { get; private set; }
+        public double TotalContractIncome { get; private set; }
+        public double TotalContractPenalties { get; private set; }
+        public double TotalFleetOperatingExpenses =>
+            TotalWashExpenses + TotalSalaryExpenses + TotalMaintenanceExpenses +
+            TotalPenaltyExpenses + TotalFuelExpenses + TotalInsuranceExpenses;
         public int LateDeliveriesCount { get; private set; }
         public int IncomeUpgradeLevel { get; private set; } = 1;
         public int IncomeLevel => IncomeUpgradeLevel;
-        public int MaxIncomeLevel => balanceConfig != null ? Mathf.Max(1, balanceConfig.maxIncomeLevel) : 20;
+        public int MaxIncomeLevel => balanceConfig != null ? Mathf.Max(1, balanceConfig.maxIncomeLevel) : 40;
         public bool IsIncomeMaxLevel => IncomeUpgradeLevel >= MaxIncomeLevel;
 
         public bool IsDailyGiftAvailable { get; private set; }
@@ -67,12 +79,13 @@ namespace CourierEmpire.Economy
         private int _nextDailyGiftType;
         private int _nextDailyGiftAmount = 750;
         private float _dailyGiftCheckTimer;
+        private float _fleetCostTimer;
 
         public float CurrentIncomeMultiplier
         {
             get
             {
-                float step = balanceConfig != null ? Mathf.Max(0.05f, balanceConfig.incomeMultiplierPerLevel * 0.6f) : 0.15f;
+                float step = balanceConfig != null ? Mathf.Max(0.02f, balanceConfig.incomeMultiplierPerLevel * 0.50f) : 0.03f;
                 return 1.0f + (IncomeUpgradeLevel - 1) * step;
             }
         }
@@ -101,6 +114,9 @@ namespace CourierEmpire.Economy
 
         private void Update()
         {
+            // Lojistik filo personel maasi & arac bakim giderleri dongusu
+            ProcessFleetOperatingCosts(Time.deltaTime);
+
             if (IsDailyGiftAvailable) return;
 
             _dailyGiftCheckTimer += Time.deltaTime;
@@ -112,6 +128,39 @@ namespace CourierEmpire.Economy
                 RefreshDailyGiftState();
                 OnUpgradesChanged?.Invoke();
             }
+        }
+
+        private void ProcessFleetOperatingCosts(float dt)
+        {
+            var fleet = FleetManager.Instance;
+            if (fleet == null) return;
+
+            float interval = balanceConfig != null ? Mathf.Max(20f, balanceConfig.fleetOperatingCostIntervalSeconds) : 60f;
+            _fleetCostTimer += dt;
+            if (_fleetCostTimer < interval) return;
+            _fleetCostTimer = 0f;
+
+            // Baslangic oyuncusunu bunaltmamak icin yalnizca aktif filo buyudukce tam kesinti uygula
+            int driverCount = fleet.HiredDrivers != null ? fleet.HiredDrivers.Count : 0;
+            int vehicleCount = fleet.TotalOwnedVehicles;
+            if (driverCount <= 1 && vehicleCount <= 1 && CurrentMoney < 1500) return;
+
+            float salMult = CompanySimulationManager.Instance != null ? CompanySimulationManager.Instance.ActiveSalaryCostMultiplier : 1f;
+            float maintMult = CompanySimulationManager.Instance != null ? CompanySimulationManager.Instance.ActiveMaintenanceCostMultiplier : 1f;
+            float shopMaintMult = RepairShopManager.Instance != null ? RepairShopManager.Instance.GetOngoingMaintenanceCostMultiplier() : 1f;
+
+            double drvSalary = (balanceConfig != null ? balanceConfig.driverSalaryPerMinute : 16) * salMult;
+            double vehMaint = (balanceConfig != null ? balanceConfig.vehicleMaintenancePerMinute : 10) * maintMult * shopMaintMult;
+
+            double salaryTick = Math.Round(driverCount * drvSalary * (interval / 60.0));
+            double maintTick = Math.Round(vehicleCount * vehMaint * (interval / 60.0));
+            double insTick = CompanySimulationManager.Instance != null
+                ? Math.Round(CompanySimulationManager.Instance.GetTotalInsurancePremiumPerMinute() * (interval / 60.0))
+                : 0;
+
+            if (salaryTick > 0) ChargeOperatingExpense(salaryTick, isSalary: true);
+            if (maintTick > 0) ChargeMaintenanceExpense(maintTick);
+            if (insTick > 0) ChargeInsuranceExpense(insTick);
         }
 
         private static double SanitizeDouble(double value, double fallback = 0)
@@ -203,7 +252,10 @@ namespace CourierEmpire.Economy
             int savedGiftType = -1,
             int savedGiftAmount = -1,
             double savedWashExpenses = 0,
-            double savedSalaryExpenses = 0)
+            double savedSalaryExpenses = 0,
+            double savedMaintenanceExpenses = 0,
+            double savedFuelExpenses = 0,
+            double savedInsuranceExpenses = 0)
         {
             double defaultMoney = balanceConfig != null ? balanceConfig.startingMoney : 2500;
             CurrentMoney = SanitizeDouble(savedMoney, defaultMoney);
@@ -211,6 +263,9 @@ namespace CourierEmpire.Economy
             TotalSpent = SanitizeDouble(savedTotalSpent, 0);
             TotalWashExpenses = SanitizeDouble(savedWashExpenses, 0);
             TotalSalaryExpenses = SanitizeDouble(savedSalaryExpenses, 0);
+            TotalMaintenanceExpenses = SanitizeDouble(savedMaintenanceExpenses, 0);
+            TotalFuelExpenses = SanitizeDouble(savedFuelExpenses, 0);
+            TotalInsuranceExpenses = SanitizeDouble(savedInsuranceExpenses, 0);
             IncomeUpgradeLevel = Mathf.Clamp(savedIncomeLevel, 1, MaxIncomeLevel);
             CurrentGems = Mathf.Max(0, savedGems);
 
@@ -234,7 +289,12 @@ namespace CourierEmpire.Economy
             TotalSpent = 0;
             TotalWashExpenses = 0;
             TotalSalaryExpenses = 0;
+            TotalMaintenanceExpenses = 0;
             TotalPenaltyExpenses = 0;
+            TotalFuelExpenses = 0;
+            TotalInsuranceExpenses = 0;
+            TotalContractIncome = 0;
+            TotalContractPenalties = 0;
             LateDeliveriesCount = 0;
             IncomeUpgradeLevel = 1;
             _lastDailyGiftClaimTicks = 0;
@@ -420,6 +480,36 @@ namespace CourierEmpire.Economy
             return payable;
         }
 
+        public double ChargeMaintenanceExpense(double amount)
+        {
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || amount <= 0) return 0;
+            double payable = Math.Min(CurrentMoney, Math.Round(amount));
+            if (payable <= 0) return 0;
+
+            CurrentMoney = Math.Round(CurrentMoney - payable);
+            TotalSpent = Math.Round(TotalSpent + payable);
+            TotalMaintenanceExpenses = Math.Round(TotalMaintenanceExpenses + payable);
+
+            OnMoneyChanged?.Invoke(CurrentMoney);
+            return payable;
+        }
+
+        public bool TrySpendForMaintenance(double amount)
+        {
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || amount < 0) return false;
+            double rounded = Math.Round(amount);
+            if (!CanAfford(rounded)) return false;
+
+            if (rounded > 0)
+            {
+                CurrentMoney = Math.Round(CurrentMoney - rounded);
+                TotalSpent = Math.Round(TotalSpent + rounded);
+                TotalMaintenanceExpenses = Math.Round(TotalMaintenanceExpenses + rounded);
+                OnMoneyChanged?.Invoke(CurrentMoney);
+            }
+            return true;
+        }
+
         /// <summary>
         /// Trafik gecikmesi sonucu musteri memnuniyetsizligi paket tazminatini keser (kasayi eksiye dusurmez).
         /// </summary>
@@ -438,14 +528,78 @@ namespace CourierEmpire.Economy
             return payable;
         }
 
+        public double ChargeFuelExpense(double amount)
+        {
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || amount <= 0) return 0;
+            double payable = Math.Min(CurrentMoney, Math.Round(amount));
+            if (payable <= 0) return 0;
+
+            CurrentMoney = Math.Round(CurrentMoney - payable);
+            TotalSpent = Math.Round(TotalSpent + payable);
+            TotalFuelExpenses = Math.Round(TotalFuelExpenses + payable);
+
+            OnMoneyChanged?.Invoke(CurrentMoney);
+            return payable;
+        }
+
+        public double ChargeInsuranceExpense(double amount)
+        {
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || amount <= 0) return 0;
+            double payable = Math.Min(CurrentMoney, Math.Round(amount));
+            if (payable <= 0) return 0;
+
+            CurrentMoney = Math.Round(CurrentMoney - payable);
+            TotalSpent = Math.Round(TotalSpent + payable);
+            TotalInsuranceExpenses = Math.Round(TotalInsuranceExpenses + payable);
+
+            OnMoneyChanged?.Invoke(CurrentMoney);
+            return payable;
+        }
+
+        public void AddContractIncome(double amount)
+        {
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || amount <= 0) return;
+            double rounded = Math.Round(amount);
+            TotalContractIncome = Math.Round(TotalContractIncome + rounded);
+            AddMoney(rounded);
+        }
+
+        public double ChargeContractPenalty(double amount)
+        {
+            if (double.IsNaN(amount) || double.IsInfinity(amount) || amount <= 0) return 0;
+            double payable = Math.Min(CurrentMoney, Math.Round(amount));
+            if (payable <= 0) return 0;
+
+            CurrentMoney = Math.Round(CurrentMoney - payable);
+            TotalSpent = Math.Round(TotalSpent + payable);
+            TotalContractPenalties = Math.Round(TotalContractPenalties + payable);
+
+            OnMoneyChanged?.Invoke(CurrentMoney);
+            return payable;
+        }
+
         public float GetGlobalIncomeMultiplier()
         {
             float regionMult = RegionManager.Instance != null ? RegionManager.Instance.TotalRegionBonusMultiplier : 1.0f;
             float progRegionMult = UnlockManager.Instance != null ? UnlockManager.Instance.TotalRegionIncomeMultiplier : 1.0f;
             float bizMult = BusinessManager.Instance != null ? BusinessManager.Instance.TotalBusinessIncomeMultiplier : 1.0f;
+            float whMult = WarehouseManager.Instance != null ? WarehouseManager.Instance.DispatchEfficiencyMultiplier : 1.0f;
             float mgrMult = OperationsManager.Instance != null ? OperationsManager.Instance.ManagerIncomeMultiplier : 1.0f;
             float cityMult = CityPrestigeManager.Instance != null ? CityPrestigeManager.Instance.ActiveCityIncomeMultiplier : 1.0f;
-            return CurrentIncomeMultiplier * regionMult * progRegionMult * bizMult * mgrMult * cityMult;
+            float simMult = CompanySimulationManager.Instance != null ? CompanySimulationManager.Instance.GetCombinedDeliveryIncomeMultiplier() : 1.0f;
+
+            // Ustsel patlamayi onlemek icin tum yuzdelik bonuslari dengeli toplamsal (additive) olarak birlestir
+            float totalBonus =
+                (CurrentIncomeMultiplier - 1f) +
+                (regionMult - 1f) * 0.35f +
+                (progRegionMult - 1f) * 0.35f +
+                (bizMult - 1f) * 0.35f +
+                (whMult - 1f) +
+                (mgrMult - 1f) +
+                (cityMult - 1f) +
+                (simMult - 1f);
+
+            return Mathf.Clamp(1f + totalBonus, 0.55f, 4.50f);
         }
 
         public double GetIncomeUpgradeCost()

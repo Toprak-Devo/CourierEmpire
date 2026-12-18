@@ -15,32 +15,61 @@ MonoBehaviour:
   buildingLevels:
   - level: 1
     bayCapacity: 1
-    requiredCompanyLevel: 1
+    requiredCompanyLevel: 12
     upgradeCost: 0
   - level: 2
     bayCapacity: 2
-    requiredCompanyLevel: 3
+    requiredCompanyLevel: 15
     upgradeCost: 6000
   - level: 3
     bayCapacity: 3
-    requiredCompanyLevel: 6
+    requiredCompanyLevel: 18
     upgradeCost: 18000
   - level: 4
     bayCapacity: 4
-    requiredCompanyLevel: 10
+    requiredCompanyLevel: 22
     upgradeCost: 45000
   - level: 5
     bayCapacity: 5
-    requiredCompanyLevel: 15
+    requiredCompanyLevel: 28
     upgradeCost: 110000
+  - level: 5
+    bayCapacity: 5
+    requiredCompanyLevel: 28
+    upgradeCost: 110000
+  - level: 5
+    bayCapacity: 5
+    requiredCompanyLevel: 28
+    upgradeCost: 110000
+  - level: 5
+    bayCapacity: 5
+    requiredCompanyLevel: 28
+    upgradeCost: 110000
+  - level: 5
+    bayCapacity: 5
+    requiredCompanyLevel: 28
+    upgradeCost: 110000
+  - level: 5
+    bayCapacity: 5
+    requiredCompanyLevel: 28
+    upgradeCost: 110000
+  baseWorkerCapacity: 2
+  extraWorkerCapacityPerBuildingLevel: 1
+  maxWorkerCapacityUpgrades: 6
+  baseWorkerHireCost: 900
+  workerHireCostGrowth: 1.42
+  baseWorkerCapUpgradeCost: 2200
+  workerCapUpgradeCostGrowth: 1.65
+  baseWorkerSalaryPerMinute: 20
+  teamSpeedBonusPerExtraWorker: 0.16
   baseWashDurationSeconds: 180
   minWashDurationSeconds: 25
   bayEfficiencyPerLevel: 0.22
   staffEfficiencyPerLevel: 0.18
-  maxBayLevel: 10
+  maxBayLevel: 30
   baseBayUpgradeCost: 1800
   bayUpgradeCostMultiplier: 1.65
-  maxStaffLevel: 10
+  maxStaffLevel: 30
   baseStaffUpgradeCost: 1400
   staffUpgradeCostMultiplier: 1.55
   dirtPerDelivery: 5

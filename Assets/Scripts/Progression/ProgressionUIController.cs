@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using CourierEmpire.Audio;
 using CourierEmpire.Economy;
+using CourierEmpire.UI;
 
 namespace CourierEmpire.Progression
 {
@@ -67,6 +68,8 @@ namespace CourierEmpire.Progression
         private bool _bound;
         private bool _systemsSubscribed;
 
+        public bool IsReady => _bound && _hubScrim != null;
+
         public bool IsAnyOverlayOpen =>
             (_hubScrim != null && !_hubScrim.ClassListContains("hidden")) ||
             (_regionModalScrim != null && !_regionModalScrim.ClassListContains("hidden")) ||
@@ -117,6 +120,10 @@ namespace CourierEmpire.Progression
 
             _root = docRoot.Q<VisualElement>("progression-root");
             if (_root != null) _root.pickingMode = PickingMode.Ignore;
+
+            FontDefinition fontDef = UITheme.UIToolkitFontDefinition;
+            docRoot.style.unityFontDefinition = fontDef;
+            if (_root != null) _root.style.unityFontDefinition = fontDef;
 
             _hubScrim = docRoot.Q<VisualElement>("hub-scrim");
             _hubSheet = docRoot.Q<VisualElement>("hub-sheet");

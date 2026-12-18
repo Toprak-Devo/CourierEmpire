@@ -77,10 +77,34 @@ namespace CourierEmpire.UI
         public static readonly Color TextBody       = new Color(0.200f, 0.255f, 0.333f, 1f);  // #334155 Govde
     }
 
+    /// <summary>
+    /// Mobil portrait ekranlar icin merkezi tipografi olcegi (GlobalFontBoostPx dahil son boyutlar).
+    /// Tum ekranlarda tutarli baslik, govde, yardimci metin, sayi ve buton okunabilirligi saglar.
+    /// </summary>
+    public static class UITypography
+    {
+        public const int ScreenTitleMin = 21;
+        public const int ScreenTitleMax = 29;
+        public const int SectionTitleMin = 18;
+        public const int SectionTitleMax = 24;
+        public const int CardTitleMin = 17;
+        public const int CardTitleMax = 23;
+        public const int BodyMin = 15;
+        public const int BodyMax = 20;
+        public const int HelperMin = 14;
+        public const int HelperMax = 18;
+        public const int BigNumberMin = 24;
+        public const int BigNumberMax = 34;
+        public const int ButtonMin = 15;
+        public const int ButtonMax = 21;
+    }
+
     public static class UIStyleHelper
     {
-        // Tum oyun UI yazilari icin merkezi boyut artisi (eski boyuta donmek icin 0 yapin)
-        public const int GlobalFontBoostPx = 3;
+        // 1080x1920 referans mobil canvas icin merkezi yazi buyutme & keskinlik olcegi
+        public const float GlobalFontScaleMin = 1.32f;
+        public const float GlobalFontScaleMax = 1.42f;
+        public const int GlobalFontBoostPx = 4;
 
         public static Font DefaultFont => UITheme.UIFont;
 
@@ -290,22 +314,51 @@ namespace CourierEmpire.UI
             return contentRt;
         }
 
-        // Eski imzalarla uyumluluk
+        // Eski ve yeni imzalarla tam uyumlu merkezi Inter tipografi ureticisi
+        public static Text CreateLabel(Transform parent, string name, string content, UITextRole role, Color color, TextAnchor align, Vector2 min, Vector2 max)
+        {
+            switch (role)
+            {
+                case UITextRole.H1:
+                    return CreateLabel(parent, name, content, UITypography.ScreenTitleMin, UITypography.ScreenTitleMax, color, align, min, max, UIFontWeight.Bold);
+                case UITextRole.H2:
+                    return CreateLabel(parent, name, content, UITypography.SectionTitleMin, UITypography.SectionTitleMax, color, align, min, max, UIFontWeight.Bold);
+                case UITextRole.H3:
+                    return CreateLabel(parent, name, content, UITypography.CardTitleMin, UITypography.CardTitleMax, color, align, min, max, UIFontWeight.SemiBold);
+                case UITextRole.Caption:
+                case UITextRole.Micro:
+                    return CreateLabel(parent, name, content, UITypography.HelperMin, UITypography.HelperMax, color, align, min, max, UIFontWeight.Regular);
+                default:
+                    return CreateLabel(parent, name, content, UITypography.BodyMin, UITypography.BodyMax, color, align, min, max, UIFontWeight.Regular);
+            }
+        }
+
         public static Text CreateLabel(Transform parent, string name, string content, int minSize, int maxSize, Color color, TextAnchor align, Vector2 min, Vector2 max)
         {
-            int adjMin = Mathf.Max(10, minSize + GlobalFontBoostPx);
-            int adjMax = Mathf.Max(adjMin, maxSize + GlobalFontBoostPx);
+            UIFontWeight inferredWeight = InferFontWeight(name, maxSize);
+            return CreateLabel(parent, name, content, minSize, maxSize, color, align, min, max, inferredWeight);
+        }
+
+        public static Text CreateLabel(Transform parent, string name, string content, int minSize, int maxSize, Color color, TextAnchor align, Vector2 min, Vector2 max, UIFontWeight weight)
+        {
+            int adjMin = Mathf.Clamp(Mathf.RoundToInt(minSize * GlobalFontScaleMin) + 2, 20, 44);
+            int adjMax = Mathf.Clamp(Mathf.RoundToInt(maxSize * GlobalFontScaleMax) + GlobalFontBoostPx, adjMin + 2, 54);
 
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             Text txt = go.AddComponent<Text>();
-            txt.font = UITheme.UIFont;
+            txt.font = UITheme.GetFont(weight);
             txt.text = content;
             txt.fontSize = adjMax;
-            txt.fontStyle = FontStyle.Bold;
+            // Gercek Inter 400/600/700 vektor dosyasi kullanildigi icin yapay bold bulanikligi uygulanmaz
+            txt.fontStyle = FontStyle.Normal;
             txt.color = color;
             txt.alignment = align;
+            txt.alignByGeometry = true;
+            txt.lineSpacing = weight == UIFontWeight.Regular ? 1.18f : 1.06f;
             txt.raycastTarget = false;
+            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            txt.verticalOverflow = VerticalWrapMode.Truncate;
             txt.resizeTextForBestFit = true;
             txt.resizeTextMinSize = adjMin;
             txt.resizeTextMaxSize = adjMax;
@@ -313,20 +366,58 @@ namespace CourierEmpire.UI
             return txt;
         }
 
+        private static UIFontWeight InferFontWeight(string name, int maxSize)
+        {
+            string n = string.IsNullOrEmpty(name) ? "" : name.ToLowerInvariant();
+            if (n.Contains("desc") || n.Contains("sub") || n.Contains("note") || n.Contains("empty") ||
+                n.Contains("info") || n.Contains("adv") || n.Contains("feat") || n.Contains("costlbl") ||
+                n.Contains("esttxt"))
+            {
+                return UIFontWeight.Regular;
+            }
+            if (n.Contains("title") || n.Contains("hero") || n.Contains("val") || n.Contains("num") ||
+                n.Contains("pct") || n.Contains("lvl") || n.Contains("stat") || n.Contains("prog") ||
+                maxSize >= 25)
+            {
+                return UIFontWeight.Bold;
+            }
+            return UIFontWeight.SemiBold;
+        }
+
         public static Button CreateButton(Transform parent, string name, string label, Color bgColor, Sprite sprite, Vector2 min, Vector2 max, out Text labelText, int minFont = 16, int maxFont = 26)
         {
-            Image img = CreatePanel(parent, name, bgColor, sprite, min, max, true);
+            Sprite btnSprite = UIKenneySkin.ButtonDepth != null ? UIKenneySkin.ButtonDepth : sprite;
+            Image img = CreatePanel(parent, name, bgColor, btnSprite, min, max, true);
             Button btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            labelText = CreateLabel(img.transform, "Lbl", label, minFont, maxFont, Color.white, TextAnchor.MiddleCenter, new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.94f));
+            btn.transition = Selectable.Transition.ColorTint;
+            ColorBlock cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(0.96f, 0.96f, 0.96f, 1f);
+            cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            cb.selectedColor = Color.white;
+            cb.disabledColor = new Color(0.86f, 0.88f, 0.90f, 1f);
+            btn.colors = cb;
+            img.gameObject.AddComponent<UIButtonFeedback>();
+            labelText = CreateLabel(img.transform, "Lbl", label, minFont, maxFont, Color.white, TextAnchor.MiddleCenter, new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.90f), UIFontWeight.SemiBold);
             return btn;
         }
 
         public static Button CreateIconButton(Transform parent, string name, Color bgColor, Sprite bgSprite, Sprite iconSprite, Vector2 min, Vector2 max, float iconPad = 0.24f)
         {
-            Image img = CreatePanel(parent, name, bgColor, bgSprite, min, max, true);
+            Sprite sqSprite = UIKenneySkin.ButtonSquare != null ? UIKenneySkin.ButtonSquare : bgSprite;
+            Image img = CreatePanel(parent, name, bgColor, sqSprite, min, max, true);
             Button btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.ColorTint;
+            ColorBlock cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(0.96f, 0.96f, 0.96f, 1f);
+            cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            cb.selectedColor = Color.white;
+            cb.disabledColor = new Color(0.86f, 0.88f, 0.90f, 1f);
+            btn.colors = cb;
+            img.gameObject.AddComponent<UIButtonFeedback>();
 
             if (iconSprite != null)
             {

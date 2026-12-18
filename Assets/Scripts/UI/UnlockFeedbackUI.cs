@@ -1,0 +1,257 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using CourierEmpire.Audio;
+using CourierEmpire.Progression.Unlocks;
+
+namespace CourierEmpire.UI
+{
+    /// <summary>
+    /// Event-driven kilit geri bildirimi: kilitli hedeflerde siluet+"?", ana ekranda sonraki hedef ve acilma kutlamasi.
+    /// </summary>
+    public class UnlockFeedbackUI : MonoBehaviour
+    {
+        public static UnlockFeedbackUI Instance { get; private set; }
+
+        private struct BoundTarget
+        {
+            public string UnlockId;
+            public RectTransform TargetRect;
+            public GameObject SilhouetteOverlay;
+        }
+
+        private readonly List<BoundTarget> _targets = new List<BoundTarget>(8);
+        private UnlockLockedPopupUI _popup;
+
+        private GameObject _goalPill;
+        private Text _txtGoalHeader;
+        private Text _txtGoalProgress;
+        private ModernProgressBarHandle _goalBar;
+        private CompiledUnlockEntry _currentGoal;
+
+        private bool _homeVisible = true;
+        private bool _subscribed;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+        }
+
+        public void Initialize(Sprite closeIcon)
+        {
+            if (_popup == null)
+            {
+                _popup = gameObject.GetComponent<UnlockLockedPopupUI>();
+                if (_popup == null) _popup = gameObject.AddComponent<UnlockLockedPopupUI>();
+                _popup.Initialize(closeIcon);
+            }
+
+            if (_goalPill == null) BuildNextGoalPill();
+            Subscribe();
+            RefreshAllVisuals();
+        }
+
+        private void OnDestroy()
+        {
+            if (_subscribed && UnlockService.Instance != null)
+            {
+                UnlockService.Instance.OnUnlockProgressChanged -= RefreshAllVisuals;
+                UnlockService.Instance.OnFeatureUnlocked -= HandleFeatureUnlocked;
+            }
+            _subscribed = false;
+            if (Instance == this) Instance = null;
+        }
+
+        public void RegisterTarget(string unlockId, RectTransform targetRect)
+        {
+            if (string.IsNullOrEmpty(unlockId) || targetRect == null) return;
+
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                if (_targets[i].TargetRect == targetRect && _targets[i].UnlockId == unlockId)
+                    return;
+            }
+
+            GameObject overlay = CreateSilhouetteOverlay(targetRect);
+            _targets.Add(new BoundTarget
+            {
+                UnlockId = unlockId,
+                TargetRect = targetRect,
+                SilhouetteOverlay = overlay
+            });
+
+            bool unlocked = UnlockService.Instance == null || UnlockService.Instance.IsUnlocked(unlockId);
+            overlay.SetActive(!unlocked);
+        }
+
+        public void SetHomeVisible(bool visible)
+        {
+            _homeVisible = visible;
+            UpdateGoalPillVisibility();
+        }
+
+        public void ShowLockedDetail(string unlockId)
+        {
+            if (_popup == null || UnlockService.Instance == null) return;
+            if (UnlockService.Instance.TryGetEntry(unlockId, out CompiledUnlockEntry entry))
+            {
+                _popup.Show(entry);
+            }
+        }
+
+        private void Subscribe()
+        {
+            if (_subscribed || UnlockService.Instance == null) return;
+            _subscribed = true;
+            UnlockService.Instance.OnUnlockProgressChanged += RefreshAllVisuals;
+            UnlockService.Instance.OnFeatureUnlocked += HandleFeatureUnlocked;
+        }
+
+        private void RefreshAllVisuals()
+        {
+            var svc = UnlockService.Instance;
+            if (svc == null) return;
+
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                var t = _targets[i];
+                if (t.SilhouetteOverlay == null) continue;
+                bool unlocked = svc.IsUnlocked(t.UnlockId);
+                t.SilhouetteOverlay.SetActive(!unlocked);
+            }
+
+            _currentGoal = svc.GetClosestLockedEntry();
+            if (_currentGoal != null && _goalPill != null)
+            {
+                if (_txtGoalHeader != null)
+                    _txtGoalHeader.text = UnlockLocalization.Get("ui.next_goal");
+
+                if (_txtGoalProgress != null)
+                {
+                    if (_currentGoal.Conditions.Length > 0)
+                    {
+                        UnlockConditionProgress p = _currentGoal.Conditions[0].GetProgress();
+                        _txtGoalProgress.text = UnlockLocalization.FormatProgress(p);
+                    }
+                    else
+                    {
+                        _txtGoalProgress.text = UnlockLocalization.Get("ui.locked_unknown");
+                    }
+                }
+
+                if (_goalBar.FillRect != null)
+                    _goalBar.FillRect.anchorMax = new Vector2(Mathf.Clamp01(_currentGoal.GetOverallNormalizedProgress()), 1f);
+            }
+
+            UpdateGoalPillVisibility();
+        }
+
+        private void UpdateGoalPillVisibility()
+        {
+            if (_goalPill != null)
+                _goalPill.SetActive(_homeVisible && _currentGoal != null);
+        }
+
+        private void HandleFeatureUnlocked(UnlockDefinitionSO def)
+        {
+            RefreshAllVisuals();
+            if (def == null) return;
+
+            AudioManager.Instance?.PlayUpgrade();
+            string title = UnlockLocalization.Get(def.titleLocKey);
+            string toast = string.Format(UnlockLocalization.Get("ui.unlocked_toast"), title);
+            UIManager.Instance?.ShowToast(toast);
+
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                if (_targets[i].UnlockId == def.unlockId && _targets[i].TargetRect != null)
+                {
+                    StartCoroutine(PlayUnlockPunch(_targets[i].TargetRect));
+                }
+            }
+        }
+
+        private IEnumerator PlayUnlockPunch(RectTransform target)
+        {
+            if (target == null) yield break;
+            Vector3 baseScale = target.localScale;
+            float elapsed = 0f;
+            const float dur = 0.35f;
+
+            while (elapsed < dur && target != null)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / dur);
+                float bump = Mathf.Sin(t * Mathf.PI) * 0.14f;
+                target.localScale = baseScale * (1f + bump);
+                yield return null;
+            }
+
+            if (target != null) target.localScale = baseScale;
+        }
+
+        private static GameObject CreateSilhouetteOverlay(RectTransform parent)
+        {
+            Image bg = UIStyleHelper.CreatePanel(
+                parent, "Unlock_Silhouette", new Color(0.08f, 0.11f, 0.17f, 0.90f), UIKenneySkin.ButtonFlat,
+                Vector2.zero, Vector2.one, false);
+
+            UIStyleHelper.CreateLabel(
+                bg.transform, "QMark", UnlockLocalization.Get("ui.locked_unknown"),
+                18, 28, new Color(0.88f, 0.93f, 1f, 1f), TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, UIFontWeight.Bold);
+
+            bg.transform.SetAsLastSibling();
+            return bg.gameObject;
+        }
+
+        private void BuildNextGoalPill()
+        {
+            Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
+            Image pill = UIStyleHelper.CreatePanel(
+                transform, "Next_Unlock_Goal_Pill", new Color(0.10f, 0.15f, 0.24f, 0.92f), cardSpr,
+                new Vector2(0.03f, 0.806f), new Vector2(0.62f, 0.854f), true);
+            ModernUIKit.AddSoftShadow(pill.gameObject, -2.5f);
+
+            Button btn = pill.gameObject.AddComponent<Button>();
+            btn.targetGraphic = pill;
+            btn.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                if (_currentGoal != null) _popup?.Show(_currentGoal);
+            });
+
+            // Siluet "?" rozeti
+            Image badge = UIStyleHelper.CreatePanel(
+                pill.transform, "QBadge", new Color(0.05f, 0.08f, 0.14f, 1f), UIKenneySkin.ButtonFlat,
+                new Vector2(0.025f, 0.14f), new Vector2(0.145f, 0.86f), false);
+            UIStyleHelper.CreateLabel(
+                badge.transform, "Q", UnlockLocalization.Get("ui.locked_unknown"),
+                16, 22, Color.white, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, UIFontWeight.Bold);
+
+            _txtGoalHeader = UIStyleHelper.CreateLabel(
+                pill.transform, "Header", UnlockLocalization.Get("ui.next_goal"),
+                11, 14, new Color(0.65f, 0.82f, 0.96f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.17f, 0.56f), new Vector2(0.97f, 0.94f), UIFontWeight.Bold);
+
+            _txtGoalProgress = UIStyleHelper.CreateLabel(
+                pill.transform, "Progress", string.Empty,
+                12, 15, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.17f, 0.26f), new Vector2(0.97f, 0.60f), UIFontWeight.SemiBold);
+
+            _goalBar = ModernUIKit.CreateModernProgressBar(
+                pill.transform, "GoalBar", 0f, ModernPalette.PrimaryTeal,
+                new Vector2(0.17f, 0.08f), new Vector2(0.96f, 0.23f), false);
+
+            _goalPill = pill.gameObject;
+            _goalPill.SetActive(false);
+        }
+    }
+}

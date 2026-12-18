@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression.Unlocks;
 
 namespace CourierEmpire.Progression
 {
@@ -15,6 +16,7 @@ namespace CourierEmpire.Progression
 
         private readonly HashSet<string> _unlockedRegionIds = new HashSet<string>();
 
+        public string ActiveRegionId { get; private set; } = "reg_kucuk_mahalle";
         public event Action OnUnlocksChanged;
 
         private ProgressionConfig Config => PlayerLevelSystem.Instance != null
@@ -56,6 +58,10 @@ namespace CourierEmpire.Progression
             }
             Instance = this;
             _unlockedRegionIds.Add("reg_kucuk_mahalle");
+            if (GetComponent<UnlockService>() == null && UnlockService.Instance == null)
+            {
+                gameObject.AddComponent<UnlockService>();
+            }
         }
 
         private void OnDestroy()
@@ -63,16 +69,36 @@ namespace CourierEmpire.Progression
             if (Instance == this) Instance = null;
         }
 
-        public bool IsFeatureUnlocked(string featureId)
+        public int GetRequiredLevelForFeature(string featureId, int fallbackLevel = 1)
         {
-            if (Config == null || string.IsNullOrEmpty(featureId)) return true;
+            if (UnlockService.Instance != null && UnlockService.Instance.TryGetEntry(featureId, out _))
+            {
+                return UnlockService.Instance.GetRequiredPlayerLevelFallback(featureId, fallbackLevel);
+            }
+            if (Config == null || string.IsNullOrEmpty(featureId)) return fallbackLevel;
             for (int i = 0; i < Config.featureUnlocks.Count; i++)
             {
                 var f = Config.featureUnlocks[i];
                 if (f != null && f.featureId == featureId)
-                    return CurrentLevel >= f.requiredLevel;
+                    return Mathf.Max(1, f.requiredLevel);
             }
-            return true;
+            return fallbackLevel;
+        }
+
+        public bool IsFeatureUnlocked(string featureId)
+        {
+            return IsFeatureUnlocked(featureId, out _, out _);
+        }
+
+        public bool IsFeatureUnlocked(string featureId, out int requiredLevel, out int remainingLevels)
+        {
+            requiredLevel = GetRequiredLevelForFeature(featureId, 1);
+            remainingLevels = Mathf.Max(0, requiredLevel - CurrentLevel);
+            if (UnlockService.Instance != null && UnlockService.Instance.TryGetEntry(featureId, out _))
+            {
+                return UnlockService.Instance.IsUnlocked(featureId);
+            }
+            return CurrentLevel >= requiredLevel;
         }
 
         public bool IsRegionUnlocked(string regionId)
@@ -175,6 +201,24 @@ namespace CourierEmpire.Progression
         {
             _unlockedRegionIds.Clear();
             _unlockedRegionIds.Add("reg_kucuk_mahalle");
+            ActiveRegionId = "reg_kucuk_mahalle";
+            OnUnlocksChanged?.Invoke();
+        }
+
+        public bool TrySelectActiveRegion(string regionId)
+        {
+            if (string.IsNullOrEmpty(regionId) || !IsRegionUnlocked(regionId)) return false;
+            if (ActiveRegionId == regionId) return false;
+            ActiveRegionId = regionId;
+            OnUnlocksChanged?.Invoke();
+            return true;
+        }
+
+        public void LoadActiveRegion(string savedRegionId)
+        {
+            ActiveRegionId = (!string.IsNullOrEmpty(savedRegionId) && IsRegionUnlocked(savedRegionId))
+                ? savedRegionId
+                : "reg_kucuk_mahalle";
             OnUnlocksChanged?.Invoke();
         }
     }

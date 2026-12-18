@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using CourierEmpire.Audio;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression.Unlocks;
 using CourierEmpire.Save;
 using CourierEmpire.Vehicles;
 
@@ -29,8 +30,11 @@ namespace CourierEmpire.UI
         public Button btnCloseGallery;
         public Text txtHeaderLevelInfo;
 
-        [Header("5 Arac Karti Slotu")]
+        [Header("5+ Arac Karti Slotu")]
         public List<VehicleSlotUI> vehicleSlots = new List<VehicleSlotUI>();
+
+        private bool _slotsExpandedToSeven;
+        private RectTransform _galleryScrollContent;
 
         private void Awake()
         {
@@ -47,11 +51,14 @@ namespace CourierEmpire.UI
             if (btnCloseGallery != null)
                 btnCloseGallery.onClick.AddListener(HandleCloseClicked);
 
+            EnsureAllTierSlotsExist();
+
             for (int i = 0; i < vehicleSlots.Count; i++)
             {
                 int index = i;
                 if (vehicleSlots[i].actionButton != null)
                 {
+                    vehicleSlots[i].actionButton.onClick.RemoveAllListeners();
                     vehicleSlots[i].actionButton.onClick.AddListener(() => OnSlotClicked(index));
                 }
             }
@@ -63,6 +70,100 @@ namespace CourierEmpire.UI
 
             if (modalOverlay != null)
                 modalOverlay.SetActive(false);
+        }
+
+        private void EnsureAllTierSlotsExist()
+        {
+            if (_slotsExpandedToSeven || vehicleSlots == null || vehicleSlots.Count == 0) return;
+            var fleet = FleetManager.Instance;
+            int targetCount = fleet != null && fleet.VehicleTiers != null ? fleet.VehicleTiers.Count : 7;
+            if (vehicleSlots[0] == null || vehicleSlots[0].cardBackground == null) return;
+
+            Transform firstCard = vehicleSlots[0].cardBackground.transform;
+            Transform originalParent = firstCard.parent;
+            if (originalParent == null) return;
+
+            // Mevcut 5 karti kaydirilabilir bir ScrollView icerisine al ve 6. ile 7. tasimacilik turlerini olustur
+            _galleryScrollContent = UIStyleHelper.CreateScrollView(
+                originalParent, "Gallery_TierScroll",
+                new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.84f),
+                new Color(0f, 0f, 0f, 0f));
+
+            GameObject templateObj = firstCard.gameObject;
+            while (vehicleSlots.Count < targetCount)
+            {
+                GameObject cloneObj = Instantiate(templateObj, _galleryScrollContent, false);
+                cloneObj.name = $"Vehicle_Slot_Extra_{vehicleSlots.Count + 1}";
+
+                // Sablon icindeki Image/Text/Button bilesenlerini eslestir
+                Image cardImg = cloneObj.GetComponent<Image>();
+                Image[] imgs = cloneObj.GetComponentsInChildren<Image>(true);
+                Image photoImg = null;
+                for (int j = 0; j < imgs.Length; j++)
+                {
+                    if (imgs[j] != cardImg && imgs[j].GetComponent<Button>() == null)
+                    {
+                        photoImg = imgs[j];
+                        break;
+                    }
+                }
+
+                Button actBtn = cloneObj.GetComponentInChildren<Button>(true);
+                Text btnTxt = actBtn != null ? actBtn.GetComponentInChildren<Text>(true) : null;
+                Text[] texts = cloneObj.GetComponentsInChildren<Text>(true);
+                Text titleTxt = null;
+                Text statsTxt = null;
+                for (int j = 0; j < texts.Length; j++)
+                {
+                    if (texts[j] == btnTxt) continue;
+                    if (titleTxt == null) titleTxt = texts[j];
+                    else if (statsTxt == null) statsTxt = texts[j];
+                }
+
+                vehicleSlots.Add(new VehicleSlotUI
+                {
+                    cardBackground = cardImg,
+                    vehiclePhoto = photoImg,
+                    titleText = titleTxt,
+                    statsText = statsTxt,
+                    actionButton = actBtn,
+                    actionButtonText = btnTxt
+                });
+            }
+
+            // Tum 7 karti siralanmis tek sutunda dikey diz
+            int[] displayOrder = { 0, 1, 2, 5, 3, 4, 6 };
+            float y = -8f;
+            float rowH = 164f;
+            float gap = 12f;
+
+            for (int ord = 0; ord < displayOrder.Length; ord++)
+            {
+                int slotIdx = displayOrder[ord];
+                if (slotIdx < 0 || slotIdx >= vehicleSlots.Count) continue;
+                var s = vehicleSlots[slotIdx];
+                if (s == null || s.cardBackground == null) continue;
+
+                RectTransform rt = s.cardBackground.GetComponent<RectTransform>();
+                rt.SetParent(_galleryScrollContent, false);
+                rt.anchorMin = new Vector2(0.015f, 1f);
+                rt.anchorMax = new Vector2(0.985f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, y);
+                rt.sizeDelta = new Vector2(0f, rowH);
+                y -= (rowH + gap);
+
+                if (s.statsText != null)
+                {
+                    s.statsText.resizeTextForBestFit = true;
+                    s.statsText.resizeTextMinSize = 14;
+                    s.statsText.resizeTextMaxSize = 19;
+                    s.statsText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                }
+            }
+
+            _galleryScrollContent.sizeDelta = new Vector2(0f, Mathf.Abs(y) + 16f);
+            _slotsExpandedToSeven = true;
         }
 
         private void OnDestroy()
@@ -96,6 +197,19 @@ namespace CourierEmpire.UI
         {
             if (modalOverlay == null) return;
 
+            if (UnlockService.Instance != null && !UnlockService.Instance.IsUnlocked("feat_vehicle_gallery"))
+            {
+                UnlockFeedbackUI.Instance?.ShowLockedDetail("feat_vehicle_gallery");
+                return;
+            }
+
+            ActionCheckResult access = ActionRequirementChecker.CheckOpenGallery();
+            if (!access.Allowed)
+            {
+                ActionFeedbackManager.ShowBlockedFeedback(access);
+                return;
+            }
+
             modalOverlay.transform.SetAsLastSibling();
 
             Canvas overrideCanvas = modalOverlay.GetComponent<Canvas>();
@@ -122,12 +236,10 @@ namespace CourierEmpire.UI
             var fleet = FleetManager.Instance;
             if (fleet == null) return;
 
-            // Filo doluysa direkt Filo Yukselt ekranina yonlendir!
-            if (fleet.IsTierUnlocked(tierIndex) && fleet.TotalOwnedVehicles >= fleet.MaxVehicleSlots)
+            ActionCheckResult check = ActionRequirementChecker.CheckBuyVehicle(tierIndex);
+            if (!check.Allowed)
             {
-                AudioManager.Instance?.PlayClick();
-                CloseGallery();
-                UIManager.Instance?.OpenFleetUpgradeFromGallery();
+                ActionFeedbackManager.ShowBlockedFeedback(check);
                 return;
             }
 
@@ -135,6 +247,7 @@ namespace CourierEmpire.UI
             {
                 AudioManager.Instance?.PlayUpgrade();
                 SaveManager.Instance?.SaveGame();
+                UIManager.Instance?.ShowToast("Araç satın alındı! Garajda müsait olarak bekliyor.", isWarning: false);
                 RefreshGallery();
             }
         }
@@ -146,8 +259,9 @@ namespace CourierEmpire.UI
 
             if (txtHeaderLevelInfo != null)
             {
+                int avail = fleet.GetAvailableVehicleCount();
                 txtHeaderLevelInfo.text =
-                    $"GALERI Lv.{fleet.GalleryLevel}  |  FILO SLOTU: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots}";
+                    $"GALERİ Lv.{fleet.GalleryLevel}  |  FİLO: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots} (Müsait: {avail})";
             }
 
             var tiers = fleet.VehicleTiers;
@@ -159,6 +273,7 @@ namespace CourierEmpire.UI
                 VehicleTierConfig cfg = tiers[i];
                 bool unlocked = fleet.IsTierUnlocked(i);
                 bool canBuy = fleet.CanUnlockOrSelectTier(i, out string statusLabel);
+                int reqPlayerLvl = fleet.GetRequiredPlayerLevelForTier(i);
 
                 int ownedCount = 0;
                 for (int v = 0; v < fleet.OwnedVehicles.Count; v++)
@@ -175,21 +290,27 @@ namespace CourierEmpire.UI
 
                 if (slot.titleText != null)
                 {
+                    int reqGalLvl = fleet.GetRequiredGalleryLevelForTier(i);
                     slot.titleText.text = unlocked
                         ? $"{cfg.tierName}  [Garajda: {ownedCount}]"
-                        : $"{cfg.tierName}  (Galeri Lv.{i + 1})";
+                        : $"{cfg.tierName}  (Sv.{reqPlayerLvl} / Galeri Lv.{reqGalLvl})";
                 }
 
                 if (slot.statsText != null)
                 {
-                    slot.statsText.text = $"Hız: {cfg.speedMultiplier:0.00}x  |  Kazanç: {cfg.rewardMultiplier:0.00}x";
+                    string fuelInfo = cfg.fuelTankLitres <= 0.1f
+                        ? "Yakıt: Yok (Elektrikli/Pedal)"
+                        : $"Depo: {cfg.fuelTankLitres:0}L ({cfg.fuelConsumptionPerKm:0.0}L/km)";
+                    slot.statsText.text =
+                        $"Hız: {cfg.speedMultiplier:0.00}x  •  Kazanç: {cfg.rewardMultiplier:0.00}x  •  Kapasite: {cfg.cargoCapacityKg:N0} kg\n" +
+                        $"{fuelInfo}  •  Bakım: ₺{cfg.maintenanceCostPerMinute:N0}/dk  •  {cfg.usageAreaTR}";
                 }
 
                 bool isFleetFull = unlocked && fleet.TotalOwnedVehicles >= fleet.MaxVehicleSlots;
 
                 if (slot.actionButton != null)
                 {
-                    slot.actionButton.interactable = canBuy || isFleetFull;
+                    slot.actionButton.interactable = true;
                     Image btnImg = slot.actionButton.GetComponent<Image>();
                     if (btnImg != null)
                     {

@@ -1,6 +1,9 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
+using UnityEngine.TextCore.Text;
 using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace CourierEmpire.UI
 {
@@ -14,6 +17,13 @@ namespace CourierEmpire.UI
         Purple = 5,
         Disabled = 6,
         Ghost = 7
+    }
+
+    public enum UIFontWeight
+    {
+        Regular = 400,  // Aciklamalar ve normal metinler
+        SemiBold = 600, // Alt basliklar ve butonlar
+        Bold = 700      // Basliklar ve istatistikler / sayisal degerler
     }
 
     public enum UITextRole
@@ -134,6 +144,10 @@ namespace CourierEmpire.UI
     {
         private static UIThemeConfig _current;
         private static Font _cachedUIFont;
+        private static Font _cachedRegularFont;
+        private static Font _cachedSemiBoldFont;
+        private static Font _cachedBoldFont;
+        private static FontAsset _cachedSdfFont;
         private static TMP_FontAsset _cachedTmpFont;
         private static bool _checkedTmpSupport;
         private static bool _canUseTmp;
@@ -142,7 +156,10 @@ namespace CourierEmpire.UI
         private static void ResetStatics()
         {
             _current = null;
-            _cachedUIFont = null;
+            _cachedRegularFont = null;
+            _cachedSemiBoldFont = null;
+            _cachedBoldFont = null;
+            _cachedSdfFont = null;
             _cachedTmpFont = null;
             _checkedTmpSupport = false;
             _canUseTmp = false;
@@ -163,22 +180,152 @@ namespace CourierEmpire.UI
             if (theme != null) _current = theme;
         }
 
+        private static Font LoadLocalOrFallbackFont(string resourceName, string[] osFallbacks)
+        {
+            Font f = Resources.Load<Font>(resourceName);
+            if (f != null) return f;
+
+            f = Font.CreateDynamicFontFromOSFont(osFallbacks, 48);
+            if (f != null) return f;
+
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
         /// <summary>
-        /// Turkce karakterleri (g, u, s, i, I, o, c, ₺) eksiksiz destekleyen temiz modern font.
+        /// Inter Regular (400) — Aciklamalar ve govde metinleri (tam Turkce & ₺ destekli).
         /// </summary>
-        public static Font UIFont
+        public static Font FontRegular
         {
             get
             {
-                if (_cachedUIFont == null)
+                if (_cachedRegularFont == null)
+                    _cachedRegularFont = LoadLocalOrFallbackFont("Fonts/Inter-Regular", new[] { "Inter", "Segoe UI", "Roboto", "Arial" });
+                return _cachedRegularFont;
+            }
+        }
+
+        /// <summary>
+        /// Inter SemiBold (600) — Alt basliklar ve butonlar (tam Turkce & ₺ destekli).
+        /// </summary>
+        public static Font FontSemiBold
+        {
+            get
+            {
+                if (_cachedSemiBoldFont == null)
+                    _cachedSemiBoldFont = LoadLocalOrFallbackFont("Fonts/Inter-SemiBold", new[] { "Inter SemiBold", "Segoe UI Semibold", "Roboto Medium", "Arial" });
+                return _cachedSemiBoldFont;
+            }
+        }
+
+        /// <summary>
+        /// Inter Bold (700) — Basliklar ve istatistik/para degerleri (tam Turkce & ₺ destekli).
+        /// </summary>
+        public static Font FontBold
+        {
+            get
+            {
+                if (_cachedBoldFont == null)
+                    _cachedBoldFont = LoadLocalOrFallbackFont("Fonts/Inter-Bold", new[] { "Inter Bold", "Segoe UI Bold", "Roboto Bold", "Arial Bold" });
+                return _cachedBoldFont;
+            }
+        }
+
+        public static Font GetFont(UIFontWeight weight)
+        {
+            switch (weight)
+            {
+                case UIFontWeight.Regular: return FontRegular;
+                case UIFontWeight.Bold: return FontBold;
+                default: return FontSemiBold;
+            }
+        }
+
+        public static Font UIFont => FontSemiBold;
+
+        /// <summary>
+        /// Sahnedeki mevcut UGUI Text bilesenlerini yerel Inter ailesine (400/600/700) donusturur.
+        /// RectTransform veya yerlesimlere dokunmaz; yalnizca font kalitesini ve tutarliligini uygular.
+        /// </summary>
+        public static void ApplySceneFontConsistency(Transform root)
+        {
+            if (root == null) return;
+
+            // Alt-piksel yazi bulanikligini engellemek icin Canvas pixelPerfect aktif edilir
+            Canvas[] canvases = root.GetComponentsInChildren<Canvas>(true);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                if (canvases[i] != null) canvases[i].pixelPerfect = true;
+            }
+
+            Text[] allTexts = root.GetComponentsInChildren<Text>(true);
+            for (int i = 0; i < allTexts.Length; i++)
+            {
+                Text t = allTexts[i];
+                if (t == null) continue;
+
+                string n = t.gameObject.name.ToLowerInvariant();
+                bool isButtonChild = t.GetComponentInParent<UnityEngine.UI.Button>() != null;
+                bool isBoldTarget = n.Contains("title") || n.Contains("header") || n.Contains("money") ||
+                                    n.Contains("gem") || n.Contains("level") || n.Contains("lvl") ||
+                                    n.Contains("stat") || n.Contains("val") || n.Contains("earning") ||
+                                    n.Contains("hourly") || n.Contains("growth") || n.Contains("hero");
+                bool isDescTarget = n.Contains("desc") || n.Contains("info") || n.Contains("note") ||
+                                    n.Contains("body") || n.Contains("detail") || n.Contains("stats");
+
+                if (isButtonChild)
                 {
-                    // [ASAMA 1 - TESHIS] Dinamik OS font olusturma devre disi; yerlesik Unity fontu kullaniliyor
-                    // _cachedUIFont = Font.CreateDynamicFontFromOSFont(
-                    //     new[] { "Segoe UI Semibold", "Segoe UI", "Roboto", "Helvetica Neue", "Trebuchet MS", "Arial" },
-                    //     28);
-                    _cachedUIFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    t.font = FontSemiBold;
+                    t.fontStyle = FontStyle.Normal;
                 }
-                return _cachedUIFont;
+                else if (isBoldTarget && !isDescTarget)
+                {
+                    t.font = FontBold;
+                    t.fontStyle = FontStyle.Normal;
+                }
+                else if (isDescTarget)
+                {
+                    t.font = FontRegular;
+                    t.fontStyle = FontStyle.Normal;
+                }
+                else
+                {
+                    t.font = FontSemiBold;
+                    t.fontStyle = FontStyle.Normal;
+                }
+
+                t.alignByGeometry = true;
+                if (t.fontSize < 24)
+                {
+                    t.fontSize = Mathf.Clamp(Mathf.RoundToInt(t.fontSize * 1.32f) + 2, 22, 46);
+                }
+                if (t.resizeTextForBestFit)
+                {
+                    if (t.resizeTextMinSize < 18) t.resizeTextMinSize = 18;
+                    if (t.resizeTextMaxSize < 26) t.resizeTextMaxSize = Mathf.Max(26, t.fontSize);
+                }
+            }
+        }
+
+        public static FontAsset UIToolkitSdfFont
+        {
+            get
+            {
+                if (_cachedSdfFont == null && UIFont != null)
+                {
+                    _cachedSdfFont = FontAsset.CreateFontAsset(
+                        UIFont, 64, 6, GlyphRenderMode.SDFAA, 1024, 1024);
+                }
+                return _cachedSdfFont;
+            }
+        }
+
+        public static FontDefinition UIToolkitFontDefinition
+        {
+            get
+            {
+                if (UIToolkitSdfFont != null)
+                    return FontDefinition.FromSDFFont(UIToolkitSdfFont);
+                return FontDefinition.FromFont(UIFont);
             }
         }
 

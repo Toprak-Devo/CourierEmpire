@@ -512,8 +512,14 @@ namespace CourierEmpire.EditorTools
 
         private static void BuildDepotBlock(Transform parent, Vector3 center)
         {
-            // Ana Kargo Deposu (Doguya, x=-12 ana caddesine bakar)
-            PlaceScaledBuilding(parent, "Building_Factory", center + new Vector3(-0.4f, 0f, 0.2f), 90f, 6.2f, 0.02f);
+            // Ana Kargo Deposu (Ozel Blender modeli varsa onu kullan, yoksa Building_Factory yedek)
+            CustomDepotModelApplier.PrepareUrpMaterials();
+            GameObject customDepot = CustomDepotModelApplier.PlaceCustomDepotBuilding(
+                parent, center, 270f, 7.6f, 0.02f);
+            if (customDepot == null)
+            {
+                PlaceScaledBuilding(parent, "Building_Factory", center + new Vector3(-0.4f, 0f, 0.2f), 90f, 6.2f, 0.02f);
+            }
 
             // Depo onunde bekleyen lojistik kamyon + trafik bariyeri + agaclar
             PlacePropAt(parent, PrefabVehiclesStaticDir, "Vehicle_Truck_color02", center + new Vector3(2.3f, 0.02f, -2.2f), 0f, 0.17f);

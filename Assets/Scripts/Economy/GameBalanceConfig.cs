@@ -6,8 +6,16 @@ namespace CourierEmpire.Economy
     public class GameBalanceConfig : ScriptableObject
     {
         [Header("Baslangic Degerleri")]
-        public double startingMoney = 5000;
-        public double baseDeliveryReward = 250;
+        public double startingMoney = 2500;
+        public double baseDeliveryReward = 75;
+
+        [Header("Ekonomi & Denge Carpanlari (Dengeli Uzun Soluklu Ilerleme)")]
+        public float deliveryRewardScale = 0.32f;
+        public float passiveBusinessIncomeScale = 0.18f;
+        public float questRewardScale = 0.45f;
+        public double driverSalaryPerMinute = 16;
+        public double vehicleMaintenancePerMinute = 10;
+        public float fleetOperatingCostIntervalSeconds = 60f;
 
         [Header("Kurye Ise Alma")]
         public double baseHireCourierCost = 2000;
@@ -18,20 +26,20 @@ namespace CourierEmpire.Economy
         public double baseSpeedUpgradeCost = 1200;
         public float speedUpgradeCostMultiplier = 1.5f;
         public float baseCourierSpeed = 5.5f;
-        public float speedIncreasePerLevel = 0.85f;
-        public int maxSpeedLevel = 15;
+        public float speedIncreasePerLevel = 0.55f;
+        public int maxSpeedLevel = 35;
 
         [Header("Teslimat Gelir Yukseltmesi")]
         public double baseIncomeUpgradeCost = 1500;
         public float incomeUpgradeCostMultiplier = 1.55f;
-        public float incomeMultiplierPerLevel = 0.25f;
-        public int maxIncomeLevel = 20;
+        public float incomeMultiplierPerLevel = 0.06f;
+        public int maxIncomeLevel = 40;
 
         [Header("Depo Kapasite Yukseltmesi")]
         public double baseWarehouseUpgradeCost = 3500;
         public float warehouseUpgradeCostMultiplier = 1.8f;
         public int extraCouriersPerWarehouseLevel = 2;
-        public int maxWarehouseLevel = 10;
+        public int maxWarehouseLevel = 30;
 
         public double GetHireCost(int currentCourierCount)
         {

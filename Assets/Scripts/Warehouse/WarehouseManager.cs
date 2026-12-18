@@ -19,21 +19,40 @@ namespace CourierEmpire.Warehouse
             get
             {
                 var bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : null;
-                return bal != null ? Mathf.Max(1, bal.maxWarehouseLevel) : 10;
+                return bal != null ? Mathf.Max(1, bal.maxWarehouseLevel) : 30;
             }
         }
 
         public bool IsMaxLevel => WarehouseLevel >= MaxWarehouseLevel;
 
-        public int MaxCourierCapacity
+        public int MaxCourierCapacity => GetCourierCapacityForLevel(WarehouseLevel);
+
+        /// <summary>
+        /// Depo seviyesine bagli gercek lojistik sofor istihdam kapasitesi.
+        /// </summary>
+        public int MaxDriverCapacity => GetDriverCapacityForLevel(WarehouseLevel);
+
+        /// <summary>
+        /// Depo tasnif ve sevkiyat verimliligi carpanı (seviye basina +%5).
+        /// </summary>
+        public float DispatchEfficiencyMultiplier => GetDispatchEfficiencyForLevel(WarehouseLevel);
+
+        public int GetCourierCapacityForLevel(int level)
         {
-            get
-            {
-                var bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : null;
-                int baseCap = bal != null ? bal.initialMaxCouriers : 2;
-                int perLevel = bal != null ? bal.extraCouriersPerWarehouseLevel : 2;
-                return baseCap + (WarehouseLevel - 1) * perLevel;
-            }
+            var bal = EconomyManager.Instance != null ? EconomyManager.Instance.Balance : null;
+            int baseCap = bal != null ? bal.initialMaxCouriers : 2;
+            int perLevel = bal != null ? bal.extraCouriersPerWarehouseLevel : 2;
+            return baseCap + Mathf.Max(0, level - 1) * perLevel;
+        }
+
+        public int GetDriverCapacityForLevel(int level)
+        {
+            return GetCourierCapacityForLevel(level) + 1;
+        }
+
+        public float GetDispatchEfficiencyForLevel(int level)
+        {
+            return 1f + Mathf.Max(0, level - 1) * 0.015f;
         }
 
         public event Action<int> OnWarehouseUpgraded;

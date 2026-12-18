@@ -26,7 +26,7 @@ namespace CourierEmpire.Progression
         {
             if (config == null || config.careerRanks == null || config.careerRanks.Count == 0)
             {
-                return new CareerRankData { minLevel = 1, titleTR = "Bağımsız Kurye", badgeCode = "I" };
+                return new CareerRankData { minLevel = 1, titleTR = "Yeni Kurulmuş Şirket", badgeCode = "I" };
             }
 
             CareerRankData best = config.careerRanks[0];

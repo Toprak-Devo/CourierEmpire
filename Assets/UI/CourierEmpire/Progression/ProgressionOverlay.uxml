@@ -16,7 +16,7 @@
                     </ui:VisualElement>
 
                     <ui:VisualElement class="hub-header-info">
-                        <ui:Label name="hub-rank-title" text="Bağımsız Kurye" class="hub-rank-title" />
+                        <ui:Label name="hub-rank-title" text="Yeni Kurulmuş Şirket" class="hub-rank-title" />
                         <ui:Label name="hub-xp-label" text="0 / 150 XP • Toplam: 0 XP" class="hub-xp-label" />
                         <ui:VisualElement class="hub-xp-track">
                             <ui:VisualElement name="hub-xp-fill" class="hub-xp-fill" />
@@ -115,7 +115,7 @@
                     <ui:Label name="levelup-transition" text="Sv.1 → Sv.2" class="levelup-transition" />
                 </ui:VisualElement>
 
-                <ui:Label name="levelup-rank-pill" text="UNVAN: Bağımsız Kurye" class="levelup-rank-pill" />
+                <ui:Label name="levelup-rank-pill" text="UNVAN: Yeni Kurulmuş Şirket" class="levelup-rank-pill" />
 
                 <ui:VisualElement class="levelup-rewards-row">
                     <ui:VisualElement class="reward-chip reward-chip--cash">

@@ -35,9 +35,9 @@ namespace CourierEmpire.Company
 
         public List<ManagerCardData> Managers { get; private set; } = new List<ManagerCardData>
         {
-            new ManagerCardData { id = "mgr_speed", titleTR = "Baş Lojistik Şefi", titleEN = "Chief Logistics Lead", descTR = "Tüm Filo Hızı +%25", hireCost = 7500, isHired = false },
-            new ManagerCardData { id = "mgr_income", titleTR = "Finans Direktörü", titleEN = "Finance Director", descTR = "Tüm Teslimat Geliri +%40", hireCost = 15000, isHired = false },
-            new ManagerCardData { id = "mgr_vip", titleTR = "VIP Müşteri Temsilcisi", titleEN = "VIP Account Manager", descTR = "Her 15sn +₺750 Pasif Prim", hireCost = 25000, isHired = false }
+            new ManagerCardData { id = "mgr_speed", titleTR = "Baş Lojistik Şefi", titleEN = "Chief Logistics Lead", descTR = "Tüm Filo Hızı +%10", hireCost = 7500, isHired = false },
+            new ManagerCardData { id = "mgr_income", titleTR = "Finans Direktörü", titleEN = "Finance Director", descTR = "Tüm Teslimat Geliri +%12", hireCost = 15000, isHired = false },
+            new ManagerCardData { id = "mgr_vip", titleTR = "VIP Müşteri Temsilcisi", titleEN = "VIP Account Manager", descTR = "Her 15sn +₺180 Pasif Prim", hireCost = 25000, isHired = false }
         };
 
         private readonly List<QuestDefinition> _quests = new List<QuestDefinition>
@@ -56,8 +56,8 @@ namespace CourierEmpire.Company
 
         private float _vipBonusTimer;
 
-        public float ManagerSpeedMultiplier => Managers[0].isHired ? 1.25f : 1.0f;
-        public float ManagerIncomeMultiplier => Managers[1].isHired ? 1.40f : 1.0f;
+        public float ManagerSpeedMultiplier => Managers[0].isHired ? 1.10f : 1.0f;
+        public float ManagerIncomeMultiplier => Managers[1].isHired ? 1.12f : 1.0f;
         public bool IsVipPassiveActive => Managers[2].isHired;
 
         private void Awake()
@@ -84,7 +84,10 @@ namespace CourierEmpire.Company
                 if (_vipBonusTimer >= 15f)
                 {
                     _vipBonusTimer = 0f;
-                    EconomyManager.Instance.AddMoney(750);
+                    double scale = EconomyManager.Instance.Balance != null
+                        ? Mathf.Clamp(EconomyManager.Instance.Balance.passiveBusinessIncomeScale, 0.10f, 1.5f)
+                        : 0.18;
+                    EconomyManager.Instance.AddMoney(Math.Round(180 * scale));
                 }
             }
         }
@@ -167,15 +170,19 @@ namespace CourierEmpire.Company
             QuestDefinition q = GetCurrentQuest();
             int tierBonus = CurrentQuestIndex + 1;
 
-            // Gorev tamamlandiginda tiklandigi anda rastgele odul belirlenir
+            // Gorev tamamlandiginda tiklandigi anda rastgele odul belirlenir (merkezi denge carpanli)
+            double qScale = (EconomyManager.Instance != null && EconomyManager.Instance.Balance != null)
+                ? Mathf.Clamp(EconomyManager.Instance.Balance.questRewardScale, 0.25f, 2f)
+                : 0.65;
+
             int roll = UnityEngine.Random.Range(0, 100);
-            int baseXp = 120 + tierBonus * 45;
+            int baseXp = 75 + tierBonus * 30;
 
             if (roll < 35)
             {
                 // Rastgele Nakit (gorev tabaninin %85 - %145'i)
                 float factor = UnityEngine.Random.Range(0.85f, 1.45f);
-                double cash = Math.Round((q.cashReward * factor) / 50.0) * 50.0;
+                double cash = Math.Round((q.cashReward * factor * qScale) / 50.0) * 50.0;
                 EconomyManager.Instance?.AddMoney(cash);
                 ExperienceManager.Instance?.AwardQuestXp(baseXp);
 
@@ -215,8 +222,8 @@ namespace CourierEmpire.Company
             else if (roll < 85)
             {
                 // Rastgele Yuksek XP + Nakit
-                int xpReward = UnityEngine.Random.Range(180 + tierBonus * 50, 320 + tierBonus * 80);
-                double bonusCash = Math.Round((q.cashReward * 0.5) / 50.0) * 50.0;
+                int xpReward = UnityEngine.Random.Range(115 + tierBonus * 32, 200 + tierBonus * 50);
+                double bonusCash = Math.Round((q.cashReward * 0.5 * qScale) / 50.0) * 50.0;
                 EconomyManager.Instance?.AddMoney(bonusCash);
                 ExperienceManager.Instance?.AwardQuestXp(xpReward);
 
@@ -236,7 +243,7 @@ namespace CourierEmpire.Company
             else
             {
                 // Super Kombo Kutu (Tam Nakit + Rastgele Elmas)
-                double cash = Math.Round((q.cashReward * UnityEngine.Random.Range(1.0f, 1.3f)) / 50.0) * 50.0;
+                double cash = Math.Round((q.cashReward * UnityEngine.Random.Range(1.0f, 1.3f) * qScale) / 50.0) * 50.0;
                 int gems = UnityEngine.Random.Range(10 + tierBonus * 2, 20 + tierBonus * 3);
                 EconomyManager.Instance?.AddMoney(cash);
                 EconomyManager.Instance?.AddGems(gems);

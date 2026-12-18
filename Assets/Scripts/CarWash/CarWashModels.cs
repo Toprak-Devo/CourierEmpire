@@ -27,6 +27,29 @@ namespace CourierEmpire.CarWash
         VeryDirty = 3     // 76 - 100%
     }
 
+    public enum WashWorkerState
+    {
+        Idle = 0,
+        Working = 1,
+        Resting = 2
+    }
+
+    [Serializable]
+    public class CarWashWorkerUnit
+    {
+        public int workerId;
+        public string workerName;
+        public int level = 1;
+        public int assignedBayId = -1;
+        public float baseSpeedBonus = 1.0f;
+        public double salaryPerMinute = 20;
+        public double hireCost = 900;
+        public WashWorkerState state = WashWorkerState.Idle;
+
+        public bool IsWorking => assignedBayId >= 0;
+        public bool IsIdle => assignedBayId < 0;
+    }
+
     [Serializable]
     public class CarWashBayData
     {
@@ -64,5 +87,8 @@ namespace CourierEmpire.CarWash
         public double totalWashSupplyExpenses;
         public double totalStaffSalaryExpenses;
         public long lastProcessedUtcTicks;
+        public int extraWorkerCapacityUpgrades;
+        public int nextWorkerIdCounter = 500;
+        public List<CarWashWorkerUnit> washWorkers = new List<CarWashWorkerUnit>();
     }
 }

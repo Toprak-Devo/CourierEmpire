@@ -10,8 +10,11 @@ using CourierEmpire.Company;
 using CourierEmpire.Delivery;
 using CourierEmpire.Economy;
 using CourierEmpire.Progression;
+using CourierEmpire.Progression.Unlocks;
 using CourierEmpire.Regions;
+using CourierEmpire.RepairShop;
 using CourierEmpire.Save;
+using CourierEmpire.Simulation;
 using CourierEmpire.Vehicles;
 using CourierEmpire.Warehouse;
 
@@ -116,8 +119,26 @@ namespace CourierEmpire.UI
         private bool _isDashboardExpanded;
         private Sprite _sharedCardSprite;
 
-        // Bagimsiz Oto Yikama Paneli
+        // Bagimsiz Oto Yikama, Depo Yukseltme, Sirket Merkezi ve Akilli Yonlendirme Panelleri
         private CarWashPanelUI _carWashPanelUI;
+        private WarehouseUpgradeModalUI _warehouseUpgradeModal;
+        private ActionFeedbackManager _actionFeedbackManager;
+        private CompanyHubModalUI _companyHubModal;
+        private QuestsModalUI _questsModal;
+        private RepairShopPanelUI _repairShopPanel;
+        private Button _btnOpenCompanyHub;
+        private Text _txtOpenCompanyHub;
+        private Button _btnOpenQuests;
+        private Text _txtOpenQuests;
+        private Button _btnOpenRepairShop;
+        private Text _txtOpenRepairShop;
+
+        // Ust Bar Itibar & Musteri Memnuniyeti Gostergeleri
+        private GameObject _topCompanyKpiBar;
+        private Text _txtTopReputation;
+        private Text _txtTopSatisfaction;
+        private Image _imgTopReputationBadge;
+        private Image _imgTopSatisfactionBadge;
 
         // Sehir Prestij Butonlari
         private readonly List<Button> _cityHubButtons = new List<Button>(3);
@@ -132,6 +153,7 @@ namespace CourierEmpire.UI
         private Text _txtOnboarding;
         private Button _btnOpenProgressionMap;
         private Text _txtOpenProgressionMap;
+        private UnlockFeedbackUI _unlockFeedbackUI;
         private GameObject _toastBannerRoot;
         private Image _toastBannerBg;
         private Text _toastBannerText;
@@ -185,7 +207,14 @@ namespace CourierEmpire.UI
 
             if (OfflineManager.Instance != null && OfflineManager.Instance.HasPendingOfflinePopup)
             {
-                ShowOfflinePopup(OfflineManager.Instance.PendingOfflineDuration, OfflineManager.Instance.PendingOfflineReward);
+                if (OfflineManager.Instance.PendingOfflineReport != null && _companyHubModal != null)
+                {
+                    _companyHubModal.ShowOfflineReportModal(OfflineManager.Instance.PendingOfflineReport);
+                }
+                else
+                {
+                    ShowOfflinePopup(OfflineManager.Instance.PendingOfflineDuration, OfflineManager.Instance.PendingOfflineReward);
+                }
             }
         }
 
@@ -197,8 +226,9 @@ namespace CourierEmpire.UI
 
         private void InitializeNonDestructiveEnhancements()
         {
-            // Sahnenin kendi orijinal test edilmis sprite'ini al (asla bozuk procedural 9-slice kullanma!)
-            if (btnOpenVehicleGallery != null)
+            // Modern 9-slice Kenney UI Pack kart sprite'ini merkezi olarak ata (yoksa sahnedeki sprite yedek)
+            _sharedCardSprite = UIKenneySkin.CardOutline;
+            if (_sharedCardSprite == null && btnOpenVehicleGallery != null)
             {
                 var img = btnOpenVehicleGallery.GetComponent<Image>();
                 if (img != null) _sharedCardSprite = img.sprite;
@@ -229,8 +259,34 @@ namespace CourierEmpire.UI
             // Panel_CarWash: bagimsiz Oto Yikama sekmesi
             EnsureCarWashPanel();
 
-            // Kayit sifirlama 2 adimli onay modali
+            // Ayri Depo Yukseltme Modali & Akilli Buton Yonlendirme Modali
+            _warehouseUpgradeModal = UIStyleHelper.GetOrAddComponent<WarehouseUpgradeModalUI>(gameObject);
+            _warehouseUpgradeModal.Initialize(transform, _sharedCardSprite, closeIconSprite);
+
+            _actionFeedbackManager = UIStyleHelper.GetOrAddComponent<ActionFeedbackManager>(gameObject);
+            _actionFeedbackManager.Initialize(transform, _sharedCardSprite, closeIconSprite);
+
+            _companyHubModal = UIStyleHelper.GetOrAddComponent<CompanyHubModalUI>(gameObject);
+            _companyHubModal.Initialize(transform, _sharedCardSprite, closeIconSprite);
+
+            _questsModal = UIStyleHelper.GetOrAddComponent<QuestsModalUI>(gameObject);
+            _questsModal.Initialize(transform, _sharedCardSprite, closeIconSprite);
+
+            _repairShopPanel = UIStyleHelper.GetOrAddComponent<RepairShopPanelUI>(gameObject);
+            _repairShopPanel.Initialize(transform, _sharedCardSprite, closeIconSprite);
+
+            // Ust Bar Alt Serit: Canli Sirket Itibari & Musteri Memnuniyeti
+            BuildTopCompanyKpiBar();
+
+            // Harita Yoneticisi sahnede yoksa garanti et
+            if (MapManager.Instance == null && FindAnyObjectByType<MapManager>() == null)
+            {
+                gameObject.AddComponent<MapManager>();
+            }
+
+            // Kayit sifirlama 2 adimli onay modali + Admin Test butonlari
             BuildConfirmResetModal();
+            AdminTestPanelUI.AttachToSettings(panelSettingsSub);
 
             // Gorevler & Alt Menuler acikken ekrandaki bos yere tiklayinca kapatan gorunmez katmanlar
             BuildOutsideClickClosers();
@@ -246,6 +302,9 @@ namespace CourierEmpire.UI
 
             // Animasyonlu rastgele odul kutlama penceresi
             BuildRewardCelebrationModal();
+
+            // Tum sahne UI metinlerine tek ve tutarli Inter (400/600/700) tipografi sistemini uygula
+            UITheme.ApplySceneFontConsistency(transform);
         }
 
         private void BuildRewardCelebrationModal()
@@ -310,21 +369,22 @@ namespace CourierEmpire.UI
                 Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f));
 
-            // Ortadaki yuvarlak odul rozeti
+            // Ortadaki kompakt odul rozeti
+            Sprite badgeSpr = UIKenneySkin.ButtonSquare != null ? UIKenneySkin.ButtonSquare : _sharedCardSprite;
             _rewardBadgeCircle = UIStyleHelper.CreatePanel(
-                card.transform, "RewardBadge", UIPalette.Primary, _sharedCardSprite,
-                new Vector2(0.36f, 0.52f), new Vector2(0.64f, 0.75f), false);
+                card.transform, "RewardBadge", UIPalette.Primary, badgeSpr,
+                new Vector2(0.43f, 0.56f), new Vector2(0.57f, 0.71f), false);
 
             _rewardBadgeIconText = UIStyleHelper.CreateLabel(
-                _rewardBadgeCircle.transform, "BadgeSymbol", "₺", 30, 44,
+                _rewardBadgeCircle.transform, "BadgeSymbol", "₺", 20, 28,
                 Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.92f));
+                new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.90f));
 
             // Sayarak buyuyen ana odul degeri
             _rewardMainValueText = UIStyleHelper.CreateLabel(
-                card.transform, "RewardValue", "+₺0", 34, 48,
+                card.transform, "RewardValue", "+₺0", 30, 42,
                 UIPalette.TextDark, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.32f), new Vector2(0.94f, 0.50f));
+                new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.52f));
 
             // Alt aciklama (ek bonuslar)
             _rewardDetailText = UIStyleHelper.CreateLabel(
@@ -513,7 +573,7 @@ namespace CourierEmpire.UI
 
             _toastBannerBg = card;
             _toastBannerText = UIStyleHelper.CreateLabel(
-                card.transform, "ToastText", "", 18, 25,
+                card.transform, "ToastText", "", UITypography.CardTitleMin, UITypography.CardTitleMax,
                 Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f));
 
@@ -583,8 +643,9 @@ namespace CourierEmpire.UI
             _btnOpenProgressionMap = UIStyleHelper.CreateButton(
                 transform, "Btn_Progression_Map", "HARİTA",
                 UIPalette.Primary, _sharedCardSprite,
-                new Vector2(0.755f, 0.120f), new Vector2(0.975f, 0.172f),
-                out _txtOpenProgressionMap, 16, 22);
+                new Vector2(0.720f, 0.120f), new Vector2(0.975f, 0.174f),
+                out _txtOpenProgressionMap, 15, 21);
+            UIKenneyIcons.AttachLeftIconToButton(_btnOpenProgressionMap, _txtOpenProgressionMap, "map", Color.white, 0.25f, 0.18f);
 
             _btnOpenProgressionMap.onClick.AddListener(() =>
             {
@@ -594,15 +655,92 @@ namespace CourierEmpire.UI
                     _isDashboardExpanded = false;
                     UpdateDashboardVisibility();
                 }
-                if (ProgressionUIController.Instance != null)
+                if (MapManager.Instance != null)
                 {
-                    ProgressionUIController.Instance.OpenHub(0);
+                    MapManager.Instance.OpenMap(0);
                 }
                 else
                 {
-                    Debug.LogWarning("[UIManager] ProgressionUIController sahnede bulunamadi. Unity menusunden Tools > Courier Empire > Progression > Setup Progression System & UI Toolkit in 02_Game calistirin.");
+                    ProgressionUIController.Instance?.OpenHub(0);
                 }
             });
+
+            if (_btnOpenCompanyHub == null)
+            {
+                _btnOpenCompanyHub = UIStyleHelper.CreateButton(
+                    transform, "Btn_Company_Hub", "ŞİRKET",
+                    UIPalette.Secondary, _sharedCardSprite,
+                    new Vector2(0.720f, 0.182f), new Vector2(0.975f, 0.236f),
+                    out _txtOpenCompanyHub, 15, 21);
+                UIKenneyIcons.AttachLeftIconToButton(_btnOpenCompanyHub, _txtOpenCompanyHub, "company", Color.white, 0.25f, 0.18f);
+
+                _btnOpenCompanyHub.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.PlayClick();
+                    if (_isDashboardExpanded)
+                    {
+                        _isDashboardExpanded = false;
+                        UpdateDashboardVisibility();
+                    }
+                    _companyHubModal?.OpenHub(0);
+                });
+            }
+
+            if (_btnOpenQuests == null)
+            {
+                _btnOpenQuests = UIStyleHelper.CreateButton(
+                    transform, "Btn_Quests_Screen", "GÖREVLER",
+                    UIPalette.Info, _sharedCardSprite,
+                    new Vector2(0.720f, 0.244f), new Vector2(0.975f, 0.298f),
+                    out _txtOpenQuests, 15, 21);
+                UIKenneyIcons.AttachLeftIconToButton(_btnOpenQuests, _txtOpenQuests, "quests", Color.white, 0.25f, 0.18f);
+
+                _btnOpenQuests.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.PlayClick();
+                    if (UnlockService.Instance != null && !UnlockService.Instance.IsUnlocked("feat_daily_quests"))
+                    {
+                        _unlockFeedbackUI?.ShowLockedDetail("feat_daily_quests");
+                        return;
+                    }
+                    if (_isDashboardExpanded)
+                    {
+                        _isDashboardExpanded = false;
+                        UpdateDashboardVisibility();
+                    }
+                    _questsModal?.OpenQuests(0);
+                });
+            }
+
+            if (_btnOpenRepairShop == null)
+            {
+                _btnOpenRepairShop = UIStyleHelper.CreateButton(
+                    transform, "Btn_Repair_Shop", "ATÖLYE",
+                    UIPalette.SecondaryDark, _sharedCardSprite,
+                    new Vector2(0.720f, 0.306f), new Vector2(0.975f, 0.360f),
+                    out _txtOpenRepairShop, 15, 21);
+                UIKenneyIcons.AttachLeftIconToButton(_btnOpenRepairShop, _txtOpenRepairShop, "repair", Color.white, 0.25f, 0.18f);
+
+                _btnOpenRepairShop.onClick.AddListener(OpenRepairShop);
+            }
+
+            if (_unlockFeedbackUI == null)
+            {
+                _unlockFeedbackUI = gameObject.GetComponent<UnlockFeedbackUI>();
+                if (_unlockFeedbackUI == null)
+                    _unlockFeedbackUI = gameObject.AddComponent<UnlockFeedbackUI>();
+                _unlockFeedbackUI.Initialize(closeIconSprite);
+                if (btnOpenVehicleGallery != null)
+                    _unlockFeedbackUI.RegisterTarget("feat_vehicle_gallery", btnOpenVehicleGallery.GetComponent<RectTransform>());
+                if (btnCardUpgradeVehicle != null)
+                    _unlockFeedbackUI.RegisterTarget("feat_vehicle_gallery", btnCardUpgradeVehicle.GetComponent<RectTransform>());
+                if (navButtons != null && navButtons.Count > 3 && navButtons[3] != null)
+                    _unlockFeedbackUI.RegisterTarget("feat_first_depot", navButtons[3].GetComponent<RectTransform>());
+                if (navButtons != null && navButtons.Count > 4 && navButtons[4] != null)
+                    _unlockFeedbackUI.RegisterTarget("feat_car_wash", navButtons[4].GetComponent<RectTransform>());
+                if (_btnOpenQuests != null)
+                    _unlockFeedbackUI.RegisterTarget("feat_daily_quests", _btnOpenQuests.GetComponent<RectTransform>());
+            }
         }
 
         private static void PlaceDirectlyBehind(Transform behind, Transform target)
@@ -678,23 +816,93 @@ namespace CourierEmpire.UI
             }
         }
 
+        private void BuildTopCompanyKpiBar()
+        {
+            TopBarModernizer.ApplyModernStyle(transform);
+            if (_topCompanyKpiBar != null) return;
+
+            GameObject barGo = new GameObject("Top_Company_KPI_Bar");
+            barGo.transform.SetParent(transform, false);
+            RectTransform barRt = barGo.AddComponent<RectTransform>();
+            barRt.anchorMin = new Vector2(0.02f, 0.854f);
+            barRt.anchorMax = new Vector2(0.98f, 0.899f);
+            barRt.offsetMin = Vector2.zero;
+            barRt.offsetMax = Vector2.zero;
+
+            Sprite pillSpr = UIKenneySkin.CardOutline != null ? UIKenneySkin.CardOutline : _sharedCardSprite;
+            Sprite badgeSpr = UIKenneySkin.ButtonSquare != null ? UIKenneySkin.ButtonSquare : _sharedCardSprite;
+            Color crispPillBg = new Color(0.992f, 0.995f, 1.000f, 0.96f);
+
+            // Sol Kapsul: Sirket Itibari
+            Image repPill = UIStyleHelper.CreatePanel(
+                barGo.transform, "Pill_Reputation", crispPillBg, pillSpr,
+                new Vector2(0f, 0f), new Vector2(0.490f, 1f), true);
+            ModernUIKit.AddSoftShadow(repPill.gameObject, -2.5f);
+            _imgTopReputationBadge = UIStyleHelper.CreatePanel(
+                repPill.transform, "Badge", ModernPalette.AmberGold, badgeSpr,
+                new Vector2(0.03f, 0.14f), new Vector2(0.17f, 0.86f), false);
+            UIKenneyIcons.PlaceIcon(
+                _imgTopReputationBadge.transform, "star", Color.white,
+                new Vector2(0.16f, 0.16f), new Vector2(0.84f, 0.84f), "RepIcon");
+            _txtTopReputation = UIStyleHelper.CreateLabel(
+                repPill.transform, "Txt", "İtibar  %60",
+                16, 21, ModernPalette.TextInk, TextAnchor.MiddleCenter,
+                new Vector2(0.18f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.SemiBold);
+
+            Button repBtn = repPill.gameObject.AddComponent<Button>();
+            repBtn.targetGraphic = repPill;
+            repPill.gameObject.AddComponent<UIButtonFeedback>();
+            repBtn.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                _companyHubModal?.OpenHub(2);
+            });
+
+            // Sag Kapsul: Musteri Memnuniyeti
+            Image satPill = UIStyleHelper.CreatePanel(
+                barGo.transform, "Pill_Satisfaction", crispPillBg, pillSpr,
+                new Vector2(0.510f, 0f), new Vector2(1f, 1f), true);
+            ModernUIKit.AddSoftShadow(satPill.gameObject, -2.5f);
+            _imgTopSatisfactionBadge = UIStyleHelper.CreatePanel(
+                satPill.transform, "Badge", ModernPalette.RepairGreen, badgeSpr,
+                new Vector2(0.03f, 0.14f), new Vector2(0.17f, 0.86f), false);
+            UIKenneyIcons.PlaceIcon(
+                _imgTopSatisfactionBadge.transform, "medal2", Color.white,
+                new Vector2(0.16f, 0.16f), new Vector2(0.84f, 0.84f), "SatIcon");
+            _txtTopSatisfaction = UIStyleHelper.CreateLabel(
+                satPill.transform, "Txt", "Memnuniyet  %68",
+                16, 21, ModernPalette.TextInk, TextAnchor.MiddleCenter,
+                new Vector2(0.18f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.SemiBold);
+
+            Button satBtn = satPill.gameObject.AddComponent<Button>();
+            satBtn.targetGraphic = satPill;
+            satPill.gameObject.AddComponent<UIButtonFeedback>();
+            satBtn.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                _companyHubModal?.OpenHub(0);
+            });
+
+            _topCompanyKpiBar = barGo;
+        }
+
         private void BuildOnboardingBannerIfNeeded()
         {
             if (PlayerPrefs.GetInt(PREF_ONBOARDING_DONE, 0) == 1) return;
 
             Image pill = UIStyleHelper.CreatePanel(
                 transform, "Onboarding_Guide_Pill", UIPalette.SlateDark, _sharedCardSprite,
-                new Vector2(0.05f, 0.825f), new Vector2(0.95f, 0.895f), true);
+                new Vector2(0.05f, 0.778f), new Vector2(0.95f, 0.848f), true);
 
             _txtOnboarding = UIStyleHelper.CreateLabel(
-                pill.transform, "GuideTxt", "", 16, 22,
+                pill.transform, "GuideTxt", "", UITypography.BodyMin, UITypography.BodyMax,
                 Color.white, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.08f), new Vector2(0.76f, 0.92f));
 
             Button btnSkip = UIStyleHelper.CreateButton(
                 pill.transform, "Btn_NextGuide", "ANLADIM",
                 UIPalette.Primary, _sharedCardSprite,
-                new Vector2(0.78f, 0.14f), new Vector2(0.97f, 0.86f), out _, 15, 20);
+                new Vector2(0.78f, 0.14f), new Vector2(0.97f, 0.86f), out _, UITypography.ButtonMin, UITypography.ButtonMax);
             btnSkip.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -866,11 +1074,24 @@ namespace CourierEmpire.UI
 
                 cBtn.onClick.AddListener(() =>
                 {
-                    if (CityPrestigeManager.Instance != null && CityPrestigeManager.Instance.TryUnlockOrSwitchCity(capturedIdx))
+                    if (CityPrestigeManager.Instance == null) return;
+                    if (CityPrestigeManager.Instance.TryUnlockOrSwitchCity(capturedIdx))
                     {
                         AudioManager.Instance?.PlayUpgrade();
                         SaveManager.Instance?.SaveGame();
                         RefreshAllUI();
+                        return;
+                    }
+
+                    if (capturedIdx < CityPrestigeManager.Instance.Cities.Count)
+                    {
+                        CityHubData city = CityPrestigeManager.Instance.Cities[capturedIdx];
+                        if (!city.isUnlocked)
+                        {
+                            ActionFeedbackManager.ShowBlockedFeedback(
+                                ActionRequirementChecker.CheckGenericMoneyOrLevel(
+                                    city.cityName, false, city.requiredLevel, city.unlockCost));
+                        }
                     }
                 });
 
@@ -998,6 +1219,22 @@ namespace CourierEmpire.UI
             SwitchTab(GameTab.CarWash);
         }
 
+        public void OpenCarWashWorkersTab()
+        {
+            SwitchTab(GameTab.CarWash);
+            _carWashPanelUI?.OpenWorkersTab();
+        }
+
+        public void OpenWarehouseUpgradeScreen()
+        {
+            if (_warehouseUpgradeModal == null)
+            {
+                _warehouseUpgradeModal = UIStyleHelper.GetOrAddComponent<WarehouseUpgradeModalUI>(gameObject);
+                _warehouseUpgradeModal.Initialize(transform, _sharedCardSprite, closeIconSprite);
+            }
+            _warehouseUpgradeModal.Open();
+        }
+
         private void BindEvents()
         {
             if (btnTopProfile != null)
@@ -1096,6 +1333,12 @@ namespace CourierEmpire.UI
             if (btnUpgradeGallery != null)
                 btnUpgradeGallery.onClick.AddListener(() =>
                 {
+                    ActionCheckResult check = ActionRequirementChecker.CheckUpgradeGallery();
+                    if (!check.Allowed)
+                    {
+                        ActionFeedbackManager.ShowBlockedFeedback(check);
+                        return;
+                    }
                     if (FleetManager.Instance != null && FleetManager.Instance.TryUpgradeGallery())
                     {
                         AudioManager.Instance?.PlayUpgrade();
@@ -1106,6 +1349,12 @@ namespace CourierEmpire.UI
             if (btnUpgradeFleet != null)
                 btnUpgradeFleet.onClick.AddListener(() =>
                 {
+                    ActionCheckResult check = ActionRequirementChecker.CheckUpgradeFleet();
+                    if (!check.Allowed)
+                    {
+                        ActionFeedbackManager.ShowBlockedFeedback(check);
+                        return;
+                    }
                     if (FleetManager.Instance != null && FleetManager.Instance.TryUpgradeFleet())
                     {
                         AudioManager.Instance?.PlayUpgrade();
@@ -1116,31 +1365,37 @@ namespace CourierEmpire.UI
             if (btnUpgradeSpeed != null)
                 btnUpgradeSpeed.onClick.AddListener(() =>
                 {
-                    if (FleetManager.Instance != null && FleetManager.Instance.TryUpgradeSpeed())
+                    if (FleetManager.Instance == null) return;
+                    if (FleetManager.Instance.TryUpgradeSpeed())
                     {
                         AudioManager.Instance?.PlayUpgrade();
                         SaveManager.Instance?.SaveGame();
+                        return;
                     }
+                    ActionFeedbackManager.ShowBlockedFeedback(
+                        ActionRequirementChecker.CheckGenericMoneyOrLevel(
+                            "Araç Hız Yükseltme", FleetManager.Instance.IsSpeedMaxLevel, 0, FleetManager.Instance.GetSpeedUpgradeCost()));
                 });
 
             if (btnUpgradeIncome != null)
                 btnUpgradeIncome.onClick.AddListener(() =>
                 {
-                    if (EconomyManager.Instance != null && EconomyManager.Instance.TryUpgradeIncome())
+                    if (EconomyManager.Instance == null) return;
+                    if (EconomyManager.Instance.TryUpgradeIncome())
                     {
                         AudioManager.Instance?.PlayUpgrade();
                         SaveManager.Instance?.SaveGame();
+                        return;
                     }
+                    ActionFeedbackManager.ShowBlockedFeedback(
+                        ActionRequirementChecker.CheckGenericMoneyOrLevel(
+                            "Teslimat Gelir Yükseltme", EconomyManager.Instance.IsIncomeMaxLevel, 0, EconomyManager.Instance.GetIncomeUpgradeCost()));
                 });
 
             if (btnUpgradeWarehouse != null)
                 btnUpgradeWarehouse.onClick.AddListener(() =>
                 {
-                    if (WarehouseManager.Instance != null && WarehouseManager.Instance.TryUpgradeWarehouse())
-                    {
-                        AudioManager.Instance?.PlayUpgrade();
-                        SaveManager.Instance?.SaveGame();
-                    }
+                    OpenWarehouseUpgradeScreen();
                 });
 
             if (RegionManager.Instance != null)
@@ -1148,13 +1403,21 @@ namespace CourierEmpire.UI
                 var regList = RegionManager.Instance.Regions;
                 for (int i = 0; i < regionUnlockButtons.Count && i < regList.Count; i++)
                 {
-                    string regId = regList[i].regionId;
+                    DeliveryRegionData capturedRegion = regList[i];
                     regionUnlockButtons[i].onClick.AddListener(() =>
                     {
-                        if (RegionManager.Instance != null && RegionManager.Instance.TryUnlockRegion(regId))
+                        if (RegionManager.Instance == null) return;
+                        if (RegionManager.Instance.TryUnlockRegion(capturedRegion.regionId))
                         {
                             AudioManager.Instance?.PlayUpgrade();
                             SaveManager.Instance?.SaveGame();
+                            return;
+                        }
+                        if (!capturedRegion.isUnlocked)
+                        {
+                            ActionFeedbackManager.ShowBlockedFeedback(
+                                ActionRequirementChecker.CheckGenericMoneyOrLevel(
+                                    capturedRegion.regionName, false, 0, capturedRegion.unlockCost, capturedRegion.requiredWarehouseLevel));
                         }
                     });
                 }
@@ -1237,9 +1500,20 @@ namespace CourierEmpire.UI
             if (WorldEventsManager.Instance != null)
                 WorldEventsManager.Instance.OnVipCrateCollected += HandleVipCrateCollected;
             if (OfflineManager.Instance != null)
+            {
+                OfflineManager.Instance.OnOfflineReportCalculated += HandleDetailedOfflineReport;
                 OfflineManager.Instance.OnOfflineEarningsCalculated += ShowOfflinePopup;
+            }
+            if (CompanySimulationManager.Instance != null)
+                CompanySimulationManager.Instance.OnSimulationChanged += HandleStateChanged;
+            if (CommercialSystemsManager.Instance != null)
+                CommercialSystemsManager.Instance.OnCommercialStateChanged += HandleStateChanged;
+            if (RetentionAndEventsManager.Instance != null)
+                RetentionAndEventsManager.Instance.OnRetentionStateChanged += HandleStateChanged;
             if (CarWashManager.Instance != null)
                 CarWashManager.Instance.OnCarWashStateChanged += HandleStateChanged;
+            if (RepairShopManager.Instance != null)
+                RepairShopManager.Instance.OnRepairShopStateChanged += HandleStateChanged;
             if (PlayerLevelSystem.Instance != null)
             {
                 PlayerLevelSystem.Instance.OnXpChanged += HandleProgressionXpChanged;
@@ -1275,9 +1549,20 @@ namespace CourierEmpire.UI
             if (WorldEventsManager.Instance != null)
                 WorldEventsManager.Instance.OnVipCrateCollected -= HandleVipCrateCollected;
             if (OfflineManager.Instance != null)
+            {
+                OfflineManager.Instance.OnOfflineReportCalculated -= HandleDetailedOfflineReport;
                 OfflineManager.Instance.OnOfflineEarningsCalculated -= ShowOfflinePopup;
+            }
+            if (CompanySimulationManager.Instance != null)
+                CompanySimulationManager.Instance.OnSimulationChanged -= HandleStateChanged;
+            if (CommercialSystemsManager.Instance != null)
+                CommercialSystemsManager.Instance.OnCommercialStateChanged -= HandleStateChanged;
+            if (RetentionAndEventsManager.Instance != null)
+                RetentionAndEventsManager.Instance.OnRetentionStateChanged -= HandleStateChanged;
             if (CarWashManager.Instance != null)
                 CarWashManager.Instance.OnCarWashStateChanged -= HandleStateChanged;
+            if (RepairShopManager.Instance != null)
+                RepairShopManager.Instance.OnRepairShopStateChanged -= HandleStateChanged;
             if (PlayerLevelSystem.Instance != null)
             {
                 PlayerLevelSystem.Instance.OnXpChanged -= HandleProgressionXpChanged;
@@ -1308,8 +1593,19 @@ namespace CourierEmpire.UI
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+        private void HandleDetailedOfflineReport(OfflineReportData report)
+        {
+            if (report != null && _companyHubModal != null)
+            {
+                _companyHubModal.ShowOfflineReportModal(report);
+                RefreshAllUI();
+            }
+        }
+
         private void ShowOfflinePopup(TimeSpan elapsed, double reward)
         {
+            if (_companyHubModal != null && OfflineManager.Instance != null && OfflineManager.Instance.PendingOfflineReport != null)
+                return;
             if (offlinePopupOverlay == null) return;
             if (txtOfflineDetail != null)
             {
@@ -1344,15 +1640,44 @@ namespace CourierEmpire.UI
             }
             _wasDashboardOpen = showDash;
 
+            bool showHomeQuickButtons = (_activeTab == GameTab.Home) && !_isDashboardExpanded;
+
             if (btnToggleDashboard != null)
                 btnToggleDashboard.gameObject.SetActive(_activeTab == GameTab.Home);
 
             if (_btnOpenProgressionMap != null)
-                _btnOpenProgressionMap.gameObject.SetActive(_activeTab == GameTab.Home);
+                _btnOpenProgressionMap.gameObject.SetActive(showHomeQuickButtons);
+
+            if (_btnOpenCompanyHub != null)
+                _btnOpenCompanyHub.gameObject.SetActive(showHomeQuickButtons);
+
+            if (_btnOpenQuests != null)
+                _btnOpenQuests.gameObject.SetActive(showHomeQuickButtons);
+
+            if (_btnOpenRepairShop != null)
+                _btnOpenRepairShop.gameObject.SetActive(showHomeQuickButtons);
+
+            _unlockFeedbackUI?.SetHomeVisible(showHomeQuickButtons);
+        }
+
+        public void OpenRepairShop()
+        {
+            AudioManager.Instance?.PlayClick();
+            if (_isDashboardExpanded)
+            {
+                _isDashboardExpanded = false;
+                UpdateDashboardVisibility();
+            }
+            _repairShopPanel?.OpenRepairShop();
         }
 
         public void SwitchTab(GameTab tab)
         {
+            if (tab == GameTab.Warehouses && UnlockService.Instance != null && !UnlockService.Instance.IsUnlocked("feat_first_depot"))
+            {
+                _unlockFeedbackUI?.ShowLockedDetail("feat_first_depot");
+                return;
+            }
             _activeTab = tab;
             bool isHome = (tab == GameTab.Home);
 
@@ -1451,10 +1776,71 @@ namespace CourierEmpire.UI
             if (btnDailyGift != null) btnDailyGift.gameObject.SetActive(eco.IsDailyGiftAvailable);
             if (dailyGiftBadge != null) dailyGiftBadge.SetActive(eco.IsDailyGiftAvailable);
 
+            var simMgr = CompanySimulationManager.Instance;
+            if (simMgr != null)
+            {
+                float repScore = simMgr.GetCompanyOverallReputation();
+                float satScore = simMgr.CustomerSatisfaction;
+                if (_txtTopReputation != null) _txtTopReputation.text = $"İtibar  %{repScore:0}";
+                if (_imgTopReputationBadge != null)
+                {
+                    _imgTopReputationBadge.color = repScore >= 70f
+                        ? new Color(0.95f, 0.62f, 0.12f, 1f)
+                        : (repScore >= 45f ? UIPalette.Secondary : UIPalette.Danger);
+                }
+
+                if (_txtTopSatisfaction != null) _txtTopSatisfaction.text = $"Memnuniyet  %{satScore:0}";
+                if (_imgTopSatisfactionBadge != null)
+                {
+                    _imgTopSatisfactionBadge.color = satScore >= 75f
+                        ? UIPalette.Success
+                        : (satScore >= 45f ? UIPalette.Secondary : UIPalette.Danger);
+                }
+            }
+
             if (_txtOpenProgressionMap != null)
             {
                 int claimable = RegionQuestManager.Instance != null ? RegionQuestManager.Instance.GetClaimableQuestCount() : 0;
                 _txtOpenProgressionMap.text = claimable > 0 ? $"HARİTA ({claimable})" : "HARİTA";
+            }
+
+            if (_txtOpenQuests != null)
+            {
+                int readyGoals = RetentionAndEventsManager.Instance != null ? RetentionAndEventsManager.Instance.GetClaimableGoalsCount() : 0;
+                _txtOpenQuests.text = readyGoals > 0 ? $"GÖREVLER ({readyGoals})" : "GÖREVLER";
+            }
+
+            if (_txtOpenCompanyHub != null)
+            {
+                int readyNonGoals = RetentionAndEventsManager.Instance != null
+                    ? Mathf.Max(0, RetentionAndEventsManager.Instance.GetReadyToClaimCount() - RetentionAndEventsManager.Instance.GetClaimableGoalsCount())
+                    : 0;
+                int urgentCnt = CommercialSystemsManager.Instance != null ? CommercialSystemsManager.Instance.UrgentOffers.Count : 0;
+                int badgeCnt = readyNonGoals + urgentCnt;
+                _txtOpenCompanyHub.text = badgeCnt > 0 ? $"ŞİRKET ({badgeCnt})" : "ŞİRKET";
+            }
+
+            if (_txtOpenRepairShop != null)
+            {
+                var repMgr = RepairShopManager.Instance;
+                if (repMgr != null && repMgr.IsOwned)
+                {
+                    int activeOrQueue = repMgr.ActiveRepairCount + repMgr.RepairQueue.Count;
+                    int wornCount = 0;
+                    if (fleet.OwnedVehicles != null)
+                    {
+                        for (int i = 0; i < fleet.OwnedVehicles.Count; i++)
+                        {
+                            if (fleet.OwnedVehicles[i] != null && fleet.OwnedVehicles[i].wearLevel >= 56f) wornCount++;
+                        }
+                    }
+                    int countBadge = activeOrQueue > 0 ? activeOrQueue : wornCount;
+                    _txtOpenRepairShop.text = countBadge > 0 ? $"TAMİR ({countBadge})" : "TAMİR";
+                }
+                else
+                {
+                    _txtOpenRepairShop.text = "TAMİR";
+                }
             }
 
             // 2. Dashboard Kartlari (yalnizca aciksa)
@@ -1519,46 +1905,68 @@ namespace CourierEmpire.UI
             }
 
             if (btnOpenVehicleGallery != null && txtOpenVehicleGallery != null)
-                txtOpenVehicleGallery.text = $"ARAÇ GALERİSİ & SATIN AL ({fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots})";
+            {
+                bool galOpen = fleet.IsGalleryAccessible(out int reqGalLvl, out _);
+                txtOpenVehicleGallery.text = galOpen
+                    ? $"ARAÇ GALERİSİ & SATIN AL ({fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots})"
+                    : $"🔒 ARAÇ GALERİSİ (Oyuncu Sv.{reqGalLvl} Gerekli)";
+                Image galOpenBg = btnOpenVehicleGallery.GetComponent<Image>();
+                if (galOpenBg != null) galOpenBg.color = galOpen ? ColNavActive : ColSubInactive;
+                btnOpenVehicleGallery.interactable = true;
+            }
 
             if (btnUpgradeGallery != null && txtUpgradeGallery != null)
             {
-                btnUpgradeGallery.interactable = fleet.CanUpgradeGallery(out string galReason);
+                bool canGal = fleet.CanUpgradeGallery(out string galReason);
+                btnUpgradeGallery.interactable = true;
+                Image gBg = btnUpgradeGallery.GetComponent<Image>();
+                if (gBg != null) gBg.color = canGal ? ColAmber : ColDisabled;
                 txtUpgradeGallery.text = galReason;
             }
 
             if (btnUpgradeFleet != null && txtUpgradeFleet != null)
             {
-                btnUpgradeFleet.interactable = fleet.CanUpgradeFleet(out string fltReason);
+                bool canFlt = fleet.CanUpgradeFleet(out string fltReason);
+                btnUpgradeFleet.interactable = true;
+                Image fBg = btnUpgradeFleet.GetComponent<Image>();
+                if (fBg != null) fBg.color = canFlt ? ColGreen : ColDisabled;
                 txtUpgradeFleet.text = fltReason;
             }
 
             if (btnUpgradeSpeed != null && txtUpgradeSpeed != null)
             {
+                Image sBg = btnUpgradeSpeed.GetComponent<Image>();
                 if (fleet.IsSpeedMaxLevel)
                 {
-                    btnUpgradeSpeed.interactable = false;
+                    btnUpgradeSpeed.interactable = true;
+                    if (sBg != null) sBg.color = ColGreen;
                     txtUpgradeSpeed.text = $"HIZ MAX\nSv.{fleet.VehicleSpeedLevel}";
                 }
                 else
                 {
                     double spdCost = fleet.GetSpeedUpgradeCost();
-                    btnUpgradeSpeed.interactable = eco.CanAfford(spdCost);
+                    bool canSpd = eco.CanAfford(spdCost);
+                    btnUpgradeSpeed.interactable = true;
+                    if (sBg != null) sBg.color = canSpd ? UIPalette.Info : ColDisabled;
                     txtUpgradeSpeed.text = $"HIZ Sv.{fleet.VehicleSpeedLevel}\n₺{spdCost:N0}";
                 }
             }
 
             if (btnUpgradeIncome != null && txtUpgradeIncome != null)
             {
+                Image iBg = btnUpgradeIncome.GetComponent<Image>();
                 if (eco.IsIncomeMaxLevel)
                 {
-                    btnUpgradeIncome.interactable = false;
+                    btnUpgradeIncome.interactable = true;
+                    if (iBg != null) iBg.color = ColGreen;
                     txtUpgradeIncome.text = $"GELİR MAX\nSv.{eco.IncomeLevel}";
                 }
                 else
                 {
                     double incCost = eco.GetIncomeUpgradeCost();
-                    btnUpgradeIncome.interactable = eco.CanAfford(incCost);
+                    bool canInc = eco.CanAfford(incCost);
+                    btnUpgradeIncome.interactable = true;
+                    if (iBg != null) iBg.color = canInc ? ColGreen : ColDisabled;
                     txtUpgradeIncome.text = $"GELİR Sv.{eco.IncomeLevel}\n₺{incCost:N0}";
                 }
             }
@@ -1576,19 +1984,18 @@ namespace CourierEmpire.UI
             if (btnUpgradeWarehouse != null && txtUpgradeWarehouse != null)
             {
                 Image whBg = btnUpgradeWarehouse.GetComponent<Image>();
+                btnUpgradeWarehouse.interactable = true;
                 if (wh.IsMaxLevel)
                 {
-                    btnUpgradeWarehouse.interactable = false;
                     if (whBg != null) whBg.color = ColGreen;
-                    txtUpgradeWarehouse.text = $"DEPO MAX (Sv.{wh.WarehouseLevel})  •  {wh.MaxCourierCapacity} Araç Kapasitesi";
+                    txtUpgradeWarehouse.text = $"DEPO MAX (Sv.{wh.WarehouseLevel})  •  {wh.MaxCourierCapacity} Araç, {wh.MaxDriverCapacity} Şoför";
                 }
                 else
                 {
                     double cost = wh.GetUpgradeCost();
                     bool canUp = eco.CanAfford(cost);
-                    btnUpgradeWarehouse.interactable = canUp;
-                    if (whBg != null) whBg.color = canUp ? ColNavActive : ColDisabled;
-                    txtUpgradeWarehouse.text = $"DEPO Sv.{wh.WarehouseLevel} ({wh.MaxCourierCapacity} Park)  •  Yükselt: ₺{cost:N0}";
+                    if (whBg != null) whBg.color = canUp ? ColNavActive : ColAmber;
+                    txtUpgradeWarehouse.text = $"DEPO YÜKSELT (Sv.{wh.WarehouseLevel})  •  {wh.MaxCourierCapacity} Araç, {wh.MaxDriverCapacity} Şoför >";
                 }
             }
 
@@ -1609,7 +2016,7 @@ namespace CourierEmpire.UI
                     else
                     {
                         bool canOpen = reg.CanUnlockRegion(r, out string lockReason);
-                        regionUnlockButtons[i].interactable = canOpen;
+                        regionUnlockButtons[i].interactable = true;
                         if (rBg != null) rBg.color = canOpen ? ColAmber : ColSubInactive;
                         regionButtonTexts[i].text = $"{r.regionName} ({effMult:0.00}x)  •  {lockReason}";
                     }
@@ -1639,13 +2046,15 @@ namespace CourierEmpire.UI
                     else
                     {
                         bool canUnlock = compLvl >= c.requiredLevel && eco.CanAfford(c.unlockCost);
-                        _cityHubButtons[i].interactable = canUnlock;
+                        _cityHubButtons[i].interactable = true;
                         _cityHubBackgrounds[i].color = canUnlock ? ColAmber : ColSubInactive;
                         string req = compLvl < c.requiredLevel ? $"Seviye {c.requiredLevel} Gerekli" : $"Aç: ₺{c.unlockCost:N0}";
                         _cityHubLabels[i].text = $"Şehir {i + 1} ({c.incomeMultiplier:0.0}x)  •  {req}";
                     }
                 }
             }
+
+            _warehouseUpgradeModal?.Refresh();
         }
 
         private void RefreshProfilePanel(int deliveries, int companyLevel, double estHourly)
@@ -1655,27 +2064,30 @@ namespace CourierEmpire.UI
             if (eco == null || fleet == null) return;
 
             var lvlSys = PlayerLevelSystem.Instance;
-            string rankTitle = (lvlSys != null && lvlSys.CurrentRank != null) ? lvlSys.CurrentRank.titleTR : "Bağımsız Kurye";
+            string rankTitle = (lvlSys != null && lvlSys.CurrentRank != null) ? lvlSys.CurrentRank.titleTR : "Yeni Kurulmuş Şirket";
             long totalXp = lvlSys != null ? lvlSys.TotalXp : 0;
             int openRegions = UnlockManager.Instance != null ? UnlockManager.Instance.GetUnlockedRegionCount() : 1;
             int ownedBiz = BusinessManager.Instance != null ? BusinessManager.Instance.GetOwnedBusinessCount() : 0;
 
             if (txtProfileTitleName != null)
-                txtProfileTitleName.text = $"{rankTitle.ToUpperInvariant()}\nOyuncu Seviyesi: Sv.{companyLevel}  •  {totalXp:N0} XP";
+                txtProfileTitleName.text = $"{rankTitle.ToUpperInvariant()}\nŞirket Seviyesi: Sv.{companyLevel}  •  {totalXp:N0} XP";
 
             if (txtProfileStats != null)
             {
                 double netProfit = eco.TotalEarned - eco.TotalSpent;
-                double cwExpense = eco.TotalWashExpenses + eco.TotalSalaryExpenses;
+                double opExpense = eco.TotalWashExpenses + eco.TotalSalaryExpenses + eco.TotalMaintenanceExpenses + eco.TotalFuelExpenses + eco.TotalInsuranceExpenses;
+                int washWorkers = CarWashManager.Instance != null ? CarWashManager.Instance.TotalWorkerCount : 0;
+                float sat = CompanySimulationManager.Instance != null ? CompanySimulationManager.Instance.CustomerSatisfaction : 82f;
+                int achDone = RetentionAndEventsManager.Instance != null ? RetentionAndEventsManager.Instance.GetUnlockedAchievementCount() : 0;
                 string lateLine = eco.LateDeliveriesCount > 0
                     ? $"\n• Gecikme Tazminatı: ₺{eco.TotalPenaltyExpenses:N0} ({eco.LateDeliveriesCount} adet)"
                     : "";
                 txtProfileStats.text =
-                    $"• Bölge: {openRegions}/7 Açık    • İşletme: {ownedBiz}/8 Kurulu\n" +
-                    $"• Toplam Teslimat: {deliveries}    • Saatlik: ₺{estHourly:N0}/sa\n" +
-                    $"• Filo: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots} Araç ({fleet.ActiveCourierCount} Yolda)\n" +
-                    $"• Galeri: Sv.{fleet.GalleryLevel}    • Filo: Sv.{fleet.FleetLevel}\n" +
-                    $"• Oto Yıkama Gideri: ₺{cwExpense:N0}{lateLine}\n" +
+                    $"• Bölge: {openRegions}/7 Açık  •  İşletme: {ownedBiz}/8  •  Başarım: {achDone}/8\n" +
+                    $"• Memnuniyet: %{sat:0}  •  Teslimat: {deliveries}  •  Saatlik: ₺{estHourly:N0}/sa\n" +
+                    $"• Filo: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots} Araç ({fleet.ActiveCourierCount} Yolda) • Şoför: {fleet.HiredDrivers.Count}/{fleet.MaxDriverSlots}\n" +
+                    $"• Yıkama İşçisi: {washWorkers} • Galeri: Sv.{fleet.GalleryLevel} • Filo: Sv.{fleet.FleetLevel}\n" +
+                    $"• İşletme Gideri (Maaş+Bakım+Yıkama+Yakıt+Sigorta): ₺{opExpense:N0}{lateLine}\n" +
                     $"• Net Kâr: ₺{netProfit:N0}";
             }
         }

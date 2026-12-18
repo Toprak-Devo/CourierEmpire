@@ -5,6 +5,8 @@ using UnityEngine.UI;
 using CourierEmpire.Audio;
 using CourierEmpire.CarWash;
 using CourierEmpire.Economy;
+using CourierEmpire.Progression;
+using CourierEmpire.Progression.Unlocks;
 using CourierEmpire.Save;
 using CourierEmpire.Vehicles;
 
@@ -64,6 +66,10 @@ namespace CourierEmpire.UI
         private RectTransform _staffPickerContent;
         private readonly List<PooledCard> _pickerPool = new List<PooledCard>(10);
         private int _pickerTargetBayId = -1;
+
+        private GameObject _lockedOverlay;
+        private Text _txtLockedTitle;
+        private Text _txtLockedBody;
 
         private bool _built;
         private float _liveProgressTimer;
@@ -140,49 +146,91 @@ namespace CourierEmpire.UI
             if (_built && gameObject.activeInHierarchy) RefreshAll();
         }
 
+        public void OpenWorkersTab()
+        {
+            _activeSubView = SubView.Management;
+            RefreshAll();
+        }
+
         private void BuildLayout()
         {
             // Panel basligi (diger tum alt panellerle birebir ayni hizada)
             UIStyleHelper.CreateLabel(
                 transform, "Header", "OTO YIKAMA İŞLETMESİ", 24, 34,
                 UIPalette.TextDark, TextAnchor.MiddleCenter,
-                new Vector2(0.10f, 0.86f), new Vector2(0.86f, 0.97f));
+                new Vector2(0.10f, 0.87f), new Vector2(0.86f, 0.97f));
 
             Image topBand = UIStyleHelper.CreatePanel(
                 transform, "SummaryBand", UIPalette.SlateDark, _cardSprite,
-                new Vector2(0.03f, 0.72f), new Vector2(0.97f, 0.85f), false);
+                new Vector2(0.03f, 0.72f), new Vector2(0.97f, 0.86f), false);
 
             _txtSummaryLine = UIStyleHelper.CreateLabel(
-                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", 17, 24,
-                Color.white, TextAnchor.MiddleLeft, new Vector2(0.04f, 0.06f), new Vector2(0.62f, 0.94f));
+                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", UITypography.BodyMin, UITypography.BodyMax,
+                Color.white, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.05f), new Vector2(0.66f, 0.95f));
 
             _btnUpgradeBuilding = UIStyleHelper.CreateButton(
                 topBand.transform, "Btn_UpgradeBuilding", "BİNA YÜKSELT", ColGreen, _cardSprite,
-                new Vector2(0.64f, 0.12f), new Vector2(0.97f, 0.88f), out _txtUpgradeBuilding, 17, 23);
+                new Vector2(0.68f, 0.12f), new Vector2(0.97f, 0.88f), out _txtUpgradeBuilding, UITypography.ButtonMin, UITypography.ButtonMax);
             _imgUpgradeBuildingBg = _btnUpgradeBuilding.GetComponent<Image>();
             _btnUpgradeBuilding.onClick.AddListener(HandleUpgradeBuildingClicked);
 
             _btnTabBays = UIStyleHelper.CreateButton(
                 transform, "Sub_Bays", "PERONLAR", ColSubActive, _cardSprite,
-                new Vector2(0.03f, 0.60f), new Vector2(0.335f, 0.70f), out _, 18, 24);
+                new Vector2(0.03f, 0.61f), new Vector2(0.335f, 0.70f), out _, 17, 23);
             _imgTabBays = _btnTabBays.GetComponent<Image>();
             _btnTabBays.onClick.AddListener(() => SwitchSubView(SubView.Bays));
 
             _btnTabQueue = UIStyleHelper.CreateButton(
                 transform, "Sub_Queue", "KUYRUK", ColSubInactive, _cardSprite,
-                new Vector2(0.348f, 0.60f), new Vector2(0.652f, 0.70f), out _, 18, 24);
+                new Vector2(0.348f, 0.61f), new Vector2(0.652f, 0.70f), out _, 17, 23);
             _imgTabQueue = _btnTabQueue.GetComponent<Image>();
             _btnTabQueue.onClick.AddListener(() => SwitchSubView(SubView.Queue));
 
             _btnTabMgmt = UIStyleHelper.CreateButton(
-                transform, "Sub_Mgmt", "YÖNETİM", ColSubInactive, _cardSprite,
-                new Vector2(0.665f, 0.60f), new Vector2(0.97f, 0.70f), out _, 18, 24);
+                transform, "Sub_Mgmt", "İŞÇİLER", ColSubInactive, _cardSprite,
+                new Vector2(0.665f, 0.61f), new Vector2(0.97f, 0.70f), out _, 17, 23);
             _imgTabMgmt = _btnTabMgmt.GetComponent<Image>();
             _btnTabMgmt.onClick.AddListener(() => SwitchSubView(SubView.Management));
 
             _scrollContent = UIStyleHelper.CreateScrollView(
-                transform, "CarWash_ScrollView", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.58f),
+                transform, "CarWash_ScrollView", new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.59f),
                 UIPalette.ScrollSoftBg);
+
+            BuildLockedGateOverlay();
+        }
+
+        private void BuildLockedGateOverlay()
+        {
+            Image lockCard = UIStyleHelper.CreatePanel(
+                transform, "CarWash_Locked_Gate", new Color(0.96f, 0.96f, 0.98f, 0.98f), _cardSprite,
+                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.85f), true);
+
+            Image lockRibbon = UIStyleHelper.CreatePanel(
+                lockCard.transform, "Ribbon", UIPalette.SlateInactive, _cardSprite,
+                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.92f), false);
+
+            _txtLockedTitle = UIStyleHelper.CreateLabel(
+                lockRibbon.transform, "Title", "OTO YIKAMA MERKEZİ KİLİTLİ", 21, 30,
+                Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f));
+
+            _txtLockedBody = UIStyleHelper.CreateLabel(
+                lockCard.transform, "Body", "", 17, 24,
+                UIPalette.TextBody, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.28f), new Vector2(0.94f, 0.68f));
+
+            Button btnQuests = UIStyleHelper.CreateButton(
+                lockCard.transform, "Btn_GoQuests", "GÖREVLER & HARİTA >",
+                UIPalette.Primary, _cardSprite,
+                new Vector2(0.14f, 0.08f), new Vector2(0.86f, 0.23f), out _, 18, 25);
+            btnQuests.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                ActionNavigationManager.NavigateTo(ActionRedirectTarget.MapQuests);
+            });
+
+            _lockedOverlay = lockCard.gameObject;
+            _lockedOverlay.SetActive(false);
         }
 
         private void BuildStaffPickerModal()
@@ -232,11 +280,24 @@ namespace CourierEmpire.UI
 
         private void HandleUpgradeBuildingClicked()
         {
-            if (CarWashManager.Instance != null && CarWashManager.Instance.TryUpgradeBuilding())
+            var cw = CarWashManager.Instance;
+            if (cw == null) return;
+
+            if (cw.TryUpgradeBuilding())
             {
                 SaveManager.Instance?.SaveGame();
                 RefreshAll();
+                return;
             }
+
+            bool isMax = cw.BuildingLevel >= cw.Config.MaxBuildingLevel;
+            CarWashBuildingLevelConfig nextCfg = cw.Config.GetBuildingLevelConfig(cw.BuildingLevel + 1);
+            ActionFeedbackManager.ShowBlockedFeedback(
+                ActionRequirementChecker.CheckGenericMoneyOrLevel(
+                    "Oto Yıkama Binası Yükseltme",
+                    isMax,
+                    isMax ? 0 : nextCfg.requiredCompanyLevel,
+                    isMax ? 0 : nextCfg.upgradeCost));
         }
 
         public void RefreshAll()
@@ -244,17 +305,55 @@ namespace CourierEmpire.UI
             var cw = CarWashManager.Instance;
             if (!_built || cw == null) return;
 
+            bool isUnlocked = cw.IsCarWashUnlocked(out int reqLvl, out int remainingLvl);
+            if (_lockedOverlay != null)
+            {
+                _lockedOverlay.SetActive(!isUnlocked);
+                if (!isUnlocked)
+                {
+                    _lockedOverlay.transform.SetAsLastSibling();
+                    if (_txtLockedTitle != null)
+                        _txtLockedTitle.text = UnlockLocalization.Get("ui.locked_unknown");
+
+                    if (_txtLockedBody != null)
+                    {
+                        if (UnlockService.Instance != null && UnlockService.Instance.TryGetEntry("feat_car_wash", out var cwEntry) && cwEntry.Conditions.Length > 0)
+                        {
+                            string logicKey = cwEntry.Definition.logicOperator == UnlockLogicOperator.Any ? "ui.logic.any" : "ui.logic.all";
+                            var sb = new System.Text.StringBuilder(128);
+                            sb.AppendLine(UnlockLocalization.Get(logicKey));
+                            sb.AppendLine();
+                            for (int i = 0; i < cwEntry.Conditions.Length; i++)
+                            {
+                                sb.AppendLine("• " + UnlockLocalization.FormatProgress(cwEntry.Conditions[i].GetProgress()));
+                            }
+                            _txtLockedBody.text = sb.ToString();
+                        }
+                        else
+                        {
+                            int curLvl = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
+                            _txtLockedBody.text =
+                                $"Araç Yıkama Merkezi Oyuncu Sv.{reqLvl} seviyesinde açılır.\n\n" +
+                                $"Mevcut Seviyen: Sv.{curLvl}  •  Kalan: {remainingLvl} Seviye";
+                        }
+                    }
+                    return;
+                }
+            }
+
             if (_txtSummaryLine != null)
             {
+                int dailyCap = cw.GetEstimatedDailyWashCapacity();
+                double salaryPerMin = cw.GetTotalWorkerSalaryPerMinute();
                 _txtSummaryLine.text =
-                    $"Bina Sv.{cw.BuildingLevel} • Peron: {cw.ActiveWashingBayCount}/{cw.TotalBayCount} (Kap: {cw.MaxBayCapacity})\n" +
-                    $"Personel: {cw.StaffedBayCount}/{cw.TotalBayCount} • Kuyruk: {cw.WashQueue.Count}";
+                    $"Bina Sv.{cw.BuildingLevel} • Peron: {cw.ActiveWashingBayCount}/{cw.TotalBayCount} • İşçi: {cw.TotalWorkerCount}/{cw.MaxWorkerCapacity} (Çal:{cw.WorkingWorkerCount}, Boş:{cw.IdleWorkerCount})\n" +
+                    $"Günlük Kapasite: ~{dailyCap} Araç • Ekip Hızı: {cw.TeamSpeedMultiplier:0.00}x • Maaş: ₺{salaryPerMin:N0}/dk";
             }
 
             if (_btnUpgradeBuilding != null && _txtUpgradeBuilding != null)
             {
                 bool canUp = cw.CanUpgradeBuilding(out string reason);
-                _btnUpgradeBuilding.interactable = canUp;
+                _btnUpgradeBuilding.interactable = true;
                 _txtUpgradeBuilding.text = reason;
                 if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = canUp ? ColGreen : ColDisabled;
             }
@@ -264,7 +363,7 @@ namespace CourierEmpire.UI
             if (_imgTabMgmt != null) _imgTabMgmt.color = _activeSubView == SubView.Management ? ColSubActive : ColSubInactive;
 
             _activeCardCount = 0;
-            float rowH = _activeSubView == SubView.Bays ? 216f : 144f;
+            float rowH = _activeSubView == SubView.Bays ? 216f : 148f;
             float gap = 12f;
 
             switch (_activeSubView)
@@ -313,17 +412,17 @@ namespace CourierEmpire.UI
                 CarWashBayData bay = cw.Bays[i];
                 int capturedBayId = bay.bayId;
 
-                HiredDriverUnit staff = (bay.assignedStaffId >= 0 && fleet != null) ? fleet.GetDriverById(bay.assignedStaffId) : null;
+                CarWashWorkerUnit worker = bay.assignedStaffId >= 0 ? cw.GetWorkerById(bay.assignedStaffId) : null;
                 OwnedVehicleUnit veh = (!string.IsNullOrEmpty(bay.washingVehicleUnitId) && fleet != null) ? fleet.GetVehicleByUnitId(bay.washingVehicleUnitId) : null;
 
-                string staffLabel = staff != null ? $"{staff.driverName} (Sv.{staff.staffLevel})" : "Personel Yok!";
+                string staffLabel = worker != null ? $"{worker.workerName} (Sv.{worker.level})" : "İşçi Yok!";
                 string title = $"Peron #{bay.bayId} (Sv.{bay.level}) • {staffLabel}";
                 string sub = veh != null ? $"Araç: {veh.displayName}" : GetBayStateLabel(bay, veh);
 
                 bool canUpgrade = cw.CanUpgradeBay(bay.bayId, out string upText);
                 Color bg = bay.state == CarWashBayState.Washing
                     ? new Color(0.84f, 0.95f, 0.99f, 0.97f)
-                    : (staff == null ? new Color(0.99f, 0.91f, 0.88f, 0.97f) : new Color(0.95f, 0.97f, 0.99f, 0.97f));
+                    : (worker == null ? new Color(0.99f, 0.91f, 0.88f, 0.97f) : new Color(0.95f, 0.97f, 0.99f, 0.97f));
 
                 bool showProgVal = bay.state == CarWashBayState.Washing || (veh != null && bay.state == CarWashBayState.WaitingForStaff);
                 float estSec = cw.GetEstimatedWashSecondsForBay(bay);
@@ -342,9 +441,20 @@ namespace CourierEmpire.UI
 
                 BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap, bg, vehIcon, title, sub,
                     false, showProgVal ? bay.NormalizedProgress : 0f, "",
-                    upText, canUpgrade ? ColGreen : ColDisabled, canUpgrade,
-                    () => { if (CarWashManager.Instance.TryUpgradeBay(capturedBayId)) { SaveManager.Instance?.SaveGame(); RefreshAll(); } },
-                    staff != null ? "PERSONEL\nDEĞİŞTİR" : "PERSONEL\nATA", staff != null ? ColBlue : ColOrange, true,
+                    upText, canUpgrade ? ColGreen : ColDisabled, true,
+                    () =>
+                    {
+                        if (CarWashManager.Instance.TryUpgradeBay(capturedBayId))
+                        {
+                            SaveManager.Instance?.SaveGame();
+                            RefreshAll();
+                            return;
+                        }
+                        double bayCost = cw.Config.GetBayUpgradeCost(bay.level);
+                        ActionFeedbackManager.ShowBlockedFeedback(
+                            ActionRequirementChecker.CheckGenericMoneyOrLevel($"Peron #{capturedBayId} Yükseltme", bay.level >= cw.Config.maxBayLevel, 0, bayCost));
+                    },
+                    worker != null ? "İŞÇİ\nDEĞİŞTİR" : "İŞÇİ\nATA", worker != null ? ColBlue : ColOrange, true,
                     () => OpenStaffPicker(capturedBayId),
                     useHeroTimeBox: true, heroTitle: heroTitle, heroValue: heroValue, heroBgColor: heroBg);
             }
@@ -379,14 +489,29 @@ namespace CourierEmpire.UI
                 if (veh.isInCarWash) continue;
                 string capturedId = veh.unitId;
                 var tier = fleet.GetTierConfig(veh.tierIndex);
-                bool canSend = veh.dirtiness >= 5f;
+                ActionCheckResult check = ActionRequirementChecker.CheckSendVehicleToWash(capturedId);
+                bool canSend = check.Allowed;
 
                 BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
                     new Color(0.95f, 0.98f, 0.96f, 0.97f), tier != null ? tier.previewIcon : null,
                     veh.displayName, $"Kirlilik: %{Mathf.RoundToInt(veh.dirtiness)}",
                     true, veh.dirtiness / 100f, $"%{Mathf.RoundToInt(veh.dirtiness)} Kirli",
-                    canSend ? "YIKAMAYA\nGÖNDER" : "TEMİZ", canSend ? ColBlue : ColDisabled, canSend,
-                    () => { if (CarWashManager.Instance.TryEnqueueVehicle(capturedId, true)) { AudioManager.Instance?.PlayClick(); SaveManager.Instance?.SaveGame(); RefreshAll(); } },
+                    canSend ? "YIKAMAYA\nGÖNDER" : "TEMİZ", canSend ? ColBlue : ColDisabled, true,
+                    () =>
+                    {
+                        ActionCheckResult res = ActionRequirementChecker.CheckSendVehicleToWash(capturedId);
+                        if (!res.Allowed)
+                        {
+                            ActionFeedbackManager.ShowBlockedFeedback(res);
+                            return;
+                        }
+                        if (CarWashManager.Instance.TryEnqueueVehicle(capturedId, true))
+                        {
+                            AudioManager.Instance?.PlayClick();
+                            SaveManager.Instance?.SaveGame();
+                            RefreshAll();
+                        }
+                    },
                     "", ColDisabled, false, null);
             }
         }
@@ -394,9 +519,104 @@ namespace CourierEmpire.UI
         private void PopulateManagement(float rowH, float gap)
         {
             var cw = CarWashManager.Instance;
-            var fleet = FleetManager.Instance;
+            var eco = EconomyManager.Instance;
             string prioLabel = cw.QueuePriorityMode == WashQueuePriority.Fifo ? "FIFO" : (cw.QueuePriorityMode == WashQueuePriority.HighestDirtFirst ? "En Kirli" : "Üst Sınıf");
 
+            // 1. Yikama Iscisi Kadrosu & Ise Alim + Kapasite Artisi
+            double hireCost = cw.GetNextWorkerHireCost();
+            double capCost = cw.GetWorkerCapacityUpgradeCost();
+            ActionCheckResult hireCheck = ActionRequirementChecker.CheckHireWashWorker();
+            bool canCapUp = cw.CanUpgradeWorkerCapacity && eco != null && eco.CanAfford(capCost);
+
+            BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
+                new Color(0.88f, 0.97f, 0.95f, 0.98f), null,
+                $"Yıkama İşçileri: {cw.TotalWorkerCount}/{cw.MaxWorkerCapacity} (Çalışan: {cw.WorkingWorkerCount} • Boşta: {cw.IdleWorkerCount})",
+                $"Ekip Hızı: {cw.TeamSpeedMultiplier:0.00}x • Günlük Kapasite: ~{cw.GetEstimatedDailyWashCapacity()} araç • Maaş: ₺{cw.GetTotalWorkerSalaryPerMinute():N0}/dk",
+                false, 0f, "",
+                cw.TotalWorkerCount >= cw.MaxWorkerCapacity ? "KAPASİTE\nDOLU" : $"İŞÇİ AL\n₺{hireCost:N0}",
+                hireCheck.Allowed ? ColGreen : ColDisabled, true,
+                () =>
+                {
+                    ActionCheckResult hc = ActionRequirementChecker.CheckHireWashWorker();
+                    if (!hc.Allowed)
+                    {
+                        ActionFeedbackManager.ShowBlockedFeedback(hc);
+                        return;
+                    }
+                    if (CarWashManager.Instance.TryHireWashWorker(out string err))
+                    {
+                        SaveManager.Instance?.SaveGame();
+                        UIManager.Instance?.ShowToast("Yeni yıkama işçisi işe alındı! İşlem süresi hızlandı.", isWarning: false);
+                        RefreshAll();
+                    }
+                    else
+                    {
+                        UIManager.Instance?.ShowToast(err, isWarning: true);
+                    }
+                },
+                cw.CanUpgradeWorkerCapacity ? $"KAPASİTE\n+1 (₺{capCost:N0})" : "KAP. MAX",
+                canCapUp ? ColBlue : ColDisabled, true,
+                () =>
+                {
+                    if (CarWashManager.Instance.TryUpgradeWorkerCapacity(out string err))
+                    {
+                        SaveManager.Instance?.SaveGame();
+                        UIManager.Instance?.ShowToast($"Yıkama işçi kapasitesi {cw.MaxWorkerCapacity} oldu!", isWarning: false);
+                        RefreshAll();
+                    }
+                    else
+                    {
+                        ActionFeedbackManager.ShowBlockedFeedback(
+                            ActionRequirementChecker.CheckGenericMoneyOrLevel("İşçi Kapasitesi Artırma", !cw.CanUpgradeWorkerCapacity, 0, capCost));
+                    }
+                });
+
+            // 2. Bireysel Yikama Iscileri (Soforlerden tamamen ayri)
+            for (int i = 0; i < cw.Workers.Count; i++)
+            {
+                CarWashWorkerUnit w = cw.Workers[i];
+                int capturedWorkerId = w.workerId;
+                float eff = CarWashCalculator.GetStaffEfficiency(w.level, cw.Config) * w.baseSpeedBonus;
+                bool canUp = cw.CanUpgradeWorker(w.workerId, out string upLabel);
+                string workStateStr = w.IsWorking
+                    ? $"Peron #{w.assignedBayId}'de Çalışıyor"
+                    : (w.state == WashWorkerState.Resting ? "Dinleniyor" : "Boşta (Atanabilir)");
+
+                BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
+                    w.IsWorking ? new Color(0.86f, 0.97f, 0.91f, 0.97f) : new Color(0.96f, 0.96f, 0.98f, 0.97f), null,
+                    $"{w.workerName} • Sv.{w.level} (Hız: {eff:0.00}x)",
+                    $"{workStateStr} • Verim: %{Mathf.RoundToInt(eff * 100f)} • Maaş: ₺{w.salaryPerMinute:N0}/dk",
+                    false, 0f, "",
+                    upLabel, canUp ? ColOrange : ColDisabled, true,
+                    () =>
+                    {
+                        if (CarWashManager.Instance.TryUpgradeWorker(capturedWorkerId))
+                        {
+                            SaveManager.Instance?.SaveGame();
+                            RefreshAll();
+                            return;
+                        }
+                        double wCost = cw.Config.GetStaffUpgradeCost(w.level);
+                        ActionFeedbackManager.ShowBlockedFeedback(
+                            ActionRequirementChecker.CheckGenericMoneyOrLevel($"{w.workerName} Geliştirme", w.level >= cw.Config.maxStaffLevel, 0, wCost));
+                    },
+                    "İŞTEN\nÇIKAR", ColRed, cw.TotalWorkerCount > 1,
+                    () =>
+                    {
+                        if (cw.TotalWorkerCount <= 1)
+                        {
+                            UIManager.Instance?.ShowToast("Yıkama merkezinde en az 1 işçi kalmalı.", isWarning: true);
+                            return;
+                        }
+                        if (CarWashManager.Instance.TryFireWashWorker(capturedWorkerId, out _))
+                        {
+                            SaveManager.Instance?.SaveGame();
+                            RefreshAll();
+                        }
+                    });
+            }
+
+            // 3. Otomatik Yikama & Gider Ayarlari
             BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
                 new Color(0.91f, 0.96f, 1f, 0.97f), null,
                 $"Otomatik Yıkama: {(cw.AutoWashEnabled ? "AÇIK" : "KAPALI")} • Eşik: %{Mathf.RoundToInt(cw.AutoWashThreshold)}",
@@ -407,40 +627,22 @@ namespace CourierEmpire.UI
                 $"EŞİK\n%{Mathf.RoundToInt(cw.AutoWashThreshold)}", ColBlue, true,
                 () => { AudioManager.Instance?.PlayClick(); float n = cw.AutoWashThreshold >= 85f ? 50f : (cw.AutoWashThreshold < 65f ? 65f : (cw.AutoWashThreshold < 75f ? 75f : 85f)); cw.SetAutoWashThreshold(n); SaveManager.Instance?.SaveGame(); });
 
-            double salaryPerMin = cw.StaffedBayCount * cw.Config.staffSalaryPerMinute;
+            double totalSalaryPerMin = cw.GetTotalWorkerSalaryPerMinute();
             BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
                 new Color(0.98f, 0.96f, 0.90f, 0.97f), null,
-                $"Giderler | Yıkama: {cw.TotalWashesCompleted} • Öncelik: {prioLabel}",
-                $"Sarf: ₺{cw.Config.washCostPerVehicle:N0}/araç • Maaş: ₺{salaryPerMin:N0}/dk • Top: ₺{cw.TotalOperatingExpenses:N0}",
+                $"Operasyon | Yıkama: {cw.TotalWashesCompleted} • Öncelik: {prioLabel}",
+                $"Sarf: ₺{cw.Config.washCostPerVehicle:N0}/araç • Maaş: ₺{totalSalaryPerMin:N0}/dk • Top Gider: ₺{cw.TotalOperatingExpenses:N0}",
                 false, 0f, "",
                 $"ÖNCELİK\n{prioLabel}", ColPurple, true,
                 () => { AudioManager.Instance?.PlayClick(); cw.SetQueuePriorityMode((WashQueuePriority)(((int)cw.QueuePriorityMode + 1) % 3)); SaveManager.Instance?.SaveGame(); },
                 "", ColDisabled, false, null);
-
-            if (fleet == null) return;
-            for (int i = 0; i < fleet.HiredDrivers.Count; i++)
-            {
-                HiredDriverUnit staff = fleet.HiredDrivers[i];
-                int capturedStaffId = staff.driverId;
-                float eff = CarWashCalculator.GetStaffEfficiency(staff.staffLevel, cw.Config);
-                bool canUp = cw.CanUpgradeStaff(staff.driverId, out string upLabel);
-
-                BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
-                    staff.IsAssignedToCarWash ? new Color(0.86f, 0.97f, 0.91f, 0.97f) : new Color(0.96f, 0.96f, 0.98f, 0.97f), null,
-                    $"{staff.driverName} • Sv.{staff.staffLevel} ({eff:0.00}x)",
-                    staff.IsAssignedToCarWash ? $"Peron #{staff.assignedCarWashBayId} Personeli" : (staff.IsAssignedToVehicle ? "Araçta Şoför" : "Boşta"),
-                    false, 0f, "",
-                    upLabel, canUp ? ColOrange : ColDisabled, canUp,
-                    () => { if (CarWashManager.Instance.TryUpgradeStaff(capturedStaffId)) { SaveManager.Instance?.SaveGame(); RefreshAll(); } },
-                    "", ColDisabled, false, null);
-            }
         }
 
         private void OpenStaffPicker(int bayId)
         {
             AudioManager.Instance?.PlayClick();
             _pickerTargetBayId = bayId;
-            if (_txtStaffPickerTitle != null) _txtStaffPickerTitle.text = $"PERON #{bayId} — PERSONEL SEÇ";
+            if (_txtStaffPickerTitle != null) _txtStaffPickerTitle.text = $"PERON #{bayId} — YIKAMA İŞÇİSİ SEÇ";
             _staffPickerOverlay.transform.SetAsLastSibling();
             UISmoothAnimator.Open(_staffPickerOverlay, 0.16f);
             RefreshStaffPicker();
@@ -449,41 +651,41 @@ namespace CourierEmpire.UI
         private void RefreshStaffPicker()
         {
             var cw = CarWashManager.Instance;
-            var fleet = FleetManager.Instance;
-            if (cw == null || fleet == null || _staffPickerContent == null) return;
+            if (cw == null || _staffPickerContent == null) return;
 
             CarWashBayData targetBay = cw.GetBay(_pickerTargetBayId);
             if (targetBay == null) return;
 
             int count = 0;
-            float rowH = 112f;
+            float rowH = 116f;
             float gap = 10f;
 
             if (targetBay.assignedStaffId >= 0)
             {
-                HiredDriverUnit curr = fleet.GetDriverById(targetBay.assignedStaffId);
+                CarWashWorkerUnit curr = cw.GetWorkerById(targetBay.assignedStaffId);
                 BindCard(_pickerPool, _staffPickerContent, count++, rowH, gap,
                     new Color(0.99f, 0.90f, 0.90f, 0.97f), null,
-                    $"Mevcut: {(curr != null ? curr.driverName : "Personel")} (Sv.{(curr != null ? curr.staffLevel : 1)})",
-                    "Aktif yıkama ilerlemesi korunur.", false, 0f, "",
+                    $"Mevcut: {(curr != null ? curr.workerName : "İşçi")} (Sv.{(curr != null ? curr.level : 1)})",
+                    "Görevden alınsa bile devam eden yıkama ilerlemesi korunur.", false, 0f, "",
                     "GÖREVDEN\nAL", ColRed, true,
-                    () => { CarWashManager.Instance.UnassignStaffFromBay(_pickerTargetBayId); AudioManager.Instance?.PlayClick(); SaveManager.Instance?.SaveGame(); _staffPickerOverlay.SetActive(false); },
+                    () => { CarWashManager.Instance.UnassignWorkerFromBay(_pickerTargetBayId); AudioManager.Instance?.PlayClick(); SaveManager.Instance?.SaveGame(); _staffPickerOverlay.SetActive(false); },
                     "", ColDisabled, false, null);
             }
 
-            for (int i = 0; i < fleet.HiredDrivers.Count; i++)
+            // Yalnizca CarWashManager.Workers listelenir (Soforler asla gosterilmez!)
+            for (int i = 0; i < cw.Workers.Count; i++)
             {
-                HiredDriverUnit drv = fleet.HiredDrivers[i];
-                int capturedDrvId = drv.driverId;
-                bool alreadyHere = drv.assignedCarWashBayId == _pickerTargetBayId;
+                CarWashWorkerUnit w = cw.Workers[i];
+                int capturedWId = w.workerId;
+                bool alreadyHere = w.assignedBayId == _pickerTargetBayId;
 
                 BindCard(_pickerPool, _staffPickerContent, count++, rowH, gap,
                     alreadyHere ? new Color(0.84f, 0.96f, 0.89f, 0.97f) : new Color(0.96f, 0.97f, 0.99f, 0.97f), null,
-                    $"{drv.driverName} • Sv.{drv.staffLevel}",
-                    alreadyHere ? "Bu peronda" : (drv.IsAssignedToCarWash ? $"Peron #{drv.assignedCarWashBayId}'de" : (drv.IsAssignedToVehicle ? "Araçta Şoför" : "Boşta")),
+                    $"{w.workerName} • Sv.{w.level} (Hız {w.baseSpeedBonus:0.00}x)",
+                    alreadyHere ? "Bu peronda çalışıyor" : (w.IsWorking ? $"Peron #{w.assignedBayId}'de Çalışıyor" : "Boşta Yıkama İşçisi"),
                     false, 0f, "",
                     alreadyHere ? "SEÇİLİ" : "PERONA\nATA", alreadyHere ? ColGreen : ColBlue, !alreadyHere,
-                    () => { if (CarWashManager.Instance.AssignStaffToBay(capturedDrvId, _pickerTargetBayId)) { AudioManager.Instance?.PlayClick(); SaveManager.Instance?.SaveGame(); _staffPickerOverlay.SetActive(false); } },
+                    () => { if (CarWashManager.Instance.AssignWorkerToBay(capturedWId, _pickerTargetBayId)) { AudioManager.Instance?.PlayClick(); SaveManager.Instance?.SaveGame(); _staffPickerOverlay.SetActive(false); } },
                     "", ColDisabled, false, null);
             }
 
@@ -599,28 +801,28 @@ namespace CourierEmpire.UI
             Image iconImg = UIStyleHelper.CreatePanel(go.transform, "Icon", Color.white, null, new Vector2(0.02f, 0.16f), new Vector2(0.12f, 0.84f), false);
             iconImg.preserveAspect = true;
 
-            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", 19, 26, UIPalette.TextDark, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.62f), new Vector2(0.57f, 0.95f));
-            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", 15, 21, UIPalette.TextBody, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.34f), new Vector2(0.57f, 0.62f));
+            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", UITypography.CardTitleMin, UITypography.CardTitleMax, UIPalette.TextDark, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.62f), new Vector2(0.57f, 0.95f));
+            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", UITypography.BodyMin, UITypography.BodyMax, UIPalette.TextBody, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.34f), new Vector2(0.57f, 0.62f));
 
             Image barBg = UIStyleHelper.CreatePanel(go.transform, "ProgBg", UIPalette.SlateDark, _cardSprite, new Vector2(0.03f, 0.08f), new Vector2(0.57f, 0.32f), false);
             Image barFill = UIStyleHelper.CreatePanel(barBg.transform, "ProgFill", UIPalette.PrimaryLight, _cardSprite, Vector2.zero, new Vector2(0.2f, 1f), false);
-            Text barLbl = UIStyleHelper.CreateLabel(barBg.transform, "ProgLbl", "", 14, 19, Color.white, TextAnchor.MiddleCenter, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f));
+            Text barLbl = UIStyleHelper.CreateLabel(barBg.transform, "ProgLbl", "", UITypography.HelperMin, UITypography.HelperMax, Color.white, TextAnchor.MiddleCenter, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f));
 
             // Buyutulmus Tahmini / Kalan Sure Hero Alani (Peronlar icin belirgin gorsel hiyerarsi)
             Image heroBg = UIStyleHelper.CreatePanel(go.transform, "TimeHeroBg", UIPalette.SlateDark, _cardSprite, new Vector2(0.03f, 0.06f), new Vector2(0.575f, 0.54f), false);
             Image heroFill = UIStyleHelper.CreatePanel(heroBg.transform, "TimeHeroFill", UIPalette.PrimaryLight, null, Vector2.zero, new Vector2(1f, 0.16f), false);
             Text heroHeader = UIStyleHelper.CreateLabel(
-                heroBg.transform, "TimeHeroHeader", "TAHMİNİ SÜRE", 13, 17,
+                heroBg.transform, "TimeHeroHeader", "TAHMİNİ SÜRE", UITypography.HelperMin, UITypography.HelperMax,
                 new Color(0.76f, 0.96f, 0.94f, 0.96f), TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.62f), new Vector2(0.96f, 0.96f));
             Text heroVal = UIStyleHelper.CreateLabel(
-                heroBg.transform, "TimeHeroValue", "05:00", 26, 36,
+                heroBg.transform, "TimeHeroValue", "05:00", UITypography.BigNumberMin, UITypography.BigNumberMax,
                 Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.15f), new Vector2(0.96f, 0.66f));
             heroBg.gameObject.SetActive(false);
 
-            Button pBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Primary", "", ColGreen, _cardSprite, new Vector2(0.59f, 0.10f), new Vector2(0.78f, 0.90f), out Text pLbl, 16, 22);
-            Button sBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Secondary", "", ColBlue, _cardSprite, new Vector2(0.80f, 0.10f), new Vector2(0.98f, 0.90f), out Text sLbl, 16, 22);
+            Button pBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Primary", "", ColGreen, _cardSprite, new Vector2(0.59f, 0.10f), new Vector2(0.78f, 0.90f), out Text pLbl, UITypography.ButtonMin, UITypography.ButtonMax);
+            Button sBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Secondary", "", ColBlue, _cardSprite, new Vector2(0.80f, 0.10f), new Vector2(0.98f, 0.90f), out Text sLbl, UITypography.ButtonMin, UITypography.ButtonMax);
 
             var card = new PooledCard
             {
