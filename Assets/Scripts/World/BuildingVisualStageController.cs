@@ -155,7 +155,7 @@ namespace CourierEmpire.World
         {
             if (stages == null || stages.Length == 0) return;
 
-            if (Application.isPlaying && sourceType != BuildingStageSource.CityHQ)
+            if (Application.isPlaying)
             {
                 var buildMgr = BuildingConstructionManager.Instance;
                 if (buildMgr != null && !buildMgr.IsConstructed(ToBuildingKind(sourceType)))

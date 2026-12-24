@@ -76,6 +76,15 @@ namespace CourierEmpire.World
                 TitleTR = "Benzin İstasyonu",
                 DescriptionTR = "Filo yakıt giderlerini düşür ve hızlı ikmal merkezi kur.",
                 QuestBusinessKey = "biz_fuel_station"
+            },
+            new BuildingBuildMeta
+            {
+                Kind = WorldBuildingKind.CityHQ,
+                UnlockLevel = 12,
+                BuildCost = 55000,
+                TitleTR = "Şehir Merkezi",
+                DescriptionTR = "Genel yönetim ve kurumsal gelir merkezini inşa et.",
+                QuestBusinessKey = "biz_city_hq"
             }
         };
 
@@ -132,7 +141,8 @@ namespace CourierEmpire.World
 
         public bool IsConstructed(WorldBuildingKind kind)
         {
-            if (kind == WorldBuildingKind.CityHQ) return true;
+            if (kind == WorldBuildingKind.Depot || kind == WorldBuildingKind.AutoGallery)
+                return true;
             return _builtSet.Contains(kind);
         }
 
@@ -142,7 +152,7 @@ namespace CourierEmpire.World
             for (int i = 0; i < Catalog.Length; i++)
             {
                 if (Catalog[i].QuestBusinessKey == businessKey)
-                    return _builtSet.Contains(Catalog[i].Kind);
+                    return IsConstructed(Catalog[i].Kind);
             }
             return false;
         }
@@ -217,6 +227,8 @@ namespace CourierEmpire.World
         public void ResetAllConstructions()
         {
             _builtSet.Clear();
+            _builtSet.Add(WorldBuildingKind.Depot);
+            _builtSet.Add(WorldBuildingKind.AutoGallery);
             PlayerPrefs.DeleteKey(PREF_BUILT_KEY);
             PlayerPrefs.Save();
         }
@@ -224,6 +236,10 @@ namespace CourierEmpire.World
         private void LoadBuiltState()
         {
             _builtSet.Clear();
+            // Galeri ve Depo Lv.1 baslangicta acik/insa edilmis durumda
+            _builtSet.Add(WorldBuildingKind.Depot);
+            _builtSet.Add(WorldBuildingKind.AutoGallery);
+
             string raw = PlayerPrefs.GetString(PREF_BUILT_KEY, string.Empty);
             if (string.IsNullOrEmpty(raw)) return;
 

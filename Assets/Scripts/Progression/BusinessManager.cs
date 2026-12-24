@@ -223,6 +223,18 @@ namespace CourierEmpire.Progression
         {
             BusinessData data = GetBusinessData(businessId);
             if (!CanUpgradeBusiness(data, out _)) return false;
+
+            // Gercek bina yoneticisi varsa yukseltmeyi dogrudan ona yonlendir (tek kaynak & cift ucret engeli)
+            if (TryForwardUpgradeToLiveManager(businessId, out bool handled))
+            {
+                if (!handled) return false;
+                int liveLvl = GetLiveWorldLevel(businessId);
+                SyncFromWorldBuilding(businessId, liveLvl > 0 ? liveLvl : GetBusinessLevel(businessId) + 1);
+                ExperienceManager.Instance?.AwardBusinessUpgradeXp();
+                SaveManager.Instance?.SaveGame();
+                return true;
+            }
+
             double cost = GetUpgradeCost(data);
             if (!EconomyManager.Instance.SpendMoney(cost)) return false;
 
@@ -240,6 +252,36 @@ namespace CourierEmpire.Progression
             OnBusinessesChanged?.Invoke();
             SaveManager.Instance?.SaveGame();
             return true;
+        }
+
+        private static bool TryForwardUpgradeToLiveManager(string businessId, out bool succeeded)
+        {
+            succeeded = false;
+            switch (businessId)
+            {
+                case "biz_depot":
+                    if (Warehouse.WarehouseManager.Instance == null) return false;
+                    succeeded = Warehouse.WarehouseManager.Instance.TryUpgradeWarehouse();
+                    return true;
+                case "biz_vehicle_gallery":
+                    if (Vehicles.FleetManager.Instance == null) return false;
+                    succeeded = Vehicles.FleetManager.Instance.TryUpgradeGallery();
+                    return true;
+                case "biz_car_wash":
+                    if (CarWash.CarWashManager.Instance == null) return false;
+                    succeeded = CarWash.CarWashManager.Instance.TryUpgradeBuilding();
+                    return true;
+                case "biz_repair_shop":
+                    if (RepairShop.RepairShopManager.Instance == null) return false;
+                    succeeded = RepairShop.RepairShopManager.Instance.TryUpgradeShop(out _);
+                    return true;
+                case "biz_fuel_station":
+                    if (World.FuelStationManager.Instance == null) return false;
+                    succeeded = World.FuelStationManager.Instance.TryUpgradeStation();
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         /// <summary>

@@ -155,10 +155,13 @@ namespace CourierEmpire.RepairShop
                 return false;
             }
 
+            int reqLvl = Progression.Unlocks.UnlockService.Instance != null
+                ? Progression.Unlocks.UnlockService.Instance.GetRequiredPlayerLevelFallback("feat_repair_shop", SHOP_REQUIRED_PLAYER_LEVEL)
+                : SHOP_REQUIRED_PLAYER_LEVEL;
             int pLvl = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
-            if (pLvl < SHOP_REQUIRED_PLAYER_LEVEL)
+            if (pLvl < reqLvl)
             {
-                reason = $"Sv.{SHOP_REQUIRED_PLAYER_LEVEL} Gerekli";
+                reason = $"Sv.{reqLvl} Gerekli";
                 return false;
             }
 
@@ -365,6 +368,12 @@ namespace CourierEmpire.RepairShop
 
         public bool TryStartVehicleRepair(string unitId, out string message)
         {
+            if (World.BuildingConstructionManager.Instance != null
+                && !World.BuildingConstructionManager.Instance.IsConstructed(World.WorldBuildingKind.Workshop))
+            {
+                message = "Önce Tamir Atölyesini inşa etmelisin.";
+                return false;
+            }
             if (!IsOwned)
             {
                 message = "Önce Tamir Atölyesini satın almalısın.";

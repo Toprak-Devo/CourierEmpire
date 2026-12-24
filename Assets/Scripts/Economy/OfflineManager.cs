@@ -16,7 +16,7 @@ namespace CourierEmpire.Economy
         [Header("Offline Kazanc Ayarlari")]
         [SerializeField] private double maxOfflineSeconds = 4 * 3600;
         [SerializeField] private double minOfflineSecondsToShowPopup = 30;
-        [SerializeField] private float offlineEfficiencyRate = 0.16f;
+        [SerializeField] private float offlineEfficiencyRate = 0.45f;
 
         public event Action<TimeSpan, double> OnOfflineEarningsCalculated;
         public event Action<OfflineReportData> OnOfflineReportCalculated;

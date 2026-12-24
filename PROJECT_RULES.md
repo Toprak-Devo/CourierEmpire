@@ -17,7 +17,7 @@
 ## Aktif Çekirdek Yapılar
 - `UnlockService` / `IUnlockCondition` / `UnlockDefinitionSO` / `UnlockStatePOCO`: Veri odaklı kilit sistemi (`OnFeatureUnlocked`, `OnUnlockProgressChanged`).
 - `UnlockFeedbackUI` / `UnlockLockedPopupUI`: Kilitli silüet+"?", koşul ilerleme popup'ı, sonraki hedef ve açılış kutlaması.
-- `PlayerLevelSystem` / `UnlockManager`: Oyuncu seviye, XP, unvan ve özellik kilit köprüsü.
+- `PlayerLevelSystem` / `UnlockManager` / `LoginStreakManager`: Oyuncu seviye, XP, unvan, özellik kilit köprüsü ve 7 günlük giriş serisi.
 - `EconomyManager` / `OfflineManager`: Bakiye, gelir çarpanı ve çevrimdışı kazanç.
 - `FleetManager` / `DriverManager` / `DeliveryManager`: Filo, şoför atama ve teslimat akışı.
 - `WarehouseManager` / `FuelStationManager` / `BuildingVisualStageController` / `BuildingConstructionManager` / `ConstructionSitePlot` / `BuildingConstructionFX`: 6 binada seviye bazlı 3D geçiş, harabe inşaat etkileşimi ve toz+bounce efektleri.
@@ -29,6 +29,6 @@
 - `ResearchService` / `ResearchConfigSO` / `ResearchStatePOCO`: Atölye merkezli Hız/Kalite/Hacim Ar-Ge ağacı, dal-dışlama ve ücretli sıfırlama (`OnResearchCompleted`, `OnResearchReset`).
 - `DispatchService` / `DispatchConfigSO` / `DispatchStatePOCO`: Süreli acil sevkiyat, manuel eşleşme bonusu ve araştırma destekli oto-atama (`OnDispatchOrdersChanged`, `OnDispatchResolved`).
 - `EconomyDepthService` / `EconomyDepthConfigSO` / `ICurrencyWalletHook`: Yedek parça tedarik zinciri, yakıt dalgalanması ve saatlik denge debug raporu (`OnSparePartsChanged`).
-- `LeagueAndCollectionService` / `IPlatformSocialService`: Sunucusuz haftalık AI lig, başarım ve koleksiyon albümü (`OnLeagueUpdated`, `OnAchievementUnlocked`).
+- `LeagueAndCollectionService` / `LeaderboardManager` / `LeaderboardUI` / `IPlatformSocialService`: Sunucusuz haftalık AI lig, şehir sıralaması, başarım ve koleksiyon albümü (`OnLeagueUpdated`, `OnLeaderboardChanged`).
 - `FranchiseService` / `FranchiseConfigSO` / `FranchiseStatePOCO`: Prestige / Marka Puanı, çoklu şehir kuralları ve mini hikâye diyalogları (`OnPrestigeTriggered`).
 - `ModernUIKit` / `TopBarModernizer` / `WarningPopupUI` / `UIThemeConfig` / `UIManager`: Ortak UGUI bileşenleri, modern üst bar, uyarı pop-up'ı, Inter font sistemi ve ekran yönetimi.

@@ -204,7 +204,7 @@ namespace CourierEmpire.EditorTools
             BuildingVisualStageController ctrl = container.AddComponent<BuildingVisualStageController>();
             ctrl.Configure(sp.Source, sp.MarkerName, sp.BlockCenter, entries);
 
-            if (sp.Source != BuildingStageSource.CityHQ)
+            if (sp.Source != BuildingStageSource.Depot && sp.Source != BuildingStageSource.AutoGallery)
             {
                 PrepareUrpMaterialsForFbx(RuinFbxPath, "Assets/Blenders/insaat/Materials");
                 GameObject ruinFbx = AssetDatabase.LoadAssetAtPath<GameObject>(RuinFbxPath);

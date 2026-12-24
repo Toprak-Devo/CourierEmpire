@@ -68,8 +68,7 @@ namespace CourierEmpire.World
             SubscribeEvents();
             RefreshBadgeState();
 
-            if (_kind != WorldBuildingKind.CityHQ
-                && BuildingConstructionManager.EnsureInstance() != null
+            if (BuildingConstructionManager.EnsureInstance() != null
                 && !BuildingConstructionManager.Instance.IsConstructed(_kind))
             {
                 gameObject.SetActive(false);
@@ -190,6 +189,8 @@ namespace CourierEmpire.World
                 PlayerLevelSystem.Instance.OnLevelUp += HandleLevelUp;
             if (FuelStationManager.Instance != null)
                 FuelStationManager.Instance.OnFuelStationStateChanged += RefreshBadgeState;
+            if (BusinessManager.Instance != null)
+                BusinessManager.Instance.OnBusinessesChanged += RefreshBadgeState;
         }
 
         private void UnsubscribeEvents()
@@ -211,6 +212,8 @@ namespace CourierEmpire.World
                 PlayerLevelSystem.Instance.OnLevelUp -= HandleLevelUp;
             if (FuelStationManager.Instance != null)
                 FuelStationManager.Instance.OnFuelStationStateChanged -= RefreshBadgeState;
+            if (BusinessManager.Instance != null)
+                BusinessManager.Instance.OnBusinessesChanged -= RefreshBadgeState;
         }
 
         private void HandleMoneyChanged(double _) => RefreshBadgeState();
@@ -264,10 +267,15 @@ namespace CourierEmpire.World
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
-            if (_kind != WorldBuildingKind.CityHQ
-                && BuildingConstructionManager.Instance != null
+            if (BuildingConstructionManager.Instance != null
                 && !BuildingConstructionManager.Instance.IsConstructed(_kind))
+            {
+                if (!BuildingConstructionManager.Instance.IsUnlockedForConstruction(_kind, out int reqLvl))
+                    WarningPopupUI.ShowLockedBuilding(reqLvl);
+                else
+                    WarningPopupUI.ShowNotBuilt();
                 return;
+            }
 
             AudioManager.Instance?.PlayClick();
             if (_kind == WorldBuildingKind.AutoGallery && VehicleGalleryModal.Instance != null)

@@ -84,16 +84,43 @@ namespace CourierEmpire.Simulation
 
         private void TrySubscribe()
         {
-            if (_subscribed || CompanySimulationManager.Instance == null) return;
-            CompanySimulationManager.Instance.OnDeliveryOutcomeRecorded += HandleDeliveryOutcome;
-            _subscribed = true;
+            if (_subscribed) return;
+            if (CompanySimulationManager.Instance != null)
+                CompanySimulationManager.Instance.OnDeliveryOutcomeRecorded += HandleDeliveryOutcome;
+            if (FleetManager.Instance != null)
+                FleetManager.Instance.OnFleetChanged += HandleStateChangedForSync;
+            if (PlayerLevelSystem.Instance != null)
+                PlayerLevelSystem.Instance.OnLevelUp += HandleLevelUpForSync;
+            if (EconomyManager.Instance != null)
+                EconomyManager.Instance.OnMoneyChanged += HandleMoneyChangedForSync;
+            if (World.BuildingConstructionManager.Instance != null)
+                World.BuildingConstructionManager.Instance.OnBuildingConstructed += HandleBuildingConstructedForGoals;
+            _subscribed = CompanySimulationManager.Instance != null;
         }
 
         private void Unsubscribe()
         {
-            if (!_subscribed || CompanySimulationManager.Instance == null) return;
-            CompanySimulationManager.Instance.OnDeliveryOutcomeRecorded -= HandleDeliveryOutcome;
+            if (!_subscribed) return;
+            if (CompanySimulationManager.Instance != null)
+                CompanySimulationManager.Instance.OnDeliveryOutcomeRecorded -= HandleDeliveryOutcome;
+            if (FleetManager.Instance != null)
+                FleetManager.Instance.OnFleetChanged -= HandleStateChangedForSync;
+            if (PlayerLevelSystem.Instance != null)
+                PlayerLevelSystem.Instance.OnLevelUp -= HandleLevelUpForSync;
+            if (EconomyManager.Instance != null)
+                EconomyManager.Instance.OnMoneyChanged -= HandleMoneyChangedForSync;
+            if (World.BuildingConstructionManager.Instance != null)
+                World.BuildingConstructionManager.Instance.OnBuildingConstructed -= HandleBuildingConstructedForGoals;
             _subscribed = false;
+        }
+
+        private void HandleStateChangedForSync() => SyncCumulativeProgress();
+        private void HandleLevelUpForSync(LevelUpEventArgs _) => SyncCumulativeProgress();
+        private void HandleMoneyChangedForSync(double _) => SyncCumulativeProgress();
+        private void HandleBuildingConstructedForGoals(World.WorldBuildingKind _)
+        {
+            if (EnsurePeriodGoalsComplete(GoalPeriod.Daily))
+                OnRetentionStateChanged?.Invoke();
         }
 
         public void EnsureInitialized()
@@ -131,7 +158,6 @@ namespace CourierEmpire.Simulation
             {
                 _syncTimer = 0f;
                 RefreshDailyWeeklyCyclesIfNeeded();
-                SyncCumulativeProgress();
             }
         }
 
@@ -223,12 +249,43 @@ namespace CourierEmpire.Simulation
             PopulateGoalsForPeriod(period);
         }
 
+        private static double GetEstimatedAvgTripIncome(int lvl)
+        {
+            float vehMult = FleetManager.Instance != null ? FleetManager.Instance.CurrentVehicleRewardMultiplier : 1f;
+            double baseReward = 220.0 * Math.Pow(1.16, Math.Max(0, lvl - 1)) * Math.Max(1f, vehMult);
+            return Math.Max(150.0, baseReward);
+        }
+
+        private static int GetXpToNextLevel(int lvl)
+        {
+            if (PlayerLevelSystem.Instance != null && PlayerLevelSystem.Instance.XpToNextLevel > 0)
+                return PlayerLevelSystem.Instance.XpToNextLevel;
+            return Math.Max(100, (int)Math.Round(180.0 * Math.Pow(1.28, Math.Max(0, lvl - 1))));
+        }
+
+        private static double CalcDynamicCash(double avgTripIncome, double multiplier)
+        {
+            double raw = avgTripIncome * multiplier;
+            double rounded = Math.Round(raw / 50.0) * 50.0;
+            return Math.Max(50.0, rounded);
+        }
+
+        private static int CalcDynamicXp(int xpToNext, float ratio)
+        {
+            double raw = xpToNext * ratio;
+            int rounded = (int)(Math.Round(raw / 10.0) * 10.0);
+            return Math.Max(15, rounded);
+        }
+
         private void PopulateGoalsForPeriod(GoalPeriod period)
         {
             int lvl = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
+            double avgTrip = GetEstimatedAvgTripIncome(lvl);
+            int xpNext = GetXpToNextLevel(lvl);
 
             if (period == GoalPeriod.Daily)
             {
+                // 1. Galeri & Depo Seviye 1 Gorevleri: Para %30-%50, XP %5-%8
                 AddGoalIfMissing(new TimedGoalRecord
                 {
                     goalId = $"daily_del10_{_lastDailyUtcDay}",
@@ -237,8 +294,8 @@ namespace CourierEmpire.Simulation
                     period = (int)GoalPeriod.Daily,
                     goalType = (int)GoalType.Deliveries,
                     targetValue = 10,
-                    cashReward = Math.Round((220 + lvl * 35) / 25.0) * 25.0,
-                    xpReward = 75,
+                    cashReward = CalcDynamicCash(avgTrip, 0.35),
+                    xpReward = CalcDynamicXp(xpNext, 0.06f),
                     gemReward = 3
                 });
 
@@ -250,8 +307,8 @@ namespace CourierEmpire.Simulation
                     period = (int)GoalPeriod.Daily,
                     goalType = (int)GoalType.Deliveries,
                     targetValue = 20,
-                    cashReward = Math.Round((380 + lvl * 55) / 25.0) * 25.0,
-                    xpReward = 120,
+                    cashReward = CalcDynamicCash(avgTrip, 0.45),
+                    xpReward = CalcDynamicXp(xpNext, 0.07f),
                     gemReward = 5
                 });
 
@@ -263,12 +320,12 @@ namespace CourierEmpire.Simulation
                     period = (int)GoalPeriod.Daily,
                     goalType = (int)GoalType.Deliveries,
                     targetValue = 35,
-                    cashReward = Math.Round((620 + lvl * 80) / 25.0) * 25.0,
-                    xpReward = 160,
+                    cashReward = CalcDynamicCash(avgTrip, 0.50),
+                    xpReward = CalcDynamicXp(xpNext, 0.08f),
                     gemReward = 6
                 });
 
-                double revTarget = Math.Round((900 + lvl * 220) / 50.0) * 50.0;
+                double revTarget = Math.Round((avgTrip * 6.0) / 50.0) * 50.0;
                 AddGoalIfMissing(new TimedGoalRecord
                 {
                     goalId = $"daily_rev_{_lastDailyUtcDay}",
@@ -277,8 +334,8 @@ namespace CourierEmpire.Simulation
                     period = (int)GoalPeriod.Daily,
                     goalType = (int)GoalType.Revenue,
                     targetValue = revTarget,
-                    cashReward = Math.Round((420 + lvl * 65) / 25.0) * 25.0,
-                    xpReward = 130,
+                    cashReward = CalcDynamicCash(avgTrip, 0.40),
+                    xpReward = CalcDynamicXp(xpNext, 0.07f),
                     gemReward = 5
                 });
 
@@ -290,8 +347,8 @@ namespace CourierEmpire.Simulation
                     period = (int)GoalPeriod.Daily,
                     goalType = (int)GoalType.DistinctRegionsDelivered,
                     targetValue = 3,
-                    cashReward = Math.Round((480 + lvl * 65) / 25.0) * 25.0,
-                    xpReward = 145,
+                    cashReward = CalcDynamicCash(avgTrip, 0.45),
+                    xpReward = CalcDynamicXp(xpNext, 0.08f),
                     gemReward = 6
                 });
 
@@ -303,8 +360,8 @@ namespace CourierEmpire.Simulation
                     period = (int)GoalPeriod.Daily,
                     goalType = (int)GoalType.HighSatisfactionDeliveries,
                     targetValue = 5,
-                    cashReward = Math.Round((320 + lvl * 45) / 25.0) * 25.0,
-                    xpReward = 100,
+                    cashReward = CalcDynamicCash(avgTrip, 0.38),
+                    xpReward = CalcDynamicXp(xpNext, 0.06f),
                     gemReward = 4
                 });
 
@@ -316,23 +373,86 @@ namespace CourierEmpire.Simulation
                     period = (int)GoalPeriod.Daily,
                     goalType = (int)GoalType.UrgentDeliveries,
                     targetValue = 2,
-                    cashReward = Math.Round((520 + lvl * 70) / 25.0) * 25.0,
-                    xpReward = 150,
+                    cashReward = CalcDynamicCash(avgTrip, 0.50),
+                    xpReward = CalcDynamicXp(xpNext, 0.08f),
                     gemReward = 6
                 });
 
-                AddGoalIfMissing(new TimedGoalRecord
+                // 2. Benzin Istasyonu (Lv.3, isBuilt == true): Para %50-%70, XP %8-%12
+                bool isFuelBuilt = World.BuildingConstructionManager.Instance != null
+                    && World.BuildingConstructionManager.Instance.IsConstructed(World.WorldBuildingKind.FuelStation);
+                if (isFuelBuilt)
                 {
-                    goalId = $"daily_fuel1_{_lastDailyUtcDay}",
-                    titleTR = "Depo Dolumu",
-                    descriptionTR = "Bir araç için yakıt doldur.",
-                    period = (int)GoalPeriod.Daily,
-                    goalType = (int)GoalType.VehicleRefuels,
-                    targetValue = 1,
-                    cashReward = Math.Round((200 + lvl * 30) / 25.0) * 25.0,
-                    xpReward = 65,
-                    gemReward = 3
-                });
+                    AddGoalIfMissing(new TimedGoalRecord
+                    {
+                        goalId = $"daily_fuel1_{_lastDailyUtcDay}",
+                        titleTR = "Depo Dolumu",
+                        descriptionTR = "Bir araç için yakıt doldur.",
+                        period = (int)GoalPeriod.Daily,
+                        goalType = (int)GoalType.VehicleRefuels,
+                        targetValue = 1,
+                        cashReward = CalcDynamicCash(avgTrip, 0.60),
+                        xpReward = CalcDynamicXp(xpNext, 0.10f),
+                        gemReward = 3
+                    });
+                }
+
+                // 3. Oto Yikama (Lv.5, isBuilt == true): Para %70-%90, XP %10-%14
+                bool isWashBuilt = World.BuildingConstructionManager.Instance != null
+                    && World.BuildingConstructionManager.Instance.IsConstructed(World.WorldBuildingKind.CarWash);
+                if (isWashBuilt)
+                {
+                    AddGoalIfMissing(new TimedGoalRecord
+                    {
+                        goalId = $"daily_wash_clean_{_lastDailyUtcDay}",
+                        titleTR = "Parlak Filo",
+                        descriptionTR = "Yüksek memnuniyetle 3 teslimat tamamla.",
+                        period = (int)GoalPeriod.Daily,
+                        goalType = (int)GoalType.HighSatisfactionDeliveries,
+                        targetValue = 3,
+                        cashReward = CalcDynamicCash(avgTrip, 0.80),
+                        xpReward = CalcDynamicXp(xpNext, 0.12f),
+                        gemReward = 4
+                    });
+                }
+
+                // 4. Atolye (Lv.8, isBuilt == true): Para 1.0x-1.4x, XP %12-%16
+                bool isWorkshopBuilt = World.BuildingConstructionManager.Instance != null
+                    && World.BuildingConstructionManager.Instance.IsConstructed(World.WorldBuildingKind.Workshop);
+                if (isWorkshopBuilt)
+                {
+                    AddGoalIfMissing(new TimedGoalRecord
+                    {
+                        goalId = $"daily_ws_upg_{_lastDailyUtcDay}",
+                        titleTR = "Atölye Bakım & Yükseltme",
+                        descriptionTR = "Bir araç veya filo yükseltmesi gerçekleştir.",
+                        period = (int)GoalPeriod.Daily,
+                        goalType = (int)GoalType.VehicleUpgrades,
+                        targetValue = 1,
+                        cashReward = CalcDynamicCash(avgTrip, 1.20),
+                        xpReward = CalcDynamicXp(xpNext, 0.14f),
+                        gemReward = 5
+                    });
+                }
+
+                // 5. Sehir Merkezi / City HQ (Lv.12, isBuilt == true): Para 1.5x-2.5x, XP %15-%20
+                bool isHqBuilt = World.BuildingConstructionManager.Instance != null
+                    && World.BuildingConstructionManager.Instance.IsConstructed(World.WorldBuildingKind.CityHQ);
+                if (isHqBuilt)
+                {
+                    AddGoalIfMissing(new TimedGoalRecord
+                    {
+                        goalId = $"daily_hq_rev_{_lastDailyUtcDay}",
+                        titleTR = "Merkez Gelir Hedefi",
+                        descriptionTR = "Şehir Merkezi yönetimiyle günlük ciro hedefini yakala.",
+                        period = (int)GoalPeriod.Daily,
+                        goalType = (int)GoalType.Revenue,
+                        targetValue = Math.Round((avgTrip * 12.0) / 50.0) * 50.0,
+                        cashReward = CalcDynamicCash(avgTrip, 2.00),
+                        xpReward = CalcDynamicXp(xpNext, 0.18f),
+                        gemReward = 6
+                    });
+                }
 
                 AddGoalIfMissing(new TimedGoalRecord
                 {

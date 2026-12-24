@@ -284,9 +284,10 @@ namespace CourierEmpire.UI
                 gameObject.AddComponent<MapManager>();
             }
 
-            // Kayit sifirlama 2 adimli onay modali + Admin Test butonlari
+            // Kayit sifirlama 2 adimli onay modali + Admin Test + Profil kisayol butonlari
             BuildConfirmResetModal();
             AdminTestPanelUI.AttachToSettings(panelSettingsSub);
+            ProfileShortcutsUI.AttachToProfile(panelProfile, txtProfileStats, btnOpenSettingsSub);
 
             // Gorevler & Alt Menuler acikken ekrandaki bos yere tiklayinca kapatan gorunmez katmanlar
             BuildOutsideClickClosers();

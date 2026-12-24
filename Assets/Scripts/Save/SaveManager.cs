@@ -68,6 +68,17 @@ namespace CourierEmpire.Save
         // Bagimsiz Arac Tamir Atolyesi (v8)
         public RepairShopSaveData repairShopData = new RepairShopSaveData();
 
+        // 7 Gunluk Giris Serisi (Login Streak)
+        public string lastLoginDate = "";
+        public int currentStreakDay = 1;
+        public bool isTodayStreakClaimed = false;
+
+        // Haftalik Sehir Siralamasi (Leaderboard)
+        public string weekStartDate = "";
+        public double weeklyPlayerScore = 0;
+        public int leaderboardSeed = 101;
+        public bool isLastWeekRewardClaimed = true;
+
         // Zaman Damgasi
         public long lastSaveUtcTicks = 0;
     }
@@ -217,6 +228,15 @@ namespace CourierEmpire.Save
 
                 simulationData = simData,
                 repairShopData = RepairShopManager.Instance != null ? RepairShopManager.Instance.ExportSaveData() : new RepairShopSaveData(),
+
+                lastLoginDate = LoginStreakManager.Instance != null ? LoginStreakManager.Instance.LastLoginDate : "",
+                currentStreakDay = LoginStreakManager.Instance != null ? LoginStreakManager.Instance.CurrentStreakDay : 1,
+                isTodayStreakClaimed = LoginStreakManager.Instance != null && LoginStreakManager.Instance.IsTodayClaimed,
+
+                weekStartDate = Simulation.League.LeaderboardManager.Instance != null ? Simulation.League.LeaderboardManager.Instance.WeekStartDate : "",
+                weeklyPlayerScore = Simulation.League.LeaderboardManager.Instance != null ? Simulation.League.LeaderboardManager.Instance.WeeklyPlayerScore : 0,
+                leaderboardSeed = Simulation.League.LeaderboardManager.Instance != null ? Simulation.League.LeaderboardManager.Instance.LeaderboardSeed : 101,
+                isLastWeekRewardClaimed = Simulation.League.LeaderboardManager.Instance == null || Simulation.League.LeaderboardManager.Instance.IsLastWeekRewardClaimed,
 
                 lastSaveUtcTicks = DateTime.UtcNow.Ticks
             };
