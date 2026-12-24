@@ -107,12 +107,45 @@ namespace CourierEmpire.Progression
 
         public bool IsBusinessOwned(string businessId)
         {
+            if (World.BuildingConstructionManager.Instance != null
+                && World.BuildingConstructionManager.Instance.IsConstructedByQuestKey(businessId))
+                return true;
             return _records.TryGetValue(businessId, out var rec) && rec.isOwned && rec.level > 0;
         }
 
         public int GetBusinessLevel(string businessId)
         {
+            int live = GetLiveWorldLevel(businessId);
+            if (live > 0 && IsBusinessOwned(businessId))
+            {
+                if (_records.TryGetValue(businessId, out var existing) && existing != null)
+                {
+                    int synced = Mathf.Max(existing.level, live);
+                    existing.level = synced;
+                    return synced;
+                }
+                return live;
+            }
             return _records.TryGetValue(businessId, out var rec) && rec.isOwned ? Mathf.Max(1, rec.level) : 0;
+        }
+
+        private static int GetLiveWorldLevel(string businessId)
+        {
+            switch (businessId)
+            {
+                case "biz_depot":
+                    return Warehouse.WarehouseManager.Instance != null ? Warehouse.WarehouseManager.Instance.WarehouseLevel : 0;
+                case "biz_vehicle_gallery":
+                    return Vehicles.FleetManager.Instance != null ? Vehicles.FleetManager.Instance.GalleryLevel : 0;
+                case "biz_car_wash":
+                    return CarWash.CarWashManager.Instance != null ? CarWash.CarWashManager.Instance.BuildingLevel : 0;
+                case "biz_repair_shop":
+                    return RepairShop.RepairShopManager.Instance != null ? RepairShop.RepairShopManager.Instance.ShopLevel : 0;
+                case "biz_fuel_station":
+                    return World.FuelStationManager.Instance != null ? World.FuelStationManager.Instance.StationLevel : 0;
+                default:
+                    return 0;
+            }
         }
 
         public int GetOwnedBusinessCount()
@@ -180,6 +213,7 @@ namespace CourierEmpire.Progression
 
             AudioManager.Instance?.PlayUpgrade();
             ExperienceManager.Instance?.AwardBusinessPurchaseXp();
+            World.BuildingConstructionManager.Instance?.MarkConstructedFromBusiness(businessId);
             OnBusinessesChanged?.Invoke();
             SaveManager.Instance?.SaveGame();
             return true;
@@ -192,13 +226,38 @@ namespace CourierEmpire.Progression
             double cost = GetUpgradeCost(data);
             if (!EconomyManager.Instance.SpendMoney(cost)) return false;
 
-            _records[businessId].level++;
+            int nextLvl = GetBusinessLevel(businessId) + 1;
+            if (!_records.TryGetValue(businessId, out var rec) || rec == null)
+                _records[businessId] = new OwnedBusinessRecord { businessId = businessId, isOwned = true, level = nextLvl };
+            else
+            {
+                rec.isOwned = true;
+                rec.level = nextLvl;
+            }
 
             AudioManager.Instance?.PlayUpgrade();
             ExperienceManager.Instance?.AwardBusinessUpgradeXp();
             OnBusinessesChanged?.Invoke();
             SaveManager.Instance?.SaveGame();
             return true;
+        }
+
+        /// <summary>
+        /// Ana ekran / 3D harita uzerindeki insaat ve yukseltmeleri Lojistik Yonetim Ekraniyla esler.
+        /// </summary>
+        public void SyncFromWorldBuilding(string businessId, int level)
+        {
+            if (string.IsNullOrEmpty(businessId) || level <= 0) return;
+            if (!_records.TryGetValue(businessId, out var rec) || rec == null)
+            {
+                _records[businessId] = new OwnedBusinessRecord { businessId = businessId, isOwned = true, level = level };
+            }
+            else
+            {
+                rec.isOwned = true;
+                if (level > rec.level) rec.level = level;
+            }
+            OnBusinessesChanged?.Invoke();
         }
 
         public BusinessData GetBusinessData(string businessId)

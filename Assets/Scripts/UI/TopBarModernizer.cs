@@ -33,7 +33,7 @@ namespace CourierEmpire.UI
                 "Gem_Icon", "gem", ColGemPurple,
                 "Txt_Gems", ColGemText,
                 "Btn_AddGems", ModernPalette.UpgradeBlue);
-            StyleDailyGiftButton(topHud.Find("Btn_DailyGift"));
+            StyleDailyGiftButton(topHud.Find("Btn_DailyGift"), canvasRoot);
         }
 
         private static void EnsureHudBackdrop(Transform topHud)
@@ -209,9 +209,23 @@ namespace CourierEmpire.UI
             }
         }
 
-        private static void StyleDailyGiftButton(Transform giftTr)
+        private static void StyleDailyGiftButton(Transform giftTr, Transform canvasRoot)
         {
             if (giftTr == null) return;
+
+            // Memnuniyet gostergesinin (y: 0.854..0.899) altina tasi -> hicbir zaman cakismaz!
+            if (canvasRoot != null && giftTr.parent != canvasRoot)
+                giftTr.SetParent(canvasRoot, false);
+
+            RectTransform rt = giftTr.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(0.64f, 0.788f);
+                rt.anchorMax = new Vector2(0.98f, 0.842f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+            }
+            giftTr.SetAsLastSibling();
 
             Image img = giftTr.GetComponent<Image>();
             if (img != null)
@@ -231,17 +245,51 @@ namespace CourierEmpire.UI
             Transform oldIcon = giftTr.Find("Icon");
             if (oldIcon != null)
             {
+                RectTransform irt = oldIcon.GetComponent<RectTransform>();
+                if (irt != null)
+                {
+                    irt.anchorMin = new Vector2(0.06f, 0.16f);
+                    irt.anchorMax = new Vector2(0.24f, 0.84f);
+                    irt.offsetMin = Vector2.zero;
+                    irt.offsetMax = Vector2.zero;
+                }
                 Image oldImg = oldIcon.GetComponent<Image>();
                 Sprite giftSpr = UIKenneyIcons.Get("gift");
                 if (oldImg != null && giftSpr != null)
                 {
                     oldImg.sprite = giftSpr;
                     oldImg.color = Color.white;
+                    oldImg.type = Image.Type.Simple;
                     oldImg.preserveAspect = true;
                 }
             }
 
-            StyleTextCrisp(giftTr.Find("Lbl"), Color.white, UIFontWeight.Bold);
+            Transform lblTr = giftTr.Find("Lbl");
+            if (lblTr != null)
+            {
+                RectTransform lrt = lblTr.GetComponent<RectTransform>();
+                if (lrt != null)
+                {
+                    lrt.anchorMin = new Vector2(0.25f, 0.06f);
+                    lrt.anchorMax = new Vector2(0.95f, 0.94f);
+                    lrt.offsetMin = Vector2.zero;
+                    lrt.offsetMax = Vector2.zero;
+                }
+                Text t = lblTr.GetComponent<Text>();
+                if (t != null)
+                {
+                    Font f = UITheme.GetFont(UIFontWeight.Bold);
+                    if (f != null) t.font = f;
+                    t.color = Color.white;
+                    t.alignment = TextAnchor.MiddleCenter;
+                    t.resizeTextForBestFit = false;
+                    t.fontSize = 24;
+                    t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    t.verticalOverflow = VerticalWrapMode.Overflow;
+                    Outline ol = t.GetComponent<Outline>();
+                    if (ol != null) ol.enabled = false;
+                }
+            }
         }
 
         private static void ApplyPillFrame(Transform pill)

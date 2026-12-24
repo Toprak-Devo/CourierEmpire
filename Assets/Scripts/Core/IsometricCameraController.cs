@@ -8,6 +8,8 @@ namespace CourierEmpire.Core
     [RequireComponent(typeof(Camera))]
     public class IsometricCameraController : MonoBehaviour
     {
+        public static IsometricCameraController Instance { get; private set; }
+
         [Header("Ekran Uyum Ayarlari")]
         [SerializeField] private float referenceAspect = 9f / 16f;
         [SerializeField] private float baseOrthographicSize = 24f;
@@ -32,14 +34,51 @@ namespace CourierEmpire.Core
         private bool _isPinching;
         private float _lastPinchDistance;
 
+        private bool _isAutoFocusing;
+        private Vector3 _focusTargetPos;
+        private float _focusSpeed = 5.5f;
+
         private void Awake()
         {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+
             _camera = GetComponent<Camera>();
             _camera.orthographic = true;
 
             SanitizeSerializedSettings();
             AdjustForAspectRatio();
             _targetSize = _camera.orthographicSize;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        /// <summary>
+        /// Insaat/yukseltme aninda kamerayi belirtilen dunya noktasina yumusakca odaklar ve yakinlastirir.
+        /// Kullanici dokunur/suruklerse otomatik odak iptal edilir.
+        /// </summary>
+        public void FocusAndZoomOnWorldPoint(Vector3 worldPoint, float targetOrthoSize = 12f, float speed = 5.5f)
+        {
+            Vector3 fwd = transform.forward;
+            if (Mathf.Abs(fwd.y) < 0.01f) return;
+
+            float t = (transform.position.y - worldPoint.y) / fwd.y;
+            Vector3 desiredCamPos = worldPoint + fwd * t;
+            desiredCamPos.x = Mathf.Clamp(desiredCamPos.x, panLimitX.x, panLimitX.y);
+            desiredCamPos.z = Mathf.Clamp(desiredCamPos.z, panLimitZ.x, panLimitZ.y);
+            desiredCamPos.y = transform.position.y;
+
+            _focusTargetPos = desiredCamPos;
+            _focusSpeed = Mathf.Max(1.5f, speed);
+            _targetSize = Mathf.Clamp(targetOrthoSize, minZoom, maxZoom);
+            _isAutoFocusing = true;
         }
 
         private void SanitizeSerializedSettings()
@@ -249,6 +288,7 @@ namespace CourierEmpire.Core
 
         private void ApplyPanDelta(Vector2 delta)
         {
+            _isAutoFocusing = false;
             Vector3 right = transform.right;
             right.y = 0f;
             if (right.sqrMagnitude < 0.0001f) return;
@@ -269,9 +309,19 @@ namespace CourierEmpire.Core
 
         private void SmoothZoom()
         {
+            if (_isAutoFocusing)
+            {
+                transform.position = Vector3.Lerp(transform.position, _focusTargetPos, Time.unscaledDeltaTime * _focusSpeed);
+                if ((transform.position - _focusTargetPos).sqrMagnitude < 0.04f)
+                {
+                    transform.position = _focusTargetPos;
+                    _isAutoFocusing = false;
+                }
+            }
+
             if (Mathf.Abs(_camera.orthographicSize - _targetSize) > 0.01f)
             {
-                _camera.orthographicSize = Mathf.Lerp(_camera.orthographicSize, _targetSize, Time.unscaledDeltaTime * 12f);
+                _camera.orthographicSize = Mathf.Lerp(_camera.orthographicSize, _targetSize, Time.unscaledDeltaTime * 10f);
             }
         }
     }

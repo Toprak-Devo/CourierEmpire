@@ -23,4 +23,12 @@
 - `WarehouseManager` / `FuelStationManager` / `BuildingVisualStageController` / `BuildingConstructionManager` / `ConstructionSitePlot` / `BuildingConstructionFX`: 6 binada seviye bazlı 3D geçiş, harabe inşaat etkileşimi ve toz+bounce efektleri.
 - `CompanySimulationManager` / `RetentionAndEventsManager` / `RegionQuestManager`: İtibar, memnuniyet, sözleşme ve günlük/haftalık görevler.
 - `SaveManager`: JSON kayıt/yükleme (v4).
-- `ModernUIKit` / `TopBarModernizer` / `UIThemeConfig` / `UIManager`: Ortak UGUI bileşenleri, modern üst bar, Inter font sistemi ve ekran yönetimi.
+- `LivingWorldEnvironmentService` / `DecorAndCosmeticService` / `LivingWorldConfigSO`: Gün-gece, hava durumu, mobil partikül bütçesi, grid dekor ve kozmetik sink (`OnWeatherChanged`, `OnDecorOrCosmeticChanged`).
+- `StaffRosterService` / `StaffRosterConfigSO` / `StaffRosterStatePOCO`: Filo, Yıkama ve Atölye ortak personel kartları, merge ve özellik sorguları (`OnRosterChanged`, `OnStaffMerged`).
+- `ClientContractService` / `ClientContractConfigSO` / `ClientContractStatePOCO`: Müşteri ilişkileri ve 3 kademeli sözleşmeler (`OnContractsChanged`, `OnContractResolved`, `OnClientRelationshipLevelUp`).
+- `ResearchService` / `ResearchConfigSO` / `ResearchStatePOCO`: Atölye merkezli Hız/Kalite/Hacim Ar-Ge ağacı, dal-dışlama ve ücretli sıfırlama (`OnResearchCompleted`, `OnResearchReset`).
+- `DispatchService` / `DispatchConfigSO` / `DispatchStatePOCO`: Süreli acil sevkiyat, manuel eşleşme bonusu ve araştırma destekli oto-atama (`OnDispatchOrdersChanged`, `OnDispatchResolved`).
+- `EconomyDepthService` / `EconomyDepthConfigSO` / `ICurrencyWalletHook`: Yedek parça tedarik zinciri, yakıt dalgalanması ve saatlik denge debug raporu (`OnSparePartsChanged`).
+- `LeagueAndCollectionService` / `IPlatformSocialService`: Sunucusuz haftalık AI lig, başarım ve koleksiyon albümü (`OnLeagueUpdated`, `OnAchievementUnlocked`).
+- `FranchiseService` / `FranchiseConfigSO` / `FranchiseStatePOCO`: Prestige / Marka Puanı, çoklu şehir kuralları ve mini hikâye diyalogları (`OnPrestigeTriggered`).
+- `ModernUIKit` / `TopBarModernizer` / `WarningPopupUI` / `UIThemeConfig` / `UIManager`: Ortak UGUI bileşenleri, modern üst bar, uyarı pop-up'ı, Inter font sistemi ve ekran yönetimi.

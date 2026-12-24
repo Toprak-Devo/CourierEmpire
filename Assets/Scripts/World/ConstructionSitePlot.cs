@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using CourierEmpire.Audio;
+using CourierEmpire.Core;
 using CourierEmpire.Progression;
 using CourierEmpire.UI;
 
@@ -93,11 +94,14 @@ namespace CourierEmpire.World
             if (_clickCollider != null) _clickCollider.enabled = false;
             if (_iconCanvasTr != null) _iconCanvasTr.gameObject.SetActive(false);
 
+            // Insaat alanina yumusakca odaklan ve yakinlastir
+            IsometricCameraController.Instance?.FocusAndZoomOnWorldPoint(plotCenter, 12.5f, 5.2f);
+
             BuildingConstructionFX.PlayUpgradeTransition(
                 ruinModel,
                 level1Model,
                 plotCenter,
-                1.0f,
+                1.15f,
                 () => SetWorldMarkerVisible(true));
         }
 
@@ -167,7 +171,7 @@ namespace CourierEmpire.World
             var mgr = BuildingConstructionManager.EnsureInstance();
             if (!mgr.IsUnlockedForConstruction(buildingKind, out int reqLvl))
             {
-                UIManager.Instance?.ShowToast($"Seviye {reqLvl}'te Açılır");
+                WarningPopupUI.ShowLockedBuilding(reqLvl);
                 return;
             }
 

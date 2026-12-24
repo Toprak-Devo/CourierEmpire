@@ -685,8 +685,11 @@ namespace CourierEmpire.CarWash
             VehicleTierConfig tierCfg = FleetManager.Instance.GetTierConfig(veh.tierIndex);
             if (tierCfg != null) tierMult = Mathf.Max(0.5f, tierCfg.dirtAccumulationMultiplier);
 
+            float weatherDirtMult = World.LivingWorld.LivingWorldEnvironmentService.Instance != null
+                ? World.LivingWorld.LivingWorldEnvironmentService.Instance.CurrentWashDirtMultiplier
+                : 1f;
             float prev = veh.dirtiness;
-            veh.dirtiness = Mathf.Clamp(veh.dirtiness + deltaDirt * tierMult, 0f, 100f);
+            veh.dirtiness = Mathf.Clamp(veh.dirtiness + deltaDirt * tierMult * weatherDirtMult, 0f, 100f);
 
             // Cok kirli esigi gecildiyse performans cezasini guncelle
             if (CarWashCalculator.GetDirtinessTier(prev, Config) != CarWashCalculator.GetDirtinessTier(veh.dirtiness, Config))
@@ -696,7 +699,9 @@ namespace CourierEmpire.CarWash
 
             OnVehicleDirtChanged?.Invoke(veh.unitId, veh.dirtiness);
 
-            if (allowAutoEnqueue && AutoWashEnabled && IsCarWashUnlocked(out _, out _) && veh.dirtiness >= AutoWashThreshold)
+            bool isWashBuilt = World.BuildingConstructionManager.Instance == null
+                || World.BuildingConstructionManager.Instance.IsConstructed(World.WorldBuildingKind.CarWash);
+            if (allowAutoEnqueue && isWashBuilt && AutoWashEnabled && IsCarWashUnlocked(out _, out _) && veh.dirtiness >= AutoWashThreshold)
             {
                 TryEnqueueVehicle(veh.unitId, isManual: false);
             }
@@ -742,6 +747,9 @@ namespace CourierEmpire.CarWash
         public bool TryEnqueueVehicle(string unitId, bool isManual = true)
         {
             if (string.IsNullOrEmpty(unitId) || FleetManager.Instance == null) return false;
+            if (World.BuildingConstructionManager.Instance != null
+                && !World.BuildingConstructionManager.Instance.IsConstructed(World.WorldBuildingKind.CarWash))
+                return false;
             if (!IsCarWashUnlocked(out _, out _)) return false;
             if (!isManual && !AutoWashEnabled) return false;
 

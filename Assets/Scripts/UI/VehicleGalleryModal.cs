@@ -36,6 +36,12 @@ namespace CourierEmpire.UI
         private bool _slotsExpandedToSeven;
         private RectTransform _galleryScrollContent;
 
+        // Ust koyu lacivert ozet bandi + Bina Yukseltme butonu (Oto Yikama & Atolye ile ayni duzen)
+        private Text _txtHeaderSummary;
+        private Button _btnHeaderUpgrade;
+        private Image _imgHeaderUpgradeBg;
+        private Text _txtHeaderUpgradeLabel;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -83,10 +89,32 @@ namespace CourierEmpire.UI
             Transform originalParent = firstCard.parent;
             if (originalParent == null) return;
 
+            // Ust ozet bandi + sagda yesil "BINA Lv.X" butonu (Oto Yikama & Atolye ile ayni tasarim)
+            if (originalParent.Find("Gallery_SummaryUpgradeBar") == null)
+            {
+                Image sumBar = UIStyleHelper.CreatePanel(
+                    originalParent, "Gallery_SummaryUpgradeBar", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                    new Vector2(0.02f, 0.748f), new Vector2(0.98f, 0.844f), false);
+                ModernUIKit.AddSoftShadow(sumBar.gameObject, -2.5f);
+
+                _txtHeaderSummary = UIStyleHelper.CreateLabel(
+                    sumBar.transform, "SummaryTxt", "Bina Sv.1 • Filo: 1/1",
+                    14, 18, Color.white, TextAnchor.MiddleLeft,
+                    new Vector2(0.025f, 0.08f), new Vector2(0.665f, 0.92f), UIFontWeight.SemiBold);
+
+                _btnHeaderUpgrade = ModernUIKit.CreateModernButton(
+                    sumBar.transform, "BtnHeaderGalleryUpgrade", "BİNA Lv.2\n(₺2.200)",
+                    ModernButtonVariant.Repair,
+                    new Vector2(0.680f, 0.12f), new Vector2(0.980f, 0.88f),
+                    out _txtHeaderUpgradeLabel, null, true, 13, 17);
+                _imgHeaderUpgradeBg = _btnHeaderUpgrade.GetComponent<Image>();
+                _btnHeaderUpgrade.onClick.AddListener(HandleUpgradeGalleryClicked);
+            }
+
             // Mevcut 5 karti kaydirilabilir bir ScrollView icerisine al ve 6. ile 7. tasimacilik turlerini olustur
             _galleryScrollContent = UIStyleHelper.CreateScrollView(
                 originalParent, "Gallery_TierScroll",
-                new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.84f),
+                new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.736f),
                 new Color(0f, 0f, 0f, 0f));
 
             GameObject templateObj = firstCard.gameObject;
@@ -181,6 +209,24 @@ namespace CourierEmpire.UI
             CloseGallery();
         }
 
+        private void HandleUpgradeGalleryClicked()
+        {
+            ActionCheckResult check = ActionRequirementChecker.CheckUpgradeGallery();
+            if (!check.Allowed)
+            {
+                ActionFeedbackManager.ShowBlockedFeedback(check);
+                return;
+            }
+            var fleet = FleetManager.Instance;
+            if (fleet != null && fleet.TryUpgradeGallery())
+            {
+                AudioManager.Instance?.PlayUpgrade();
+                SaveManager.Instance?.SaveGame();
+                UIManager.Instance?.ShowInfoToast($"Oto Galeri Sv.{fleet.GalleryLevel} oldu!");
+                RefreshGallery();
+            }
+        }
+
         private void HandleMoneyChanged(double _)
         {
             if (modalOverlay != null && modalOverlay.activeInHierarchy)
@@ -262,6 +308,33 @@ namespace CourierEmpire.UI
                 int avail = fleet.GetAvailableVehicleCount();
                 txtHeaderLevelInfo.text =
                     $"GALERİ Lv.{fleet.GalleryLevel}  |  FİLO: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots} (Müsait: {avail})";
+            }
+
+            if (_txtHeaderSummary != null)
+            {
+                int avail = fleet.GetAvailableVehicleCount();
+                _txtHeaderSummary.text =
+                    $"Bina Sv.{fleet.GalleryLevel} • Filo: {fleet.TotalOwnedVehicles}/{fleet.MaxVehicleSlots} (Müsait: {avail})\n" +
+                    $"• Yükseltme ile yeni araç sınıflarının kilidi açılır";
+            }
+            if (_btnHeaderUpgrade != null && _txtHeaderUpgradeLabel != null)
+            {
+                int maxGalLvl = fleet.VehicleTiers != null && fleet.VehicleTiers.Count > 0 ? fleet.VehicleTiers.Count : 5;
+                bool isMaxGal = fleet.GalleryLevel >= maxGalLvl;
+                bool canUpGal = fleet.CanUpgradeGallery(out _);
+                double galCost = fleet.GetGalleryUpgradeCost();
+
+                _btnHeaderUpgrade.interactable = !isMaxGal;
+                _txtHeaderUpgradeLabel.text = isMaxGal
+                    ? "MAX\nSEVİYE"
+                    : $"BİNA Lv.{fleet.GalleryLevel + 1}\n(₺{galCost:N0})";
+                _txtHeaderUpgradeLabel.color = isMaxGal ? ModernPalette.TextMuted : Color.white;
+                if (_imgHeaderUpgradeBg != null)
+                {
+                    _imgHeaderUpgradeBg.color = isMaxGal
+                        ? ModernPalette.DisabledGray
+                        : (canUpGal ? ModernPalette.RepairGreen : UIPalette.SlateInactive);
+                }
             }
 
             var tiers = fleet.VehicleTiers;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using CourierEmpire.Audio;
 
@@ -14,6 +15,8 @@ namespace CourierEmpire.World
     {
         private static BuildingConstructionFX _instance;
         private static Material _cachedDustMat;
+        private static Texture2D _cachedDustTex;
+        private static readonly Dictionary<Transform, Vector3> OriginalScales = new Dictionary<Transform, Vector3>(32);
 
         private static readonly AnimationCurve BounceCurve = new AnimationCurve(
             new Keyframe(0.00f, 0.00f),
@@ -60,7 +63,7 @@ namespace CourierEmpire.World
             if (oldModel != null && oldModel.activeSelf)
             {
                 Transform oldTr = oldModel.transform;
-                Vector3 origOldScale = oldTr.localScale;
+                Vector3 origOldScale = GetOrCacheOriginalScale(oldTr);
                 const float shrinkDur = 0.20f;
                 float t = 0f;
 
@@ -83,18 +86,24 @@ namespace CourierEmpire.World
             if (newModel != null)
             {
                 Transform newTr = newModel.transform;
-                Vector3 targetScale = newTr.localScale;
-                if (targetScale.sqrMagnitude < 0.0001f) targetScale = Vector3.one;
+                Vector3 targetScale = GetOrCacheOriginalScale(newTr);
 
                 newTr.localScale = Vector3.zero;
                 newModel.SetActive(true);
 
                 const float growDur = 0.60f;
                 float t = 0f;
+                bool impactDustPlayed = false;
                 while (t < growDur && newTr != null)
                 {
                     t += Time.deltaTime;
-                    float eval = BounceCurve.Evaluate(Mathf.Clamp01(t / growDur));
+                    float norm = Mathf.Clamp01(t / growDur);
+                    if (!impactDustPlayed && norm >= 0.52f)
+                    {
+                        impactDustPlayed = true;
+                        SpawnDustBurst(groundCenter, intensityScale * 0.72f);
+                    }
+                    float eval = BounceCurve.Evaluate(norm);
                     newTr.localScale = targetScale * Mathf.Max(0f, eval);
                     yield return null;
                 }
@@ -103,6 +112,17 @@ namespace CourierEmpire.World
             }
 
             onCompleted?.Invoke();
+        }
+
+        private static Vector3 GetOrCacheOriginalScale(Transform tr)
+        {
+            if (OriginalScales.TryGetValue(tr, out Vector3 cached) && cached.sqrMagnitude > 0.0001f)
+                return cached;
+
+            Vector3 s = tr.localScale;
+            if (s.sqrMagnitude < 0.0001f) s = Vector3.one;
+            OriginalScales[tr] = s;
+            return s;
         }
 
         private static void SpawnDustBurst(Vector3 groundCenter, float scale)
@@ -164,13 +184,34 @@ namespace CourierEmpire.World
         private static Material GetDustMaterial()
         {
             if (_cachedDustMat != null) return _cachedDustMat;
-            Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            Shader sh = Shader.Find("Sprites/Default");
+            if (sh == null) sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             if (sh == null) sh = Shader.Find("Particles/Standard Unlit");
-            if (sh == null) sh = Shader.Find("Sprites/Default");
             _cachedDustMat = new Material(sh);
-            if (_cachedDustMat.HasProperty("_BaseColor"))
-                _cachedDustMat.SetColor("_BaseColor", new Color(0.88f, 0.85f, 0.80f, 0.85f));
+            _cachedDustMat.mainTexture = GetSoftDustTexture();
             return _cachedDustMat;
+        }
+
+        private static Texture2D GetSoftDustTexture()
+        {
+            if (_cachedDustTex != null) return _cachedDustTex;
+            const int sz = 64;
+            _cachedDustTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            _cachedDustTex.wrapMode = TextureWrapMode.Clamp;
+            float half = (sz - 1) * 0.5f;
+            Color[] cols = new Color[sz * sz];
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float d = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half;
+                    float a = Mathf.Clamp01(1f - d);
+                    cols[y * sz + x] = new Color(1f, 1f, 1f, a * a);
+                }
+            }
+            _cachedDustTex.SetPixels(cols);
+            _cachedDustTex.Apply();
+            return _cachedDustTex;
         }
     }
 }

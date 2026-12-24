@@ -2,9 +2,12 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using CourierEmpire.Audio;
 using CourierEmpire.Economy;
+using CourierEmpire.UI;
 using CourierEmpire.Vehicles;
+using CourierEmpire.World;
 
 namespace CourierEmpire.Delivery
 {
@@ -204,37 +207,51 @@ namespace CourierEmpire.Delivery
 
         private WorldBonusCrate CreateCrateVisual()
         {
-            GameObject root = new GameObject("VIP_Gold_Crate");
+            GameObject root = new GameObject("VIP_Coin_Gift");
             root.transform.SetParent(transform);
 
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.transform.SetParent(root.transform);
-            box.transform.localPosition = Vector3.zero;
-            box.transform.localScale = new Vector3(1.15f, 1.15f, 1.15f);
+            GameObject canvasGo = new GameObject("CoinBillboard");
+            canvasGo.transform.SetParent(root.transform, false);
+            canvasGo.transform.localScale = Vector3.one * 0.022f;
 
-            // Ic kupun gereksiz collider'ini kaldir, dis genis collider yeterli
-            Collider innerCol = box.GetComponent<Collider>();
-            if (innerCol != null) Destroy(innerCol);
+            Canvas c = canvasGo.AddComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            c.sortingOrder = 22;
 
-            Renderer r = box.GetComponent<Renderer>();
-            if (r != null)
-            {
-                Shader s = Shader.Find("Universal Render Pipeline/Lit");
-                if (s == null) s = Shader.Find("Sprites/Default");
-                if (s != null)
-                {
-                    _crateMaterial = new Material(s);
-                    _crateMaterial.color = new Color(1f, 0.78f, 0.12f, 1f);
-                    if (_crateMaterial.HasProperty("_Smoothness"))
-                        _crateMaterial.SetFloat("_Smoothness", 0.8f);
-                    r.sharedMaterial = _crateMaterial;
-                }
-            }
+            RectTransform crt = canvasGo.GetComponent<RectTransform>();
+            crt.sizeDelta = new Vector2(110f, 110f);
+
+            // Altin sarisi yuvarlak rozet
+            Image bgCircle = canvasGo.AddComponent<Image>();
+            bgCircle.sprite = WorldBuildingStatusProvider.GetCircleSprite();
+            bgCircle.color = new Color(0.98f, 0.72f, 0.10f, 1f);
+            bgCircle.raycastTarget = false;
+            ModernUIKit.AddSoftShadow(canvasGo, -4f);
+
+            // Ic koyu altin halka
+            GameObject innerGo = new GameObject("InnerRing");
+            innerGo.transform.SetParent(canvasGo.transform, false);
+            Image innerImg = innerGo.AddComponent<Image>();
+            innerImg.sprite = WorldBuildingStatusProvider.GetCircleSprite();
+            innerImg.color = new Color(0.90f, 0.56f, 0.05f, 1f);
+            innerImg.raycastTarget = false;
+            RectTransform irt = innerImg.rectTransform;
+            irt.anchorMin = new Vector2(0.08f, 0.08f);
+            irt.anchorMax = new Vector2(0.92f, 0.92f);
+            irt.offsetMin = Vector2.zero;
+            irt.offsetMax = Vector2.zero;
+
+            // Yuksek kaliteli Para (coin) ikonu
+            UIKenneyIcons.PlaceIcon(
+                canvasGo.transform, "coin", Color.white,
+                new Vector2(0.18f, 0.18f), new Vector2(0.82f, 0.82f), "CoinIcon");
 
             BoxCollider touchCol = root.AddComponent<BoxCollider>();
-            touchCol.size = new Vector3(2.4f, 2.4f, 2.4f);
+            touchCol.size = new Vector3(2.8f, 2.8f, 2.8f);
 
-            return root.AddComponent<WorldBonusCrate>();
+            WorldBonusCrate crate = root.AddComponent<WorldBonusCrate>();
+            crate.SetBillboard(canvasGo.transform);
+            return crate;
         }
     }
 }

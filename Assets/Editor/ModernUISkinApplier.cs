@@ -183,7 +183,7 @@ namespace CourierEmpire.EditorTools
                 Transform dailyGift = topHud.Find("Btn_DailyGift");
                 if (dailyGift != null)
                 {
-                    SetAnchorsUndo(dailyGift, new Vector2(0.68f, -0.58f), new Vector2(1.00f, -0.02f));
+                    SetAnchorsUndo(dailyGift, new Vector2(0.64f, -1.45f), new Vector2(1.00f, -0.78f));
                     updatedCount += ApplySlicedSprite(dailyGift, sprBtnPro, UIPalette.Secondary);
 
                     Transform dgIcon = dailyGift.Find("Icon");

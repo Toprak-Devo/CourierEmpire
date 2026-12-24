@@ -200,7 +200,8 @@ namespace CourierEmpire.UI
         {
             if (_btnBuild != null && !_btnBuild.interactable)
             {
-                AudioManager.Instance?.PlayClick();
+                double money = EconomyManager.Instance != null ? EconomyManager.Instance.CurrentMoney : 0;
+                WarningPopupUI.ShowInsufficientBalance(_activeMeta.BuildCost, money);
                 TriggerShake();
             }
         }

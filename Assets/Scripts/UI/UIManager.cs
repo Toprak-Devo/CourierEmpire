@@ -584,14 +584,25 @@ namespace CourierEmpire.UI
         /// <summary>
         /// Courier Empire tasarim diline uygun, dokunmalari engellemeyen ust bildirim gosterir.
         /// </summary>
+        public void ShowInfoToast(string message, float durationSeconds = 2.4f)
+        {
+            ShowToastInternal(message, ModernPalette.UpgradeBlue, durationSeconds);
+        }
+
         public void ShowToast(string message, bool isWarning = true, float durationSeconds = 2.2f)
+        {
+            Color bg = isWarning ? UIPalette.Danger : ModernPalette.UpgradeBlue;
+            ShowToastInternal(message, bg, durationSeconds);
+        }
+
+        private void ShowToastInternal(string message, Color bgColor, float durationSeconds)
         {
             if (string.IsNullOrEmpty(message)) return;
             if (_toastBannerRoot == null) BuildToastNotificationBanner();
             if (_toastBannerRoot == null) return;
 
             if (_toastBannerBg != null)
-                _toastBannerBg.color = isWarning ? UIPalette.Danger : UIPalette.Success;
+                _toastBannerBg.color = bgColor;
             if (_toastBannerText != null)
                 _toastBannerText.text = message;
 
@@ -1590,6 +1601,8 @@ namespace CourierEmpire.UI
             AudioManager.Instance?.PlayClick();
             if (_confirmResetModal != null) _confirmResetModal.SetActive(false);
             SaveManager.Instance?.ResetSaveData();
+            World.BuildingConstructionManager.Instance?.ResetAllConstructions();
+            World.FuelStationManager.Instance?.ResetStation();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

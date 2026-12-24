@@ -26,6 +26,7 @@ namespace CourierEmpire.World
         private Transform _canvasTr;
         private Image _levelCircleImg;
         private Text _levelText;
+        private Image _upgradeArrowImg;
         private Vector3 _baseLocalPos;
         private Camera _cam;
         private bool _canUpgrade;
@@ -159,7 +160,13 @@ namespace CourierEmpire.World
             nameTxt.color = Color.white;
             nameTxt.alignment = TextAnchor.MiddleCenter;
             nameTxt.raycastTarget = false;
-            UIStyleHelper.SetAnchors(nameTxt.rectTransform, new Vector2(0.26f, 0.08f), new Vector2(0.95f, 0.88f));
+            UIStyleHelper.SetAnchors(nameTxt.rectTransform, new Vector2(0.26f, 0.08f), new Vector2(0.84f, 0.88f));
+
+            // Sag ustte yesil yukari ok rozeti (yalnizca yukseltilebilirken gorunur)
+            _upgradeArrowImg = UIKenneyIcons.PlaceIcon(
+                canvasGo.transform, "up", ModernPalette.RepairGreen,
+                new Vector2(0.83f, 0.22f), new Vector2(0.96f, 0.78f), "UpgradeUpArrow");
+            if (_upgradeArrowImg != null) _upgradeArrowImg.gameObject.SetActive(false);
 
             _canvasTr = canvasGo.transform;
         }
@@ -226,6 +233,12 @@ namespace CourierEmpire.World
                 _levelCircleImg.color = canUpgrade ? ModernPalette.RepairGreen : Color.white;
                 if (!canUpgrade) _levelCircleImg.rectTransform.localScale = Vector3.one;
             }
+
+            if (_upgradeArrowImg != null)
+            {
+                _upgradeArrowImg.gameObject.SetActive(canUpgrade);
+                if (!canUpgrade) _upgradeArrowImg.rectTransform.localScale = Vector3.one;
+            }
         }
 
         private void LateUpdate()
@@ -237,10 +250,11 @@ namespace CourierEmpire.World
                 float bob = Mathf.Sin(Time.time * 2.2f + _baseLocalPos.x) * 0.14f;
                 transform.localPosition = _baseLocalPos + new Vector3(0f, bob, 0f);
 
-                if (_canUpgrade && _levelCircleImg != null)
+                if (_canUpgrade)
                 {
-                    float pulse = 1f + Mathf.Sin(Time.time * 5.2f) * 0.08f;
-                    _levelCircleImg.rectTransform.localScale = Vector3.one * pulse;
+                    float pulse = 1f + Mathf.Sin(Time.time * 5.2f) * 0.09f;
+                    if (_levelCircleImg != null) _levelCircleImg.rectTransform.localScale = Vector3.one * pulse;
+                    if (_upgradeArrowImg != null) _upgradeArrowImg.rectTransform.localScale = Vector3.one * pulse;
                 }
             }
         }
@@ -271,12 +285,12 @@ namespace CourierEmpire.World
                 var fs = FuelStationManager.EnsureInstance();
                 if (fs.TryUpgradeStation())
                 {
-                    UIManager.Instance?.ShowToast($"Benzin İstasyonu Sv.{fs.StationLevel} oldu! (Yakıt -%{fs.FuelDiscountPercent:0})");
+                    UIManager.Instance?.ShowInfoToast($"Benzin İstasyonu Sv.{fs.StationLevel} oldu! (Yakıt -%{fs.FuelDiscountPercent:0})");
                 }
                 else
                 {
                     fs.CanUpgradeStation(out string reason);
-                    UIManager.Instance?.ShowToast($"Benzin İstasyonu Sv.{fs.StationLevel} • {reason}");
+                    UIManager.Instance?.ShowInfoToast($"Benzin İstasyonu Sv.{fs.StationLevel} • {reason}");
                 }
                 return;
             }

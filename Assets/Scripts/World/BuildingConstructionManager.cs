@@ -98,6 +98,19 @@ namespace CourierEmpire.World
             LoadBuiltState();
         }
 
+        private void Start()
+        {
+            // Save/Load sonrasi BusinessManager ile insa edilmis binalari tek seferlik esle
+            if (BusinessManager.Instance == null) return;
+            bool changed = false;
+            for (int i = 0; i < Catalog.Length; i++)
+            {
+                if (BusinessManager.Instance.IsBusinessOwned(Catalog[i].QuestBusinessKey) && _builtSet.Add(Catalog[i].Kind))
+                    changed = true;
+            }
+            if (changed) SaveBuiltState();
+        }
+
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
@@ -172,11 +185,40 @@ namespace CourierEmpire.World
             if (kind == WorldBuildingKind.Workshop)
                 RepairShopManager.Instance?.MarkOwnedFromConstruction();
 
+            BusinessManager.Instance?.SyncFromWorldBuilding(meta.QuestBusinessKey, 1);
+
             if (PlayerLevelSystem.Instance != null)
                 PlayerLevelSystem.Instance.AddXp(60, $"{meta.TitleTR} İnşası");
 
             OnBuildingConstructed?.Invoke(kind);
             return true;
+        }
+
+        public void MarkConstructedFromBusiness(string businessKey)
+        {
+            if (string.IsNullOrEmpty(businessKey)) return;
+            for (int i = 0; i < Catalog.Length; i++)
+            {
+                if (Catalog[i].QuestBusinessKey == businessKey)
+                {
+                    WorldBuildingKind kind = Catalog[i].Kind;
+                    if (_builtSet.Add(kind))
+                    {
+                        SaveBuiltState();
+                        if (kind == WorldBuildingKind.Workshop)
+                            RepairShopManager.Instance?.MarkOwnedFromConstruction();
+                        OnBuildingConstructed?.Invoke(kind);
+                    }
+                    return;
+                }
+            }
+        }
+
+        public void ResetAllConstructions()
+        {
+            _builtSet.Clear();
+            PlayerPrefs.DeleteKey(PREF_BUILT_KEY);
+            PlayerPrefs.Save();
         }
 
         private void LoadBuiltState()

@@ -99,8 +99,17 @@ namespace CourierEmpire.World
 
             AudioManager.Instance?.PlayUpgrade();
             PlayerLevelSystem.Instance?.AddXp(45 + StationLevel * 12, "Benzin İstasyonu Geliştirme");
+            BusinessManager.Instance?.SyncFromWorldBuilding("biz_fuel_station", StationLevel);
             OnFuelStationStateChanged?.Invoke();
             return true;
+        }
+
+        public void ResetStation()
+        {
+            StationLevel = 1;
+            PlayerPrefs.DeleteKey(PREF_LEVEL_KEY);
+            PlayerPrefs.Save();
+            OnFuelStationStateChanged?.Invoke();
         }
     }
 }

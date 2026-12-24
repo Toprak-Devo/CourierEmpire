@@ -34,6 +34,12 @@ namespace CourierEmpire.UI
         private Image _imgPurchaseBg;
         private Text _txtPurchaseBtnLabel;
 
+        // Ust koyu lacivert ozet bandi + Bina Yukseltme butonu (Oto Yikama ile ayni duzen)
+        private Text _txtHeaderSummary;
+        private Button _btnHeaderUpgrade;
+        private Image _imgHeaderUpgradeBg;
+        private Text _txtHeaderUpgradeLabel;
+
         // Yonetim ekrani ust KPI StatCard'lari
         private ModernStatCardHandle _statLevel;
         private ModernStatCardHandle _statCapacity;
@@ -248,33 +254,52 @@ namespace CourierEmpire.UI
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
+            // 1.5. Koyu Lacivert Ozet Seridi + Sagda Yesil "BINA Lv.X" Butonu (Oto Yikama tasarimi)
+            Image sumBar = UIStyleHelper.CreatePanel(
+                box.transform, "SummaryUpgradeBar", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                new Vector2(0f, 0.906f), new Vector2(1f, 0.996f), false);
+            ModernUIKit.AddSoftShadow(sumBar.gameObject, -2.5f);
+
+            _txtHeaderSummary = UIStyleHelper.CreateLabel(
+                sumBar.transform, "SummaryTxt", "Bina Sv.1 • Peron: 0/1",
+                14, 18, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.025f, 0.08f), new Vector2(0.665f, 0.92f), UIFontWeight.SemiBold);
+
+            _btnHeaderUpgrade = ModernUIKit.CreateModernButton(
+                sumBar.transform, "BtnHeaderUpgrade", "BİNA Lv.2\n(₺12.000)",
+                ModernButtonVariant.Repair,
+                new Vector2(0.680f, 0.12f), new Vector2(0.980f, 0.88f),
+                out _txtHeaderUpgradeLabel, null, true, 13, 17);
+            _imgHeaderUpgradeBg = _btnHeaderUpgrade.GetComponent<Image>();
+            _btnHeaderUpgrade.onClick.AddListener(HandleUpgradeClicked);
+
             // 2. 3 KPI StatCard (Seviye, Kapasite, Verimlilik)
             _statLevel = ModernUIKit.CreateStatCard(
-                box.transform, "Stat_Lvl", "ATÖLYE", "Sv.1/5", "up",
+                box.transform, "Stat_Lvl", "ATÖLYE", "Sv.1/10", "up",
                 ModernPalette.UpgradeBlue,
-                new Vector2(0f, 0.910f), new Vector2(0.323f, 0.996f));
+                new Vector2(0f, 0.816f), new Vector2(0.323f, 0.896f));
 
             _statCapacity = ModernUIKit.CreateStatCard(
                 box.transform, "Stat_Cap", "KAPASİTE", "0/1 Peron", "repair",
                 ModernPalette.PrimaryTeal,
-                new Vector2(0.338f, 0.910f), new Vector2(0.662f, 0.996f));
+                new Vector2(0.338f, 0.816f), new Vector2(0.662f, 0.896f));
 
             _statEfficiency = ModernUIKit.CreateStatCard(
                 box.transform, "Stat_Eff", "VERİMLİLİK", "1.0x • -%10", "fast",
                 ModernPalette.RepairGreen,
-                new Vector2(0.677f, 0.910f), new Vector2(1f, 0.996f));
+                new Vector2(0.677f, 0.816f), new Vector2(1f, 0.896f));
 
             // 3. Durum Rozeti + Aktif/Pasif + Tumunu Tamir Et Aksiyon Seridi
             _imgStatusBadge = ModernUIKit.CreateStatusBadge(
                 box.transform, "StatusBadge", "AKTİF",
                 ModernPalette.RepairGreen, Color.white,
-                new Vector2(0f, 0.830f), new Vector2(0.22f, 0.896f),
+                new Vector2(0f, 0.742f), new Vector2(0.22f, 0.806f),
                 out _txtStatusBadge, 13, 17);
 
             _btnToggleActive = ModernUIKit.CreateModernButton(
                 box.transform, "BtnToggleActive", "PASİFE AL",
                 ModernButtonVariant.Secondary,
-                new Vector2(0.24f, 0.830f), new Vector2(0.51f, 0.896f),
+                new Vector2(0.24f, 0.742f), new Vector2(0.51f, 0.806f),
                 out _txtToggleLabel, "power", true, 13, 17);
             _imgToggleBg = _btnToggleActive.GetComponent<Image>();
             _btnToggleActive.onClick.AddListener(HandleToggleActiveClicked);
@@ -282,7 +307,7 @@ namespace CourierEmpire.UI
             _btnRepairAll = ModernUIKit.CreateModernButton(
                 box.transform, "BtnRepairAll", "TÜMÜNÜ TAMİR ET",
                 ModernButtonVariant.Repair,
-                new Vector2(0.53f, 0.830f), new Vector2(1f, 0.896f),
+                new Vector2(0.53f, 0.742f), new Vector2(1f, 0.806f),
                 out _txtRepairAllLabel, "repair", true, 13, 17);
             _imgRepairAllBg = _btnRepairAll.GetComponent<Image>();
             _btnRepairAll.onClick.AddListener(HandleRepairAllClicked);
@@ -290,7 +315,7 @@ namespace CourierEmpire.UI
             // 4. Kaydirilabilir Alan
             _scrollContent = UIStyleHelper.CreateScrollView(
                 box.transform, "RepairScroll",
-                new Vector2(0f, 0f), new Vector2(1f, 0.816f),
+                new Vector2(0f, 0f), new Vector2(1f, 0.730f),
                 new Color(0f, 0f, 0f, 0f));
 
             _managementContainer = box;
@@ -329,6 +354,30 @@ namespace CourierEmpire.UI
             }
 
             var cfg = mgr.CurrentLevelConfig;
+            bool hdrMax = mgr.ShopLevel >= mgr.MaxShopLevel;
+            var hdrNextCfg = RepairShopManager.GetLevelConfig(mgr.ShopLevel + 1);
+            bool hdrCanUp = mgr.CanUpgradeShop(out _);
+
+            if (_txtHeaderSummary != null)
+            {
+                _txtHeaderSummary.text =
+                    $"Bina Sv.{mgr.ShopLevel} • Peron: {mgr.ActiveRepairCount}/{mgr.TotalBayCapacity} • Sırada: {mgr.RepairQueue.Count}\n" +
+                    $"Tamir Hızı: {cfg.repairSpeedMultiplier:0.0}x • Bakım İndirimi: -%{cfg.maintenanceDiscountPercent:0}\n" +
+                    $"• Toplam Tamir: {mgr.TotalRepairsCompleted}";
+            }
+            if (_btnHeaderUpgrade != null && _txtHeaderUpgradeLabel != null)
+            {
+                _btnHeaderUpgrade.interactable = !hdrMax;
+                _txtHeaderUpgradeLabel.text = hdrMax
+                    ? "MAX\nSEVİYE"
+                    : $"BİNA Lv.{hdrNextCfg.level}\n(₺{hdrNextCfg.upgradeCost:N0})";
+                _txtHeaderUpgradeLabel.color = hdrMax ? ModernPalette.TextMuted : Color.white;
+                if (_imgHeaderUpgradeBg != null)
+                    _imgHeaderUpgradeBg.color = hdrMax
+                        ? ModernPalette.DisabledGray
+                        : (hdrCanUp ? ModernPalette.RepairGreen : UIPalette.SlateInactive);
+            }
+
             if (_statLevel.ValueLabel != null) _statLevel.ValueLabel.text = $"Sv.{mgr.ShopLevel}/{mgr.MaxShopLevel}";
             if (_statCapacity.ValueLabel != null) _statCapacity.ValueLabel.text = $"{mgr.ActiveRepairCount}/{mgr.TotalBayCapacity} Peron";
             if (_statEfficiency.ValueLabel != null) _statEfficiency.ValueLabel.text = $"{cfg.repairSpeedMultiplier:0.0}x • -%{cfg.maintenanceDiscountPercent:0}";
@@ -434,9 +483,12 @@ namespace CourierEmpire.UI
                 15, 19, ModernPalette.TextInk, TextAnchor.MiddleLeft,
                 new Vector2(0.03f, 0.08f), new Vector2(0.56f, 0.28f));
 
-            ModernButtonVariant upVar = isMax ? ModernButtonVariant.Disabled : (canUpgrade ? ModernButtonVariant.Upgrade : ModernButtonVariant.Secondary);
+            ModernButtonVariant upVar = isMax ? ModernButtonVariant.Disabled : (canUpgrade ? ModernButtonVariant.Repair : ModernButtonVariant.Secondary);
+            string upLabel = isMax
+                ? "MAX SEVİYE"
+                : (canUpgrade ? $"YÜKSELT (₺{nextCfg.upgradeCost:N0})" : (string.IsNullOrEmpty(upReason) ? "YÜKSELT" : upReason));
             Button upBtn = ModernUIKit.CreateModernButton(
-                upCard.transform, "BtnUpgrade", isMax ? "MAX SEVİYE" : upReason,
+                upCard.transform, "BtnUpgrade", upLabel,
                 upVar,
                 new Vector2(0.58f, 0.07f), new Vector2(0.97f, 0.29f),
                 out _, isMax ? "check" : "up", !isMax, 14, 18);

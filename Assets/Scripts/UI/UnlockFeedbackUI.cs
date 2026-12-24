@@ -166,7 +166,7 @@ namespace CourierEmpire.UI
             AudioManager.Instance?.PlayUpgrade();
             string title = UnlockLocalization.Get(def.titleLocKey);
             string toast = string.Format(UnlockLocalization.Get("ui.unlocked_toast"), title);
-            UIManager.Instance?.ShowToast(toast);
+            UIManager.Instance?.ShowInfoToast(toast);
 
             for (int i = 0; i < _targets.Count; i++)
             {

@@ -39,7 +39,7 @@ namespace CourierEmpire.UI
                 EconomyManager.Instance?.AddMoney(100000);
                 AudioManager.Instance?.PlayCoin();
                 SaveManager.Instance?.SaveGame();
-                UIManager.Instance?.ShowToast("+₺100.000 Altın eklendi!");
+                UIManager.Instance?.ShowInfoToast("+₺100.000 Altın eklendi!");
             });
 
             Button btnXp = ModernUIKit.CreateModernButton(
@@ -52,7 +52,7 @@ namespace CourierEmpire.UI
                 PlayerLevelSystem.Instance?.AddXp(50000, "Admin Test TP");
                 AudioManager.Instance?.PlayUpgrade();
                 SaveManager.Instance?.SaveGame();
-                UIManager.Instance?.ShowToast("+50.000 TP eklendi!");
+                UIManager.Instance?.ShowInfoToast("+50.000 TP eklendi!");
             });
         }
     }
