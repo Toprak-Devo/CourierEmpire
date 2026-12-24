@@ -28,7 +28,7 @@ namespace CourierEmpire.EditorTools
         private const string CarWashTabIconPath = "Assets/UI/Icons/Icon_Tab_CarWash.png";
         private const string QuestIconPath      = "Assets/UI/Icons/Icon_Hud_Quest.png";
 
-        [MenuItem("Tools/Courier Empire/UI/Apply Modern UI & Icons to 02_Game", priority = 15)]
+        [MenuItem("Courier Empire/Arayuz & Kurulum/Modern UI ve Ikonlari Uygula (02_Game)", priority = 20)]
         public static void ApplyModernUISkin()
         {
             Scene activeScene = SceneManager.GetActiveScene();

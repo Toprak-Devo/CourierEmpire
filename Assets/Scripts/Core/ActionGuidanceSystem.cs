@@ -135,6 +135,24 @@ namespace CourierEmpire.UI
             }
 
             VehicleTierConfig tier = fleet.GetTierConfig(tierIndex);
+            if (tier != null && tier.gemCost > 0)
+            {
+                if (!eco.CanAffordGems(tier.gemCost))
+                {
+                    int missingGems = Mathf.Max(1, tier.gemCost - eco.CurrentGems);
+                    return new ActionCheckResult
+                    {
+                        Allowed = false,
+                        Blocker = ActionBlockerType.InsufficientMoney,
+                        Title = "Yetersiz Elmas",
+                        Message = $"Bu aracı almak için yeterli elmasın yok.\nGerekli: {tier.gemCost} Elmas (Eksik: {missingGems})",
+                        RedirectTarget = ActionRedirectTarget.MapQuests,
+                        RedirectButtonLabel = "GÖREV & FİNANS >"
+                    };
+                }
+                return ActionCheckResult.Ok();
+            }
+
             double price = (tier != null && tier.unlockCost > 0) ? tier.unlockCost : 1200;
             if (!eco.CanAfford(price))
             {

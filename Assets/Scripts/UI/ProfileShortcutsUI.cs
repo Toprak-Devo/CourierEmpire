@@ -46,8 +46,8 @@ namespace CourierEmpire.UI
             Button btnLeaderboard = ModernUIKit.CreateModernButton(
                 row.transform, "Btn_Profile_Leaderboard", "SIRALAMA",
                 ModernButtonVariant.Upgrade,
-                new Vector2(0f, 0f), new Vector2(0.485f, 1f),
-                out _, "trophy", true, 13, 18);
+                new Vector2(0f, 0f), new Vector2(0.32f, 1f),
+                out _, "trophy", true, 11, 15);
             btnLeaderboard.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -55,14 +55,25 @@ namespace CourierEmpire.UI
             });
 
             Button btnStreak = ModernUIKit.CreateModernButton(
-                row.transform, "Btn_Profile_LoginStreak", "GİRİŞ SERİSİ",
+                row.transform, "Btn_Profile_LoginStreak", "SERİ",
                 ModernButtonVariant.Repair,
-                new Vector2(0.515f, 0f), new Vector2(1f, 1f),
-                out _, "gift", true, 13, 18);
+                new Vector2(0.34f, 0f), new Vector2(0.66f, 1f),
+                out _, "gift", true, 11, 15);
             btnStreak.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
                 LoginStreakPopupUI.EnsureInstance()?.OpenPopup();
+            });
+
+            Button btnCorporate = ModernUIKit.CreateModernButton(
+                row.transform, "Btn_Profile_Corporate", "KURUMSAL",
+                ModernButtonVariant.Primary,
+                new Vector2(0.68f, 0f), new Vector2(1f, 1f),
+                out _, "briefcase", true, 11, 15);
+            btnCorporate.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                CorporateContractUI.EnsureInstance()?.OpenContracts();
             });
         }
     }

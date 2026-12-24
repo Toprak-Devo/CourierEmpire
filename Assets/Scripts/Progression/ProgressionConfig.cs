@@ -332,21 +332,6 @@ namespace CourierEmpire.Progression
             {
                 new BusinessData
                 {
-                    businessId = "biz_garage",
-                    businessNameTR = "Garaj",
-                    regionId = "reg_kucuk_mahalle",
-                    benefitSummaryTR = "Seviye başına +%6 teslimat geliri ve araç park desteği",
-                    requiredLevel = 1,
-                    purchaseCost = 600,
-                    baseUpgradeCost = 550,
-                    upgradeCostGrowth = 1.50f,
-                    maxLevel = 30,
-                    incomeBonusPerLevel = 0.06f,
-                    passiveCashPerMinuteBase = 90,
-                    accentColor = new Color(0.086f, 0.639f, 0.290f, 1f)
-                },
-                new BusinessData
-                {
                     businessId = "biz_vehicle_gallery",
                     businessNameTR = "Araç Galerisi",
                     regionId = "reg_carsi_merkezi",
@@ -392,21 +377,6 @@ namespace CourierEmpire.Progression
                 },
                 new BusinessData
                 {
-                    businessId = "biz_hr_office",
-                    businessNameTR = "Personel Ofisi",
-                    regionId = "reg_ticaret",
-                    benefitSummaryTR = "Nitelikli şoför akışı ve seviye başına +%11 kazanç",
-                    requiredLevel = 15,
-                    purchaseCost = 9500,
-                    baseUpgradeCost = 5500,
-                    upgradeCostGrowth = 1.58f,
-                    maxLevel = 30,
-                    incomeBonusPerLevel = 0.11f,
-                    passiveCashPerMinuteBase = 850,
-                    accentColor = new Color(0.051f, 0.580f, 0.533f, 1f)
-                },
-                new BusinessData
-                {
                     businessId = "biz_depot",
                     businessNameTR = "Depo",
                     regionId = "reg_ticaret",
@@ -437,12 +407,12 @@ namespace CourierEmpire.Progression
                 },
                 new BusinessData
                 {
-                    businessId = "biz_logistics_hub",
-                    businessNameTR = "Lojistik Merkezi",
+                    businessId = "biz_city_hq",
+                    businessNameTR = "Şehir Merkezi",
                     regionId = "reg_buyuksehir",
-                    benefitSummaryTR = "Şehirlerarası dev dağıtım ağı ve seviye başına +%20 gelir",
-                    requiredLevel = 30,
-                    purchaseCost = 65000,
+                    benefitSummaryTR = "Genel yönetim merkezi ve seviye başına +%20 gelir",
+                    requiredLevel = 1,
+                    purchaseCost = 0,
                     baseUpgradeCost = 35000,
                     upgradeCostGrowth = 1.62f,
                     maxLevel = 30,
@@ -475,14 +445,14 @@ namespace CourierEmpire.Progression
 
                 // 4. Ticaret Bolgesi
                 new RegionQuestData { questId = "q_tc_1", regionId = "reg_ticaret", titleTR = "Kurumsal Teslimat: 40 Paket", descriptionTR = "Toplam 40 teslimat tamamla.", goalType = RegionQuestGoalType.DeliveriesCount, targetValue = 40, cashReward = 7800, xpReward = 520, gemReward = 8 },
-                new RegionQuestData { questId = "q_tc_2", regionId = "reg_ticaret", titleTR = "Personel Ofisini Kur", descriptionTR = "Ticaret Bölgesi'nde Personel Ofisi aç.", goalType = RegionQuestGoalType.OwnSpecificBusiness, targetValue = 1, targetKey = "biz_hr_office", cashReward = 9800, xpReward = 620, gemReward = 10 },
+                new RegionQuestData { questId = "q_tc_2", regionId = "reg_ticaret", titleTR = "Ekibi Büyüt: 4 Şoför", descriptionTR = "Toplamda 4 aktif şoföre ulaş.", goalType = RegionQuestGoalType.HiredDriversCount, targetValue = 4, cashReward = 9800, xpReward = 620, gemReward = 10 },
 
                 // 5. Lojistik Merkezi
                 new RegionQuestData { questId = "q_lj_1", regionId = "reg_lojistik_merkezi", titleTR = "Yakıt İstasyonunu Kur", descriptionTR = "Filo için Yakıt İstasyonu aç.", goalType = RegionQuestGoalType.OwnSpecificBusiness, targetValue = 1, targetKey = "biz_fuel_station", cashReward = 18000, xpReward = 920, gemReward = 12 },
                 new RegionQuestData { questId = "q_lj_2", regionId = "reg_lojistik_merkezi", titleTR = "Geniş Filo: 5 Araç", descriptionTR = "Toplam 5 araca ulaş.", goalType = RegionQuestGoalType.OwnedVehiclesCount, targetValue = 5, cashReward = 22500, xpReward = 1050, gemReward = 15 },
 
                 // 6. Buyuksehir
-                new RegionQuestData { questId = "q_bs_1", regionId = "reg_buyuksehir", titleTR = "Lojistik Merkezini Kur", descriptionTR = "Büyükşehir Lojistik Merkezi'ni kur.", goalType = RegionQuestGoalType.OwnSpecificBusiness, targetValue = 1, targetKey = "biz_logistics_hub", cashReward = 48000, xpReward = 1700, gemReward = 20 },
+                new RegionQuestData { questId = "q_bs_1", regionId = "reg_buyuksehir", titleTR = "Şehir Merkezini Kur", descriptionTR = "Büyükşehir Şehir Merkezi'ni (City HQ) kur.", goalType = RegionQuestGoalType.OwnSpecificBusiness, targetValue = 1, targetKey = "biz_city_hq", cashReward = 48000, xpReward = 1700, gemReward = 20 },
                 new RegionQuestData { questId = "q_bs_2", regionId = "reg_buyuksehir", titleTR = "Metropol Ağı: 120 Teslimat", descriptionTR = "Toplam 120 teslimata ulaş.", goalType = RegionQuestGoalType.DeliveriesCount, targetValue = 120, cashReward = 58000, xpReward = 1950, gemReward = 25 },
 
                 // 7. Uluslararasi Bolge

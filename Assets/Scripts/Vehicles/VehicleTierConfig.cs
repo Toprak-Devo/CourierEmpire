@@ -10,7 +10,8 @@ namespace CourierEmpire.Vehicles
         LightCommercial = 3,
         Truck = 4,
         SemiTruck = 5,
-        AirCargo = 6
+        AirCargo = 6,
+        PassengerCar = 7
     }
 
     [CreateAssetMenu(fileName = "VehicleTierConfig", menuName = "Courier Empire/Vehicle Tier Config")]
@@ -21,6 +22,7 @@ namespace CourierEmpire.Vehicles
         public VehicleCategory category = VehicleCategory.Motorcycle;
         public int requiredCompanyLevel = 1;
         public double unlockCost = 0;
+        public int gemCost = 0;
         public float speedMultiplier = 1.0f;
         public float rewardMultiplier = 1.0f;
         [Range(0.5f, 2.0f)] public float dirtAccumulationMultiplier = 1.0f;

@@ -22,7 +22,7 @@ namespace CourierEmpire.EditorTools
 
         private readonly string[] _tabs = { "Genel Denge", "Oto Yikama", "Canli Test" };
 
-        [MenuItem("Courier Empire/Oyun Yonetim Paneli (Admin)")]
+        [MenuItem("Courier Empire/Oyun Yonetim Paneli (Admin)", priority = 0)]
         public static void ShowWindow()
         {
             var win = GetWindow<CourierEmpireAdminWindow>("Courier Empire Admin");

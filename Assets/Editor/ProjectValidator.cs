@@ -16,7 +16,7 @@ namespace CourierEmpire.EditorTools
         private const string CARWASH_CONFIG_PATH = "Assets/Data/Upgrades/DefaultCarWashConfig.asset";
         private const string UI_HOME_TEST_SCENE_PATH = "Assets/Scenes/UI_HomeTest/UI_HomeTest.unity";
 
-        [MenuItem("Courier Empire/UI Toolkit Test Sahnesini Ac")]
+        [MenuItem("Courier Empire/Arayuz & Kurulum/UI Toolkit Test Sahnesini Ac", priority = 22)]
         public static void OpenUIToolkitHomeTestScene()
         {
             if (!File.Exists(UI_HOME_TEST_SCENE_PATH))
@@ -31,7 +31,7 @@ namespace CourierEmpire.EditorTools
             }
         }
 
-        [MenuItem("Courier Empire/Oto Yikama Config Olustur ve Bagla")]
+        [MenuItem("Courier Empire/Binalar & Sahne/Oto Yikama Config Olustur ve Bagla", priority = 12)]
         public static void EnsureCarWashSetupInScene()
         {
             if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -70,7 +70,7 @@ namespace CourierEmpire.EditorTools
             }
         }
 
-        [MenuItem("Courier Empire/Proje Saglik Kontrolu")]
+        [MenuItem("Courier Empire/Proje Saglik Kontrolu", priority = 60)]
         public static void ValidateActiveScene()
         {
             int issues = 0;

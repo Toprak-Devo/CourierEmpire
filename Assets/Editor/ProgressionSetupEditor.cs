@@ -19,7 +19,7 @@ namespace CourierEmpire.EditorTools
         private const string PanelSettingsPath = "Assets/UI/CourierEmpire/Home/HomePanelSettings.asset";
         private const string OverlayUxmlPath = "Assets/UI/CourierEmpire/Progression/ProgressionOverlay.uxml";
 
-        [MenuItem("Tools/Courier Empire/Progression/Setup Progression System & UI Toolkit in 02_Game", priority = 10)]
+        [MenuItem("Courier Empire/Arayuz & Kurulum/Ilerleme Sistemini Kur (02_Game)", priority = 21)]
         public static void SetupProgressionInGameScene()
         {
             if (EditorApplication.isPlaying)
@@ -106,7 +106,7 @@ namespace CourierEmpire.EditorTools
                 "Harika!");
         }
 
-        [MenuItem("Tools/Courier Empire/Progression/QA: +500 XP Ekle (Play Mode)", priority = 30)]
+        [MenuItem("Courier Empire/Test & QA/+500 XP Ekle (Play Mode)", priority = 40)]
         public static void DebugAdd500Xp()
         {
             if (!EditorApplication.isPlaying || PlayerLevelSystem.Instance == null)
@@ -118,7 +118,7 @@ namespace CourierEmpire.EditorTools
             Debug.Log($"[QA] +500 XP eklendi -> Sv.{PlayerLevelSystem.Instance.CurrentLevel} ({PlayerLevelSystem.Instance.CurrentRank.titleTR})");
         }
 
-        [MenuItem("Tools/Courier Empire/Progression/QA: +1 Seviye Atla (Play Mode)", priority = 31)]
+        [MenuItem("Courier Empire/Test & QA/+1 Seviye Atla (Play Mode)", priority = 41)]
         public static void DebugLevelUpOnce()
         {
             if (!EditorApplication.isPlaying || PlayerLevelSystem.Instance == null)
@@ -131,7 +131,7 @@ namespace CourierEmpire.EditorTools
             Debug.Log($"[QA] Seviye atlandi -> Sv.{PlayerLevelSystem.Instance.CurrentLevel} ({PlayerLevelSystem.Instance.CurrentRank.titleTR})");
         }
 
-        [MenuItem("Tools/Courier Empire/Progression/QA: +5 Seviye Atla (Play Mode)", priority = 32)]
+        [MenuItem("Courier Empire/Test & QA/+5 Seviye Atla (Play Mode)", priority = 42)]
         public static void DebugLevelUpFive()
         {
             if (!EditorApplication.isPlaying || PlayerLevelSystem.Instance == null)

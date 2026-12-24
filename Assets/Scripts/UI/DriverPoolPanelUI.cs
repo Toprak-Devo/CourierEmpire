@@ -443,21 +443,35 @@ namespace CourierEmpire.UI
                 yCursor -= (driverRowH + spacing);
             }
 
+            int curPlayerLvl = CourierEmpire.Progression.PlayerLevelSystem.Instance != null
+                ? CourierEmpire.Progression.PlayerLevelSystem.Instance.CurrentLevel
+                : 1;
+
             for (int i = 0; i < fleet.AvailableCandidates.Count; i++)
             {
                 HiredDriverUnit cand = fleet.AvailableCandidates[i];
                 int capturedCandId = cand.driverId;
-                bool canAffordAndSlot = fleet.CanHireDriver(cand.hireCost, out _);
+                bool levelLocked = curPlayerLvl < cand.requiredPlayerLevel;
+                bool canAffordAndSlot = !levelLocked && fleet.CanHireDriver(cand.hireCost, out _);
+                string btnLabel = levelLocked ? $"Sv.{cand.requiredPlayerLevel}\nGEREKLİ" : $"İŞE AL\n₺{cand.hireCost:N0}";
+                string subLine = levelLocked
+                    ? $"Oyuncu Sv.{cand.requiredPlayerLevel} gerekli (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)"
+                    : $"İşe Alınabilir Şoför Adayı (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)";
 
                 BindPooledRow(
                     _activeRowCount++, yCursor, candRowH,
                     $"{cand.driverName} • {cand.specialtyLabel}",
-                    $"İşe Alınabilir Şoför Adayı (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)",
+                    subLine,
                     "",
-                    $"İŞE AL\n₺{cand.hireCost:N0}", canAffordAndSlot ? ColBtnBuy : ColBtnDisabled,
+                    btnLabel, canAffordAndSlot ? ColBtnBuy : ColBtnDisabled,
                     true, new Color(1f, 1f, 1f, 0.96f), true, cand.hireCost,
                     () =>
                     {
+                        if (levelLocked)
+                        {
+                            WarningPopupUI.ShowWarning("Kilitli Şoför", $"Bu şoförü işe almak için Seviye {cand.requiredPlayerLevel} gerekli.");
+                            return;
+                        }
                         ActionCheckResult check = ActionRequirementChecker.CheckHireDriver(cand.hireCost);
                         if (!check.Allowed)
                         {

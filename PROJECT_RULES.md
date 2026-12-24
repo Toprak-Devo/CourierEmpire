@@ -20,12 +20,12 @@
 - `PlayerLevelSystem` / `UnlockManager` / `LoginStreakManager`: Oyuncu seviye, XP, unvan, özellik kilit köprüsü ve 7 günlük giriş serisi.
 - `EconomyManager` / `OfflineManager`: Bakiye, gelir çarpanı ve çevrimdışı kazanç.
 - `FleetManager` / `DriverManager` / `DeliveryManager`: Filo, şoför atama ve teslimat akışı.
-- `WarehouseManager` / `FuelStationManager` / `BuildingVisualStageController` / `BuildingConstructionManager` / `ConstructionSitePlot` / `BuildingConstructionFX`: 6 binada seviye bazlı 3D geçiş, harabe inşaat etkileşimi ve toz+bounce efektleri.
+- `WarehouseManager` / `FuelStationManager` / `FuelStationPanelUI` / `BuildingVisualStageController` / `BuildingConstructionManager` / `ConstructionSitePlot` / `BuildingConstructionFX`: 6 binada seviye bazlı 3D geçiş, benzinlik paneli, harabe inşaat etkileşimi ve toz+bounce efektleri.
 - `CompanySimulationManager` / `RetentionAndEventsManager` / `RegionQuestManager`: İtibar, memnuniyet, sözleşme ve günlük/haftalık görevler.
 - `SaveManager`: JSON kayıt/yükleme (v4).
 - `LivingWorldEnvironmentService` / `DecorAndCosmeticService` / `LivingWorldConfigSO`: Gün-gece, hava durumu, mobil partikül bütçesi, grid dekor ve kozmetik sink (`OnWeatherChanged`, `OnDecorOrCosmeticChanged`).
 - `StaffRosterService` / `StaffRosterConfigSO` / `StaffRosterStatePOCO`: Filo, Yıkama ve Atölye ortak personel kartları, merge ve özellik sorguları (`OnRosterChanged`, `OnStaffMerged`).
-- `ClientContractService` / `ClientContractConfigSO` / `ClientContractStatePOCO`: Müşteri ilişkileri ve 3 kademeli sözleşmeler (`OnContractsChanged`, `OnContractResolved`, `OnClientRelationshipLevelUp`).
+- `ClientContractService` / `CorporateContractManager` / `CorporateContractUI` / `ClientContractConfigSO` / `ClientContractStatePOCO`: Müşteri ilişkileri, 3 kademeli sözleşmeler ve 10 araç/7 gün B2B kurumsal ilanlar (`OnContractsChanged`, `OnContractResolved`, `OnClientRelationshipLevelUp`).
 - `ResearchService` / `ResearchConfigSO` / `ResearchStatePOCO`: Atölye merkezli Hız/Kalite/Hacim Ar-Ge ağacı, dal-dışlama ve ücretli sıfırlama (`OnResearchCompleted`, `OnResearchReset`).
 - `DispatchService` / `DispatchConfigSO` / `DispatchStatePOCO`: Süreli acil sevkiyat, manuel eşleşme bonusu ve araştırma destekli oto-atama (`OnDispatchOrdersChanged`, `OnDispatchResolved`).
 - `EconomyDepthService` / `EconomyDepthConfigSO` / `ICurrencyWalletHook`: Yedek parça tedarik zinciri, yakıt dalgalanması ve saatlik denge debug raporu (`OnSparePartsChanged`).

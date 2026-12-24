@@ -50,7 +50,7 @@ namespace CourierEmpire.EditorTools
         // ------------------------------------------------------------------
         // MENU 1: URP MATERYAL YUKSELTICI
         // ------------------------------------------------------------------
-        [MenuItem("Tools/Courier Empire/Simple Poly City/1. Upgrade Materials to URP", priority = 10)]
+        [MenuItem("Courier Empire/Sehir Araclari/1. Materyalleri URP Yap", priority = 30)]
         public static void UpgradeMaterialsToURPMenu()
         {
             int count = UpgradeAllSimplePolyMaterialsToURP();
@@ -131,7 +131,7 @@ namespace CourierEmpire.EditorTools
         // ------------------------------------------------------------------
         // MENU 2: 02_Game.unity ICINE 36 BLOKLUK SEHRI KUR (NON-DESTRUCTIVE)
         // ------------------------------------------------------------------
-        [MenuItem("Tools/Courier Empire/Simple Poly City/2. Build City in 02_Game (Non-Destructive)", priority = 20)]
+        [MenuItem("Courier Empire/Sehir Araclari/2. Sehri Kur (02_Game)", priority = 31)]
         public static void BuildCityInMainScene()
         {
             if (!AssetDatabase.IsValidFolder(PackRoot))
@@ -211,7 +211,7 @@ namespace CourierEmpire.EditorTools
         // ------------------------------------------------------------------
         // MENU 3: 5 KURYE ARACI PREFABINI SIMPLE POLY ARACLARIYLA YENILE
         // ------------------------------------------------------------------
-        [MenuItem("Tools/Courier Empire/Simple Poly City/3. Upgrade 5 Courier Vehicle Prefabs", priority = 30)]
+        [MenuItem("Courier Empire/Sehir Araclari/3. 5 Kurye Arac Prefabini Guncelle", priority = 32)]
         public static void UpgradeCourierVehiclePrefabs()
         {
             UpgradeAllSimplePolyMaterialsToURP();
@@ -312,7 +312,7 @@ namespace CourierEmpire.EditorTools
         // ------------------------------------------------------------------
         // MENU 4: GERI AL (ESKI PRIMITIF SEHRE DON)
         // ------------------------------------------------------------------
-        [MenuItem("Tools/Courier Empire/Simple Poly City/4. Restore Old Primitive City (Undo)", priority = 40)]
+        [MenuItem("Courier Empire/Sehir Araclari/4. Eski Sehir Modelini Geri Yukle", priority = 33)]
         public static void RestoreOldPrimitiveCity()
         {
             GameObject cityWorld = GameObject.Find("--- CITY_WORLD ---");

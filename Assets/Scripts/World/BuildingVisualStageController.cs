@@ -15,7 +15,8 @@ namespace CourierEmpire.World
         Workshop = 2,
         CityHQ = 3,
         Depot = 4,
-        FuelStation = 5
+        FuelStation = 5,
+        HROffice = 6
     }
 
     [Serializable]
@@ -79,6 +80,7 @@ namespace CourierEmpire.World
                         RepairShopManager.Instance.OnRepairShopStateChanged += HandleStateChanged;
                     break;
                 case BuildingStageSource.CityHQ:
+                case BuildingStageSource.HROffice:
                     if (PlayerLevelSystem.Instance != null)
                         PlayerLevelSystem.Instance.OnLevelUp += HandleLevelUp;
                     break;
@@ -112,6 +114,7 @@ namespace CourierEmpire.World
                         RepairShopManager.Instance.OnRepairShopStateChanged -= HandleStateChanged;
                     break;
                 case BuildingStageSource.CityHQ:
+                case BuildingStageSource.HROffice:
                     if (PlayerLevelSystem.Instance != null)
                         PlayerLevelSystem.Instance.OnLevelUp -= HandleLevelUp;
                     break;
@@ -141,6 +144,7 @@ namespace CourierEmpire.World
                 case BuildingStageSource.Workshop:
                     return RepairShopManager.Instance != null ? RepairShopManager.Instance.ShopLevel : 1;
                 case BuildingStageSource.CityHQ:
+                case BuildingStageSource.HROffice:
                     return PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
                 case BuildingStageSource.Depot:
                     return WarehouseManager.Instance != null ? WarehouseManager.Instance.WarehouseLevel : 1;
@@ -207,6 +211,7 @@ namespace CourierEmpire.World
                 case BuildingStageSource.CarWash: return WorldBuildingKind.CarWash;
                 case BuildingStageSource.Workshop: return WorldBuildingKind.Workshop;
                 case BuildingStageSource.FuelStation: return WorldBuildingKind.FuelStation;
+                case BuildingStageSource.HROffice: return WorldBuildingKind.HROffice;
                 default: return WorldBuildingKind.CityHQ;
             }
         }

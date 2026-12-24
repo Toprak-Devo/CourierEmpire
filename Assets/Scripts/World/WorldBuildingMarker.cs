@@ -290,16 +290,7 @@ namespace CourierEmpire.World
             }
             if (_kind == WorldBuildingKind.FuelStation)
             {
-                var fs = FuelStationManager.EnsureInstance();
-                if (fs.TryUpgradeStation())
-                {
-                    UIManager.Instance?.ShowInfoToast($"Benzin İstasyonu Sv.{fs.StationLevel} oldu! (Yakıt -%{fs.FuelDiscountPercent:0})");
-                }
-                else
-                {
-                    fs.CanUpgradeStation(out string reason);
-                    UIManager.Instance?.ShowInfoToast($"Benzin İstasyonu Sv.{fs.StationLevel} • {reason}");
-                }
+                FuelStationPanelUI.EnsureInstance()?.OpenFuelStation();
                 return;
             }
             UIManager.Instance?.SwitchTab(_targetTab);
@@ -340,15 +331,20 @@ namespace CourierEmpire.World
                     markersRoot, "Marker_Workshop", new Vector3(-6f, workshopY, -18f),
                     "ATÖLYE", ModernPalette.AmberGold, GameTab.Vehicles, WorldBuildingKind.Workshop);
 
-                float hqY = ComputeRoofMarkerY(spRoot.transform, "City_Blocks_36/Block_3_3/CityHQ_CustomModel", 5.8f);
+                float hqY = ComputeRoofMarkerY(spRoot.transform, "City_Blocks_36/Block_2_3/CityHQ_CustomModel", 5.8f);
                 WorldBuildingMarker.Create(
-                    markersRoot, "Marker_CityHQ", new Vector3(6f, hqY, 6f),
+                    markersRoot, "Marker_CityHQ", new Vector3(-6f, hqY, 6f),
                     "MERKEZ", ModernPalette.HeaderNavyMid, GameTab.Profile, WorldBuildingKind.CityHQ);
 
                 float fuelY = ComputeRoofMarkerY(spRoot.transform, "City_Blocks_36/Block_1_1/FuelStation_CustomModel", 5.0f);
                 WorldBuildingMarker.Create(
                     markersRoot, "Marker_FuelStation", new Vector3(-18f, fuelY, -18f),
                     "BENZİNLİK", ModernPalette.DangerRed, GameTab.Home, WorldBuildingKind.FuelStation);
+
+                float hrY = ComputeRoofMarkerY(spRoot.transform, "City_Blocks_36/Block_3_3/HROffice_CustomModel", 5.2f);
+                WorldBuildingMarker.Create(
+                    markersRoot, "Marker_HROffice", new Vector3(6f, hrY, 6f),
+                    "İK OFİSİ", ModernPalette.PrimaryTeal, GameTab.Drivers, WorldBuildingKind.HROffice);
             }
 
             if (CityTrafficManager.Instance == null)

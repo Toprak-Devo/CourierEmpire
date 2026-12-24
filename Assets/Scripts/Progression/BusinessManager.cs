@@ -143,6 +143,8 @@ namespace CourierEmpire.Progression
                     return RepairShop.RepairShopManager.Instance != null ? RepairShop.RepairShopManager.Instance.ShopLevel : 0;
                 case "biz_fuel_station":
                     return World.FuelStationManager.Instance != null ? World.FuelStationManager.Instance.StationLevel : 0;
+                case "biz_city_hq":
+                    return PlayerLevelSystem.Instance != null ? Mathf.Clamp(PlayerLevelSystem.Instance.CurrentLevel, 1, 10) : 0;
                 default:
                     return 0;
             }

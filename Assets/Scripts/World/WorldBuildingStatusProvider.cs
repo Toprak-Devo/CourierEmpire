@@ -15,7 +15,8 @@ namespace CourierEmpire.World
         CarWash = 2,
         Workshop = 3,
         CityHQ = 4,
-        FuelStation = 5
+        FuelStation = 5,
+        HROffice = 6
     }
 
     /// <summary>
@@ -81,6 +82,14 @@ namespace CourierEmpire.World
                     if (fs == null) return;
                     level = fs.StationLevel;
                     canUpgrade = fs.CanUpgradeStation(out _);
+                    break;
+                }
+                case WorldBuildingKind.HROffice:
+                {
+                    var pl = PlayerLevelSystem.Instance;
+                    if (pl == null) return;
+                    level = Mathf.Clamp(pl.CurrentLevel, 1, 10);
+                    canUpgrade = false;
                     break;
                 }
             }

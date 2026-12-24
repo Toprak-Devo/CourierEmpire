@@ -175,6 +175,14 @@ namespace CourierEmpire.Simulation.League
             OnLeaderboardChanged?.Invoke();
         }
 
+        public void AddWeeklyScore(double amount)
+        {
+            if (amount <= 0) return;
+            EvaluateWeekRollover();
+            WeeklyPlayerScore += amount;
+            OnLeaderboardChanged?.Invoke();
+        }
+
         public List<LeaderboardEntry> BuildStandings(int daysElapsedOverride = -1)
         {
             int lvl = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;

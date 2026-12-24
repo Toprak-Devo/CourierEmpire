@@ -79,6 +79,10 @@ namespace CourierEmpire.Save
         public int leaderboardSeed = 101;
         public bool isLastWeekRewardClaimed = true;
 
+        // Toplu Kurumsal Is Ilanlari (B2B Haftalik Sozlesme)
+        public Simulation.Contracts.ActiveCorporateContract activeCorporateContract = null;
+        public List<Simulation.Contracts.CorporateContractPosting> corporateContractPostings = new List<Simulation.Contracts.CorporateContractPosting>();
+
         // Zaman Damgasi
         public long lastSaveUtcTicks = 0;
     }
@@ -237,6 +241,9 @@ namespace CourierEmpire.Save
                 weeklyPlayerScore = Simulation.League.LeaderboardManager.Instance != null ? Simulation.League.LeaderboardManager.Instance.WeeklyPlayerScore : 0,
                 leaderboardSeed = Simulation.League.LeaderboardManager.Instance != null ? Simulation.League.LeaderboardManager.Instance.LeaderboardSeed : 101,
                 isLastWeekRewardClaimed = Simulation.League.LeaderboardManager.Instance == null || Simulation.League.LeaderboardManager.Instance.IsLastWeekRewardClaimed,
+
+                activeCorporateContract = Simulation.Contracts.CorporateContractManager.Instance != null ? Simulation.Contracts.CorporateContractManager.Instance.ActiveContract : null,
+                corporateContractPostings = Simulation.Contracts.CorporateContractManager.Instance != null ? Simulation.Contracts.CorporateContractManager.Instance.GetPostingsForSave() : new List<Simulation.Contracts.CorporateContractPosting>(),
 
                 lastSaveUtcTicks = DateTime.UtcNow.Ticks
             };

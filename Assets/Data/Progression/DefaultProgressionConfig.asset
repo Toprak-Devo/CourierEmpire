@@ -228,18 +228,6 @@ MonoBehaviour:
     descriptionTR: "K\xFCresel lojistik imparatorlu\u011Fu!"
     requiredLevel: 40
   businesses:
-  - businessId: biz_garage
-    businessNameTR: Garaj
-    regionId: reg_kucuk_mahalle
-    benefitSummaryTR: "Seviye ba\u015F\u0131na +%6 teslimat geliri ve ara\xE7 park deste\u011Fi"
-    requiredLevel: 1
-    purchaseCost: 600
-    baseUpgradeCost: 550
-    upgradeCostGrowth: 1.5
-    maxLevel: 10
-    incomeBonusPerLevel: 0.06
-    passiveCashPerMinuteBase: 90
-    accentColor: {r: 0.086, g: 0.639, b: 0.29, a: 1}
   - businessId: biz_vehicle_gallery
     businessNameTR: "Ara\xE7 Galerisi"
     regionId: reg_carsi_merkezi
@@ -276,18 +264,6 @@ MonoBehaviour:
     incomeBonusPerLevel: 0.1
     passiveCashPerMinuteBase: 520
     accentColor: {r: 0.008, g: 0.518, b: 0.78, a: 1}
-  - businessId: biz_hr_office
-    businessNameTR: Personel Ofisi
-    regionId: reg_ticaret
-    benefitSummaryTR: "Nitelikli \u015Fof\xF6r ak\u0131\u015F\u0131 ve seviye ba\u015F\u0131na +%11 kazan\xE7"
-    requiredLevel: 15
-    purchaseCost: 9500
-    baseUpgradeCost: 5500
-    upgradeCostGrowth: 1.58
-    maxLevel: 10
-    incomeBonusPerLevel: 0.11
-    passiveCashPerMinuteBase: 850
-    accentColor: {r: 0.051, g: 0.58, b: 0.533, a: 1}
   - businessId: biz_depot
     businessNameTR: Depo
     regionId: reg_ticaret
@@ -312,12 +288,12 @@ MonoBehaviour:
     incomeBonusPerLevel: 0.14
     passiveCashPerMinuteBase: 1950
     accentColor: {r: 0.961, g: 0.52, b: 0.043, a: 1}
-  - businessId: biz_logistics_hub
-    businessNameTR: Lojistik Merkezi
+  - businessId: biz_city_hq
+    businessNameTR: "\u015Eehir Merkezi"
     regionId: reg_buyuksehir
-    benefitSummaryTR: "\u015Eehirleraras\u0131 dev da\u011F\u0131t\u0131m a\u011F\u0131 ve seviye ba\u015F\u0131na +%20 gelir"
-    requiredLevel: 30
-    purchaseCost: 65000
+    benefitSummaryTR: "Genel y\xF6netim merkezi ve seviye ba\u015F\u0131na +%20 gelir"
+    requiredLevel: 1
+    purchaseCost: 0
     baseUpgradeCost: 35000
     upgradeCostGrowth: 1.62
     maxLevel: 10
@@ -437,11 +413,11 @@ MonoBehaviour:
     gemReward: 8
   - questId: q_tc_2
     regionId: reg_ticaret
-    titleTR: Personel Ofisini Kur
-    descriptionTR: "Ticaret B\xF6lgesi'nde Personel Ofisi a\xE7."
-    goalType: 4
-    targetValue: 1
-    targetKey: biz_hr_office
+    titleTR: "Ekibi B\xFCy\xFCt: 4 \u015Eof\xF6r"
+    descriptionTR: "Toplamda 4 aktif \u015Fof\xF6re ula\u015F."
+    goalType: 3
+    targetValue: 4
+    targetKey: 
     cashReward: 9800
     xpReward: 620
     gemReward: 10
@@ -467,11 +443,11 @@ MonoBehaviour:
     gemReward: 15
   - questId: q_bs_1
     regionId: reg_buyuksehir
-    titleTR: Lojistik Merkezini Kur
-    descriptionTR: "B\xFCy\xFCk\u015Fehir Lojistik Merkezi'ni kur."
+    titleTR: "\u015Eehir Merkezini Kur"
+    descriptionTR: "B\xFCy\xFCk\u015Fehir \u015Eehir Merkezi'ni (City HQ) kur."
     goalType: 4
     targetValue: 1
-    targetKey: biz_logistics_hub
+    targetKey: biz_city_hq
     cashReward: 48000
     xpReward: 1700
     gemReward: 20

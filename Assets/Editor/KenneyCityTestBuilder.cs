@@ -37,7 +37,7 @@ namespace CourierEmpire.EditorTools
         private const string HomeUxmlPath = "Assets/UI/CourierEmpire/Home/HomeScreen.uxml";
         private const string CityTestScenePath = "Assets/Scenes/CityTest.unity";
 
-        [MenuItem("Tools/Courier Empire/Build Kenney City Test")]
+        [MenuItem("Courier Empire/Arayuz & Kurulum/Kenney City Test Olustur", priority = 23)]
         public static void BuildAndOpenCityTest()
         {
             BuildAll(openSceneAfterBuild: true);

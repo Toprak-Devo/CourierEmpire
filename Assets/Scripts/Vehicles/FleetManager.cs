@@ -37,7 +37,8 @@ namespace CourierEmpire.Vehicles
         InCarWash = 3,     // Yikamada
         InMaintenance = 4, // Bakimda
         Broken = 5,        // Arizali
-        OutOfFuel = 6      // Yakit Bitti
+        OutOfFuel = 6,     // Yakit Bitti
+        OnCorporateContract = 7 // Kurumsal Gorevde
     }
 
     [Serializable]
@@ -57,6 +58,7 @@ namespace CourierEmpire.Vehicles
         public bool isInCarWash;
         public bool isInMaintenance;
         public bool isOutOfService;
+        public bool isOnCorporateContract;
         public CourierController worldController;
     }
 
@@ -77,6 +79,7 @@ namespace CourierEmpire.Vehicles
         public bool isInCarWash;
         public bool isInMaintenance;
         public bool isOutOfService;
+        public bool isOnCorporateContract;
     }
 
     public enum DriverWorkState
@@ -103,6 +106,7 @@ namespace CourierEmpire.Vehicles
         public int deliveriesCompleted = 0;
         public int onTimeDeliveries = 0;
         public int specialization = 0;
+        public int requiredPlayerLevel = 1;
         public bool isOnLeave;
 
         // Eski v4/v5 kayitlarinin guvenli migrasyonu icin korunur; artik soforlere yikama atanmaz
@@ -217,12 +221,13 @@ namespace CourierEmpire.Vehicles
 
         public bool IsVehicleOperational(OwnedVehicleUnit veh)
         {
-            return veh != null && !veh.isOutOfService && !veh.isInMaintenance && !veh.isInCarWash && !IsVehicleOutOfFuel(veh) && veh.worldController != null;
+            return veh != null && !veh.isOnCorporateContract && !veh.isOutOfService && !veh.isInMaintenance && !veh.isInCarWash && !IsVehicleOutOfFuel(veh) && veh.worldController != null;
         }
 
         public VehicleOperationalState GetVehicleState(OwnedVehicleUnit veh)
         {
             if (veh == null) return VehicleOperationalState.Broken;
+            if (veh.isOnCorporateContract) return VehicleOperationalState.OnCorporateContract;
             if (veh.isOutOfService) return VehicleOperationalState.Broken;
             if (veh.isInMaintenance) return VehicleOperationalState.InMaintenance;
             if (veh.isInCarWash) return VehicleOperationalState.InCarWash;
@@ -247,6 +252,7 @@ namespace CourierEmpire.Vehicles
                 case VehicleOperationalState.InMaintenance: return "Bakımda";
                 case VehicleOperationalState.Broken: return "Arızalı";
                 case VehicleOperationalState.OutOfFuel: return "Yakıt Bitti";
+                case VehicleOperationalState.OnCorporateContract: return "Kurumsal Görevde";
                 default: return "Müsait";
             }
         }
@@ -433,6 +439,12 @@ namespace CourierEmpire.Vehicles
             // Eksik 5 (Hafif Ticari) ve 6 (Hava Kargo) turlerini mevcut ikon/prefab referanslarini yeniden kullanarak ekle
             EnsureExtraTierSlot(5, VehicleCategory.LightCommercial, "Hafif Ticari Araç", "Çoklu paket ve ticari bölge taşıyıcısı.", 7, 9200, 1.18f, 1.95f, 75f, 1.05f, 1200, 24, "Ticari bölge & çoklu paket", 2);
             EnsureExtraTierSlot(6, VehicleCategory.AirCargo, "Hava Kargo", "Uluslararası ekspres hava kargo filosu.", 25, 125000, 1.65f, 5.20f, 600f, 3.60f, 45000, 110, "Uluslararası ekspres hava", 4);
+
+            // Elmas ile alinabilen Binek Arac ve Kamyon siniflari (Sv.5 / 10 / 15 / 20)
+            EnsureExtraTierSlot(7, VehicleCategory.PassengerCar, "Binek Araç (Elmas)", "Elmasla alınan hızlı şehir içi binek kurye aracı.", 5, 0, 1.32f, 2.05f, 48f, 0.70f, 220, 14, "Hızlı şehir içi binek teslimat", 2, gemCost: 25);
+            EnsureExtraTierSlot(8, VehicleCategory.Truck, "Elmas Kamyon", "Elmasla alınan yüksek kapasiteli kamyon.", 10, 0, 1.36f, 2.95f, 150f, 1.35f, 4800, 30, "Ağır yük & yüksek gelir", 3, gemCost: 55);
+            EnsureExtraTierSlot(9, VehicleCategory.PassengerCar, "Lüks Binek Araç (Elmas)", "Elmasla alınan VIP ekspres binek kurye aracı.", 15, 0, 1.54f, 3.85f, 55f, 0.78f, 350, 22, "VIP ekspres şehir içi teslimat", 2, gemCost: 95);
+            EnsureExtraTierSlot(10, VehicleCategory.SemiTruck, "Elmas Ağır Kamyon", "Elmasla alınan elit uzun yol ağır kamyonu.", 20, 0, 1.58f, 4.95f, 340f, 2.05f, 24000, 52, "Elit uzun yol ağır lojistik", 4, gemCost: 150);
         }
 
         private void ApplyTierDefaults(
@@ -456,11 +468,12 @@ namespace CourierEmpire.Vehicles
 
         private void EnsureExtraTierSlot(
             int idx, VehicleCategory cat, string name, string desc, int reqLvl, double cost,
-            float spd, float rew, float tankL, float consPerKm, int capKg, double maintPerMin, string usageArea, int fallbackVisualIdx)
+            float spd, float rew, float tankL, float consPerKm, int capKg, double maintPerMin, string usageArea, int fallbackVisualIdx, int gemCost = 0)
         {
             if (vehicleTiers.Count > idx && vehicleTiers[idx] != null)
             {
                 ApplyTierDefaults(idx, cat, name, reqLvl, cost, spd, rew, tankL, consPerKm, capKg, maintPerMin, usageArea);
+                if (gemCost > 0) vehicleTiers[idx].gemCost = gemCost;
                 return;
             }
 
@@ -471,6 +484,7 @@ namespace CourierEmpire.Vehicles
             runtimeCfg.description = desc;
             runtimeCfg.requiredCompanyLevel = reqLvl;
             runtimeCfg.unlockCost = cost;
+            runtimeCfg.gemCost = gemCost;
             runtimeCfg.speedMultiplier = spd;
             runtimeCfg.rewardMultiplier = rew;
             runtimeCfg.dirtAccumulationMultiplier = cat == VehicleCategory.AirCargo ? 0.65f : 1.0f;
@@ -1024,46 +1038,83 @@ namespace CourierEmpire.Vehicles
             _availableCandidates.Clear();
             _poolRefreshTimer = DRIVER_POOL_REFRESH_SECONDS;
 
-            int candidateCount = UnityEngine.Random.Range(6, 10);
+            int candidateCount = UnityEngine.Random.Range(6, 9);
             int companyLvl = GetCompanyLevel();
 
             for (int i = 0; i < candidateCount; i++)
             {
-                string fName = FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)];
-                string lName = LastNames[UnityEngine.Random.Range(0, LastNames.Length)];
-
-                int traitRoll = UnityEngine.Random.Range(0, 5);
-                float spdBonus = 1.0f;
-                float rewBonus = 1.0f;
-                string label = "+%3 Hiz";
-                double basePrice = 950;
-
-                switch (traitRoll)
-                {
-                    case 0: spdBonus = 1.03f; rewBonus = 1.00f; label = "+%3 Hiz"; basePrice = 950; break;
-                    case 1: spdBonus = 1.00f; rewBonus = 1.03f; label = "+%3 Gelir"; basePrice = 1100; break;
-                    case 2: spdBonus = 1.04f; rewBonus = 1.02f; label = "+%4 Hiz, +%2 Gelir"; basePrice = 1450; break;
-                    case 3: spdBonus = 1.02f; rewBonus = 1.05f; label = "+%2 Hiz, +%5 Gelir"; basePrice = 1800; break;
-                    case 4: spdBonus = 1.05f; rewBonus = 1.06f; label = "Deneyimli (+%5 Hiz, +%6 Gelir)"; basePrice = 2400; break;
-                }
-
-                double scaledCost = Math.Round(basePrice * (1.0 + (companyLvl - 1) * 0.15) / 50.0) * 50.0;
-
-                _availableCandidates.Add(new HiredDriverUnit
-                {
-                    driverId = _nextDriverIdCounter++,
-                    driverName = $"{fName} {lName}",
-                    specialtyLabel = label,
-                    speedBonus = spdBonus,
-                    rewardBonus = rewBonus,
-                    hireCost = scaledCost,
-                    assignedVehicleSlot = -1,
-                    staffLevel = 1,
-                    assignedCarWashBayId = -1
-                });
+                int tierReq = companyLvl >= 20 ? 20 : (companyLvl >= 10 ? 10 : 1);
+                _availableCandidates.Add(CreateDriverCandidateForTier(tierReq, companyLvl));
             }
 
+            // Bir ust seviye bandindan 1 onizleme aday goster (Lv.10 veya Lv.20 hedefi)
+            if (companyLvl < 10)
+                _availableCandidates.Add(CreateDriverCandidateForTier(10, companyLvl));
+            else if (companyLvl < 20)
+                _availableCandidates.Add(CreateDriverCandidateForTier(20, companyLvl));
+
             if (notify) OnFleetChanged?.Invoke();
+        }
+
+        private HiredDriverUnit CreateDriverCandidateForTier(int tierReq, int companyLvl)
+        {
+            string fName = FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)];
+            string lName = LastNames[UnityEngine.Random.Range(0, LastNames.Length)];
+            float spdBonus = 1.0f;
+            float rewBonus = 1.0f;
+            int spec = (int)DriverSpecialization.None;
+            string label;
+            double basePrice;
+
+            if (tierReq >= 20)
+            {
+                int roll = UnityEngine.Random.Range(0, 4);
+                switch (roll)
+                {
+                    case 0: spdBonus = 1.14f; rewBonus = 1.10f; spec = (int)DriverSpecialization.Speedster; label = "[Elit Sv.20+] Usta Hız Uzmanı"; basePrice = 8500; break;
+                    case 1: spdBonus = 1.08f; rewBonus = 1.12f; spec = (int)DriverSpecialization.EcoDriver; label = "[Elit Sv.20+] Elit Eko Sürücü"; basePrice = 9200; break;
+                    case 2: spdBonus = 1.09f; rewBonus = 1.14f; spec = (int)DriverSpecialization.CarefulHandler; label = "[Elit Sv.20+] VIP Titiz Taşıyıcı"; basePrice = 9800; break;
+                    default: spdBonus = 1.11f; rewBonus = 1.15f; spec = (int)DriverSpecialization.ExpressSpecialist; label = "[Elit Sv.20+] Efsane Ekspres"; basePrice = 11000; break;
+                }
+            }
+            else if (tierReq >= 10)
+            {
+                int roll = UnityEngine.Random.Range(0, 4);
+                switch (roll)
+                {
+                    case 0: spdBonus = 1.08f; rewBonus = 1.04f; spec = (int)DriverSpecialization.Speedster; label = "[Sv.10+] Hız Uzmanı"; basePrice = 3400; break;
+                    case 1: spdBonus = 1.04f; rewBonus = 1.05f; spec = (int)DriverSpecialization.EcoDriver; label = "[Sv.10+] Eko Sürücü (-%25 Yakıt)"; basePrice = 3800; break;
+                    case 2: spdBonus = 1.05f; rewBonus = 1.06f; spec = (int)DriverSpecialization.CarefulHandler; label = "[Sv.10+] Titiz Taşıyıcı (-%60 Hasar)"; basePrice = 4200; break;
+                    default: spdBonus = 1.06f; rewBonus = 1.07f; spec = (int)DriverSpecialization.ExpressSpecialist; label = "[Sv.10+] Acil Uzmanı (+%20 Acil)"; basePrice = 4600; break;
+                }
+            }
+            else
+            {
+                int roll = UnityEngine.Random.Range(0, 4);
+                switch (roll)
+                {
+                    case 0: spdBonus = 1.03f; rewBonus = 1.00f; label = "[Sv.1-9] Hızlı Kurye (+%3 Hız)"; basePrice = 950; break;
+                    case 1: spdBonus = 1.00f; rewBonus = 1.03f; label = "[Sv.1-9] Kazanç Odaklı (+%3 Gelir)"; basePrice = 1100; break;
+                    case 2: spdBonus = 1.04f; rewBonus = 1.02f; label = "[Sv.1-9] Dengeli (+%4 Hız, +%2 Gelir)"; basePrice = 1450; break;
+                    default: spdBonus = 1.02f; rewBonus = 1.05f; label = "[Sv.1-9] Tecrübeli (+%2 Hız, +%5 Gelir)"; basePrice = 1800; break;
+                }
+            }
+
+            double scaledCost = Math.Round(basePrice * (1.0 + Math.Max(0, companyLvl - 1) * 0.12) / 50.0) * 50.0;
+            return new HiredDriverUnit
+            {
+                driverId = _nextDriverIdCounter++,
+                driverName = $"{fName} {lName}",
+                specialtyLabel = label,
+                speedBonus = spdBonus,
+                rewardBonus = rewBonus,
+                hireCost = scaledCost,
+                assignedVehicleSlot = -1,
+                staffLevel = tierReq >= 20 ? 3 : (tierReq >= 10 ? 2 : 1),
+                specialization = spec,
+                requiredPlayerLevel = tierReq,
+                assignedCarWashBayId = -1
+            };
         }
 
         public bool TryInstantRefreshCandidatesWithGems(int gemCost = INSTANT_REFRESH_GEM_COST)
@@ -1325,6 +1376,9 @@ namespace CourierEmpire.Vehicles
         public int GetRequiredPlayerLevelForTier(int tierIndex)
         {
             var cfg = GetTierConfig(tierIndex);
+            if (cfg != null && tierIndex >= 7)
+                return Mathf.Max(1, cfg.requiredCompanyLevel);
+
             int[] table = PlayerLevelSystem.Instance != null &&
                           PlayerLevelSystem.Instance.Config != null &&
                           PlayerLevelSystem.Instance.Config.galleryTierRequiredLevels != null &&
@@ -1340,6 +1394,7 @@ namespace CourierEmpire.Vehicles
 
         public int GetRequiredGalleryLevelForTier(int tierIndex)
         {
+            if (tierIndex >= 7) return 1; // Elmas araclar oyuncu seviyesine gore acilir (5/10/15/20)
             switch (tierIndex)
             {
                 case 0: return 1;
@@ -1471,6 +1526,12 @@ namespace CourierEmpire.Vehicles
                 return false;
             }
 
+            if (tier.gemCost > 0)
+            {
+                statusReason = $"ELMASLA AL: {tier.gemCost} 💎";
+                return EconomyManager.Instance != null && EconomyManager.Instance.CanAffordGems(tier.gemCost);
+            }
+
             double price = tier.unlockCost > 0 ? tier.unlockCost : 1200;
             statusReason = $"ARAÇ AL: ₺{price:N0}";
             return EconomyManager.Instance != null && EconomyManager.Instance.CanAfford(price);
@@ -1481,6 +1542,7 @@ namespace CourierEmpire.Vehicles
             if (!CanUnlockOrSelectTier(index, out _)) return false;
 
             VehicleTierConfig tier = vehicleTiers[index];
+            bool isGemPurchase = tier.gemCost > 0;
             double price = tier.unlockCost > 0 ? tier.unlockCost : 1200;
 
             int newSlotIndex = _ownedVehicles.Count;
@@ -1493,7 +1555,10 @@ namespace CourierEmpire.Vehicles
                 return false;
             }
 
-            if (!EconomyManager.Instance.SpendMoney(price))
+            bool paid = isGemPurchase
+                ? EconomyManager.Instance.SpendGems(tier.gemCost)
+                : EconomyManager.Instance.SpendMoney(price);
+            if (!paid)
             {
                 Destroy(ctrl.gameObject);
                 return false;
@@ -1558,6 +1623,8 @@ namespace CourierEmpire.Vehicles
             if (idx < 0) return false;
 
             HiredDriverUnit candidate = _availableCandidates[idx];
+            if (GetCompanyLevel() < candidate.requiredPlayerLevel)
+                return false;
             if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(candidate.hireCost))
                 return false;
 

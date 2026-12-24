@@ -148,6 +148,13 @@ namespace CourierEmpire.UI
                     else if (statsTxt == null) statsTxt = texts[j];
                 }
 
+                int clonedIndex = vehicleSlots.Count;
+                if (actBtn != null)
+                {
+                    actBtn.onClick.RemoveAllListeners();
+                    actBtn.onClick.AddListener(() => OnSlotClicked(clonedIndex));
+                }
+
                 vehicleSlots.Add(new VehicleSlotUI
                 {
                     cardBackground = cardImg,
@@ -159,8 +166,8 @@ namespace CourierEmpire.UI
                 });
             }
 
-            // Tum 7 karti siralanmis tek sutunda dikey diz
-            int[] displayOrder = { 0, 1, 2, 5, 3, 4, 6 };
+            // Tum 11 karti (7 normal + 4 elmas arac) seviye sirasinda tek sutunda dikey diz
+            int[] displayOrder = { 0, 1, 2, 7, 5, 8, 3, 9, 4, 10, 6 };
             float y = -8f;
             float rowH = 164f;
             float gap = 12f;
@@ -380,6 +387,7 @@ namespace CourierEmpire.UI
                 }
 
                 bool isFleetFull = unlocked && fleet.TotalOwnedVehicles >= fleet.MaxVehicleSlots;
+                bool isGemTier = cfg.gemCost > 0;
 
                 if (slot.actionButton != null)
                 {
@@ -389,7 +397,9 @@ namespace CourierEmpire.UI
                     {
                         btnImg.color = isFleetFull
                             ? UIPalette.Secondary
-                            : (canBuy ? (unlocked ? UIPalette.Primary : UIPalette.Secondary) : UIPalette.Disabled);
+                            : (canBuy
+                                ? (isGemTier ? ModernPalette.UpgradeBlue : (unlocked ? UIPalette.Primary : UIPalette.Secondary))
+                                : UIPalette.Disabled);
                     }
                 }
 

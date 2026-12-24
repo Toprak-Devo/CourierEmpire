@@ -80,11 +80,20 @@ namespace CourierEmpire.World
             new BuildingBuildMeta
             {
                 Kind = WorldBuildingKind.CityHQ,
-                UnlockLevel = 12,
-                BuildCost = 55000,
+                UnlockLevel = 1,
+                BuildCost = 0,
                 TitleTR = "Şehir Merkezi",
                 DescriptionTR = "Genel yönetim ve kurumsal gelir merkezini inşa et.",
                 QuestBusinessKey = "biz_city_hq"
+            },
+            new BuildingBuildMeta
+            {
+                Kind = WorldBuildingKind.HROffice,
+                UnlockLevel = 1,
+                BuildCost = 0,
+                TitleTR = "İnsan Kaynakları",
+                DescriptionTR = "Seviyene göre şoför adaylarını incele ve işe al.",
+                QuestBusinessKey = "biz_hr_office"
             }
         };
 
@@ -229,6 +238,8 @@ namespace CourierEmpire.World
             _builtSet.Clear();
             _builtSet.Add(WorldBuildingKind.Depot);
             _builtSet.Add(WorldBuildingKind.AutoGallery);
+            _builtSet.Add(WorldBuildingKind.CityHQ);
+            _builtSet.Add(WorldBuildingKind.HROffice);
             PlayerPrefs.DeleteKey(PREF_BUILT_KEY);
             PlayerPrefs.Save();
         }
@@ -236,9 +247,11 @@ namespace CourierEmpire.World
         private void LoadBuiltState()
         {
             _builtSet.Clear();
-            // Galeri ve Depo Lv.1 baslangicta acik/insa edilmis durumda
+            // Galeri, Depo, Sehir Merkezi ve Insan Kaynaklari Lv.1 baslangicta acik/insa edilmis durumda
             _builtSet.Add(WorldBuildingKind.Depot);
             _builtSet.Add(WorldBuildingKind.AutoGallery);
+            _builtSet.Add(WorldBuildingKind.CityHQ);
+            _builtSet.Add(WorldBuildingKind.HROffice);
 
             string raw = PlayerPrefs.GetString(PREF_BUILT_KEY, string.Empty);
             if (string.IsNullOrEmpty(raw)) return;

@@ -86,8 +86,8 @@ namespace CourierEmpire.EditorTools
                 Source = BuildingStageSource.CityHQ,
                 ContainerName = "CityHQ_CustomModel",
                 MarkerName = "Marker_CityHQ",
-                BlockPath = "City_Blocks_36/Block_3_3",
-                BlockCenter = new Vector3(6f, 0f, 6f),
+                BlockPath = "City_Blocks_36/Block_2_3",
+                BlockCenter = new Vector3(-6f, 0f, 6f),
                 FolderPath = "Assets/Blenders/merkez",
                 FilePrefix = "cityhq_lv",
                 BaseFootprint = 7.4f,
@@ -104,10 +104,22 @@ namespace CourierEmpire.EditorTools
                 FilePrefix = "fuelstation_lv",
                 BaseFootprint = 7.2f,
                 MaxFootprint = 7.9f
+            },
+            new BuildingSpec
+            {
+                Source = BuildingStageSource.HROffice,
+                ContainerName = "HROffice_CustomModel",
+                MarkerName = "Marker_HROffice",
+                BlockPath = "City_Blocks_36/Block_3_3",
+                BlockCenter = new Vector3(6f, 0f, 6f),
+                FolderPath = "Assets/Blenders/insankaynaklari",
+                FilePrefix = "hr_office_lv",
+                BaseFootprint = 7.2f,
+                MaxFootprint = 7.9f
             }
         };
 
-        [MenuItem("Tools/Courier Empire/Tum Ozel Binalari Sahneye Uygula")]
+        [MenuItem("Courier Empire/Binalar & Sahne/Tum Ozel Binalari Sahneye Uygula", priority = 10)]
         public static void ApplyAllCustomBuildings()
         {
             if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -141,7 +153,7 @@ namespace CourierEmpire.EditorTools
 
             EditorSceneManager.MarkSceneDirty(cityRoot.scene);
             EditorSceneManager.SaveScene(cityRoot.scene);
-            Debug.Log($"[CustomBuildingsApplier] {placedCount}/6 ozel bina (30 seviye FBX, rotY={DepotYawDeg}) basariyla sahneye yerlestirildi ve kaydedildi!");
+            Debug.Log($"[CustomBuildingsApplier] {placedCount}/7 ozel bina (35 seviye FBX, rotY={DepotYawDeg}) basariyla sahneye yerlestirildi ve kaydedildi!");
         }
 
         private static GameObject PlaceBuildingSpec(Transform blockParent, BuildingSpec sp)
@@ -243,6 +255,7 @@ namespace CourierEmpire.EditorTools
                 case BuildingStageSource.CarWash: return WorldBuildingKind.CarWash;
                 case BuildingStageSource.Workshop: return WorldBuildingKind.Workshop;
                 case BuildingStageSource.FuelStation: return WorldBuildingKind.FuelStation;
+                case BuildingStageSource.HROffice: return WorldBuildingKind.HROffice;
                 default: return WorldBuildingKind.CityHQ;
             }
         }

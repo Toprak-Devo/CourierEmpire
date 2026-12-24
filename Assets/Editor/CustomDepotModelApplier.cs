@@ -22,7 +22,7 @@ namespace CourierEmpire.EditorTools
         private const float TargetFootprintLv10 = 8.0f;
         private const float GroundY = 0.02f;
 
-        [MenuItem("Tools/Courier Empire/Ana Depo Modelini Uygula")]
+        [MenuItem("Courier Empire/Binalar & Sahne/Ana Depo Modelini Uygula", priority = 11)]
         public static void ApplyToActiveGameScene()
         {
             GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(DepotFbxPath);
