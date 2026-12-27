@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "672515028680",
+    "project_id": "courierempire-9e480",
+    "storage_bucket": "courierempire-9e480.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:672515028680:android:58404b0b583f571805d7fd",
+        "android_client_info": {
+          "package_name": "com.yourdreams.courierempire"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1fZemO-TAsMBBPlXgBMZg_dx_hGk_BPU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

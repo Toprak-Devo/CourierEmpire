@@ -23,6 +23,8 @@
 - `WarehouseManager` / `FuelStationManager` / `FuelStationPanelUI` / `BuildingVisualStageController` / `BuildingConstructionManager` / `ConstructionSitePlot` / `BuildingConstructionFX`: 6 binada seviye bazlı 3D geçiş, benzinlik paneli, harabe inşaat etkileşimi ve toz+bounce efektleri.
 - `CompanySimulationManager` / `RetentionAndEventsManager` / `RegionQuestManager`: İtibar, memnuniyet, sözleşme ve günlük/haftalık görevler.
 - `SaveManager`: JSON kayıt/yükleme (v4).
+- `AuthManager` / `IAuthService` / `LocalFallbackAuthService` / `FirebaseAuthService` / `AuthModalUI`: Kayıt/Giriş ve misafir hesap bağlama (`OnAuthStateChanged`, Firebase SDK için `FIREBASE_AUTH_ENABLED`).
+- `FirebaseBootstrapper` / `PlayerIdentityService` / `PlayerProfileService` / `PlayerDataService` / `PlayerEconomyService` / `PlayerInventoryService` / `PlayerRewardService` / `PlayerRegistrationService`: 15 haneli `M`-önekli değişmez Player ID, otomatik kullanıcı adı, Firestore/Functions mimarisi (`firebase.json`, `firestore.rules`, `functions/`).
 - `LivingWorldEnvironmentService` / `DecorAndCosmeticService` / `LivingWorldConfigSO`: Gün-gece, hava durumu, mobil partikül bütçesi, grid dekor ve kozmetik sink (`OnWeatherChanged`, `OnDecorOrCosmeticChanged`).
 - `StaffRosterService` / `StaffRosterConfigSO` / `StaffRosterStatePOCO`: Filo, Yıkama ve Atölye ortak personel kartları, merge ve özellik sorguları (`OnRosterChanged`, `OnStaffMerged`).
 - `ClientContractService` / `CorporateContractManager` / `CorporateContractUI` / `ClientContractConfigSO` / `ClientContractStatePOCO`: Müşteri ilişkileri, 3 kademeli sözleşmeler ve 10 araç/7 gün B2B kurumsal ilanlar (`OnContractsChanged`, `OnContractResolved`, `OnClientRelationshipLevelUp`).

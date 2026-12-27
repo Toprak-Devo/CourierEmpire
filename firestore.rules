@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function protectedAccountFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'publicId',
+        'username',
+        'authProvider',
+        'isAnonymous',
+        'registrationCompleted',
+        'accountStatus',
+        'createdAt',
+        'schemaVersion'
+      ]);
+    }
+
+    // Primary user account document (sensitive fields modified ONLY via Cloud Functions)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, delete: if false; // Created/managed exclusively by trusted Cloud Functions
+      allow update: if (isOwner(uid) && protectedAccountFieldsUnchanged()) || isAdmin();
+
+      // Core gameplay profile
+      match /gameData/{docId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+
+      // Preferences (language, sound, music, notifications, privacy)
+      match /settings/{docId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+
+      // Wallet: players can READ only; currency mutations require Cloud Functions
+      match /economy/{docId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false || isAdmin();
+      }
+
+      // Subcollections for scalable growing data
+      match /garage/vehicles/{vehicleId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+
+      match /employees/{employeeId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+
+      match /inventory/items/{itemId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isAdmin();
+      }
+
+      match /buildings/{buildingId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+
+      match /social/friends/{friendUid} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid) || isAdmin();
+      }
+
+      // Rewards & financial transaction logs: strictly server-authoritative
+      match /rewards/{rewardId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false || isAdmin();
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false || isAdmin();
+      }
+    }
+
+    // Global atomic reservation registries (server-only writes; no public UID enumeration)
+    match /playerIds/{publicId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /usernames/{normalizedUsername} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Global live-ops & read-only catalogs
+    match /globalEvents/{eventId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /globalRewards/{rewardId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Server-verified IAP purchases & security audit trail
+    match /purchaseRecords/{purchaseId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /securityLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

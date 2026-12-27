@@ -46,8 +46,8 @@ namespace CourierEmpire.UI
             Button btnLeaderboard = ModernUIKit.CreateModernButton(
                 row.transform, "Btn_Profile_Leaderboard", "SIRALAMA",
                 ModernButtonVariant.Upgrade,
-                new Vector2(0f, 0f), new Vector2(0.32f, 1f),
-                out _, "trophy", true, 11, 15);
+                new Vector2(0f, 0f), new Vector2(0.235f, 1f),
+                out _, "trophy", true, 10, 13);
             btnLeaderboard.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -57,8 +57,8 @@ namespace CourierEmpire.UI
             Button btnStreak = ModernUIKit.CreateModernButton(
                 row.transform, "Btn_Profile_LoginStreak", "SERİ",
                 ModernButtonVariant.Repair,
-                new Vector2(0.34f, 0f), new Vector2(0.66f, 1f),
-                out _, "gift", true, 11, 15);
+                new Vector2(0.255f, 0f), new Vector2(0.49f, 1f),
+                out _, "gift", true, 10, 13);
             btnStreak.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -68,12 +68,23 @@ namespace CourierEmpire.UI
             Button btnCorporate = ModernUIKit.CreateModernButton(
                 row.transform, "Btn_Profile_Corporate", "KURUMSAL",
                 ModernButtonVariant.Primary,
-                new Vector2(0.68f, 0f), new Vector2(1f, 1f),
-                out _, "briefcase", true, 11, 15);
+                new Vector2(0.51f, 0f), new Vector2(0.745f, 1f),
+                out _, "briefcase", true, 10, 13);
             btnCorporate.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
                 CorporateContractUI.EnsureInstance()?.OpenContracts();
+            });
+
+            Button btnAccount = ModernUIKit.CreateModernButton(
+                row.transform, "Btn_Profile_Account", "HESAP",
+                ModernButtonVariant.Secondary,
+                new Vector2(0.765f, 0f), new Vector2(1f, 1f),
+                out _, "profile", true, 10, 13);
+            btnAccount.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                AuthModalUI.EnsureInstance()?.OpenAuthModal();
             });
         }
     }
