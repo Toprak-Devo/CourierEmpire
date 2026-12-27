@@ -100,9 +100,13 @@ namespace CourierEmpire.UI
 
             Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "AuthCard", new Color(0.985f, 0.988f, 0.996f, 1f), cardSpr,
+                scrim.transform, "AuthCard", ModernPalette.SurfaceBg, cardSpr,
                 new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.84f), true);
             ModernUIKit.AddSoftShadow(card.gameObject, -4f);
+
+            // Mobil klavye acilinca form alanini yukari kaydir
+            KeyboardShiftHelper kbAuth = card.gameObject.AddComponent<KeyboardShiftHelper>();
+            kbAuth.Configure(card.rectTransform, 0.12f);
 
             ModernUIKit.CreateModernHeader(
                 card.transform, "HESAP & KAYIT", "İlerlemeni bulutta güvenle sakla", "profile", closeSpr,
@@ -110,7 +114,7 @@ namespace CourierEmpire.UI
                 new Vector2(0f, 0.87f), new Vector2(1f, 1f));
 
             _txtProviderBadge = UIStyleHelper.CreateLabel(
-                card.transform, "ProviderBadge", "", 10, 12, ModernPalette.TextMuted,
+                card.transform, "ProviderBadge", "", 10, 12, new Color(0.627f, 0.878f, 0.937f, 1f),
                 TextAnchor.MiddleCenter, new Vector2(0.05f, 0.815f), new Vector2(0.95f, 0.865f), UIFontWeight.SemiBold);
 
             // Form alani (Giris / Kayit)
@@ -175,10 +179,11 @@ namespace CourierEmpire.UI
             Stretch(_accountArea.GetComponent<RectTransform>(), Vector2.zero, new Vector2(1f, 0.81f));
 
             Image summaryBox = UIStyleHelper.CreatePanel(
-                _accountArea.transform, "SummaryBox", ModernPalette.CardSoft, UIKenneySkin.CardOutline,
+                _accountArea.transform, "SummaryBox", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
                 new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.94f), false);
+            summaryBox.pixelsPerUnitMultiplier = 2.0f;
             _txtAccountSummary = UIStyleHelper.CreateLabel(
-                summaryBox.transform, "SummaryText", "", 12, 16, ModernPalette.HeaderNavy,
+                summaryBox.transform, "SummaryText", "", 13, 17, new Color(1f, 1f, 0.941f, 1f),
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), UIFontWeight.SemiBold);
 
             _inputUsernameChange = CreateInputField(
@@ -346,17 +351,18 @@ namespace CourierEmpire.UI
             InputField.ContentType type, Vector2 min, Vector2 max)
         {
             Image bg = UIStyleHelper.CreatePanel(
-                parent, name, Color.white, UIKenneySkin.CardOutline, min, max, true);
+                parent, name, ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat, min, max, true);
+            bg.pixelsPerUnitMultiplier = 2.0f;
             InputField field = bg.gameObject.AddComponent<InputField>();
             field.targetGraphic = bg;
             field.contentType = type;
 
             Text ph = UIStyleHelper.CreateLabel(
-                bg.transform, "Placeholder", placeholder, 12, 16, ModernPalette.TextMuted,
+                bg.transform, "Placeholder", placeholder, 12, 16, new Color(0.70f, 0.82f, 0.94f, 0.82f),
                 TextAnchor.MiddleLeft, new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.Regular);
             ph.raycastTarget = false;
             Text txt = UIStyleHelper.CreateLabel(
-                bg.transform, "Text", "", 12, 16, ModernPalette.HeaderNavy,
+                bg.transform, "Text", "", 12, 16, new Color(1f, 1f, 0.941f, 1f),
                 TextAnchor.MiddleLeft, new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.SemiBold);
             txt.raycastTarget = false;
 

@@ -110,20 +110,21 @@ namespace CourierEmpire.UI
                 () => { AudioManager.Instance?.PlayClick(); CloseLeaderboard(); },
                 new Vector2(0.02f, 0.89f), new Vector2(0.98f, 0.985f));
 
-            // Ust oyuncu ozet karti
+            // Ust oyuncu ozet karti (Koyu lacivert + yuksek kontrast beyaz/altin/cyan)
             Image sumCard = UIStyleHelper.CreatePanel(
-                card.transform, "PlayerSummary", new Color(0.86f, 0.94f, 0.99f, 1f), UIKenneySkin.CardOutline,
+                card.transform, "PlayerSummary", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
                 new Vector2(0.03f, 0.74f), new Vector2(0.97f, 0.875f), false);
+            sumCard.pixelsPerUnitMultiplier = 2.0f;
             ModernUIKit.AddSoftShadow(sumCard.gameObject, -2.5f);
 
             _txtSummaryRank = UIStyleHelper.CreateLabel(
-                sumCard.transform, "Rank", "#1", 26, 36, ModernPalette.HeaderNavy, TextAnchor.MiddleCenter,
+                sumCard.transform, "Rank", "#1", 26, 36, ModernPalette.AmberGold, TextAnchor.MiddleCenter,
                 new Vector2(0.02f, 0.10f), new Vector2(0.22f, 0.90f), UIFontWeight.Bold);
             _txtSummaryGap = UIStyleHelper.CreateLabel(
-                sumCard.transform, "Gap", "", 15, 20, ModernPalette.TextInk, TextAnchor.MiddleLeft,
+                sumCard.transform, "Gap", "", 15, 20, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
                 new Vector2(0.24f, 0.45f), new Vector2(0.97f, 0.90f), UIFontWeight.Bold);
             _txtSummaryReset = UIStyleHelper.CreateLabel(
-                sumCard.transform, "Reset", "", 13, 17, ModernPalette.TextMuted, TextAnchor.MiddleLeft,
+                sumCard.transform, "Reset", "", 13, 17, new Color(0.627f, 0.878f, 0.937f, 1f), TextAnchor.MiddleLeft,
                 new Vector2(0.24f, 0.10f), new Vector2(0.97f, 0.48f), UIFontWeight.SemiBold);
 
             _btnClaimTrophy = ModernUIKit.CreateModernButton(
@@ -183,20 +184,24 @@ namespace CourierEmpire.UI
             {
                 var e = standings[i];
                 Color rowBg = e.IsPlayer
-                    ? new Color(0.82f, 0.96f, 0.91f, 1f)
-                    : (e.Rank == 1 ? new Color(1.00f, 0.95f, 0.78f, 1f)
-                        : (e.Rank == 2 ? new Color(0.92f, 0.94f, 0.97f, 1f)
-                            : (e.Rank == 3 ? new Color(0.98f, 0.90f, 0.82f, 1f) : ModernPalette.CardWhite)));
+                    ? new Color(0.000f, 0.353f, 0.612f, 1f)       // #005A9C Oyuncu Vurgusu
+                    : (e.Rank == 1 ? new Color(0.580f, 0.400f, 0.080f, 1f)   // Koyu Altin
+                        : (e.Rank == 2 ? new Color(0.240f, 0.360f, 0.480f, 1f) // Slate Gumus
+                            : (e.Rank == 3 ? new Color(0.490f, 0.285f, 0.165f, 1f) // Koyu Bronz
+                                : ModernPalette.CardWhite)));
+
+                Color whiteTxt = new Color(1f, 1f, 0.941f, 1f);
+                Color scoreCol = e.Rank == 1 ? new Color(1f, 0.87f, 0.45f, 1f) : new Color(0.627f, 0.878f, 0.937f, 1f);
 
                 GameObject row = ModernUIKit.CreateModernCard(_scrollContent, $"RankRow_{e.Rank}", y, rowH, rowBg);
                 UIStyleHelper.CreateLabel(
-                    row.transform, "Pos", $"#{e.Rank}", 18, 22, ModernPalette.HeaderNavy, TextAnchor.MiddleCenter,
+                    row.transform, "Pos", $"#{e.Rank}", 18, 22, whiteTxt, TextAnchor.MiddleCenter,
                     new Vector2(0.02f, 0.10f), new Vector2(0.15f, 0.90f), UIFontWeight.Bold);
                 UIStyleHelper.CreateLabel(
-                    row.transform, "Name", e.CompanyName, 16, 20, ModernPalette.TextInk, TextAnchor.MiddleLeft,
+                    row.transform, "Name", e.CompanyName, 16, 20, whiteTxt, TextAnchor.MiddleLeft,
                     new Vector2(0.16f, 0.10f), new Vector2(0.68f, 0.90f), e.IsPlayer ? UIFontWeight.Bold : UIFontWeight.SemiBold);
                 UIStyleHelper.CreateLabel(
-                    row.transform, "Score", $"₺{e.WeeklyScore:N0}", 15, 19, ModernPalette.PrimaryTeal, TextAnchor.MiddleRight,
+                    row.transform, "Score", $"₺{e.WeeklyScore:N0}", 15, 19, scoreCol, TextAnchor.MiddleRight,
                     new Vector2(0.69f, 0.10f), new Vector2(0.96f, 0.90f), UIFontWeight.Bold);
                 _rows.Add(row);
                 y -= (rowH + gap);

@@ -196,9 +196,9 @@ namespace CourierEmpire.UI
 
             Sprite sheetSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _cardSprite;
             Image card = UIStyleHelper.CreatePanel(
-                rootOverlay.transform, "HubCard", ModernPalette.SurfaceBg, sheetSpr,
+                rootOverlay.transform, "HubCard", new Color(0.141f, 0.271f, 0.431f, 1f), sheetSpr,
                 new Vector2(0.025f, 0.045f), new Vector2(0.975f, 0.955f), true);
-            UIKenneySkin.AddModalBorderOverlay(card.transform, ModernPalette.BorderSubtle);
+            UIKenneySkin.AddModalBorderOverlay(card.transform, new Color(0.627f, 0.878f, 0.937f, 0.35f));
 
             // 1. Modern Koyu Lacivert Baslik
             ModernUIKit.CreateModernHeader(
@@ -247,10 +247,22 @@ namespace CourierEmpire.UI
                 });
             }
 
+            // 3b. Kurumsal Ilanlar (B2B) Hizli Erisim Butonu (Profil'den tasindi)
+            Button btnCorporate = ModernUIKit.CreateModernButton(
+                card.transform, "Btn_Company_Corporate", "KURUMSAL İLANLAR (B2B SÖZLEŞMELER)",
+                ModernButtonVariant.Upgrade,
+                new Vector2(0.02f, 0.676f), new Vector2(0.98f, 0.732f),
+                out _, "company", true, 13, 18);
+            btnCorporate.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                CorporateContractUI.EnsureInstance()?.OpenContracts();
+            });
+
             // 4. Kaydirilabilir Icerik Alani
             _scrollContent = UIStyleHelper.CreateScrollView(
                 card.transform, "HubScroll",
-                new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.732f),
+                new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.666f),
                 new Color(0f, 0f, 0f, 0f));
 
             _hubRoot = rootOverlay.gameObject;
@@ -472,6 +484,62 @@ namespace CourierEmpire.UI
             });
             y -= 146f;
 
+            // 5'ten fazla arac varsa Toplu Sigorta / Toplu Kasko karti
+            if (fleet != null && fleet.OwnedVehicles != null && fleet.OwnedVehicles.Count > 5)
+            {
+                GameObject bulkInsCard = AddCard(y, 120f, ModernPalette.HeaderNavy);
+                Button btnBulkBasic = ModernUIKit.CreateModernButton(
+                    bulkInsCard.transform, "BtnBulkInsurance", "TOPLU SİGORTA (TEMEL)",
+                    ModernButtonVariant.Upgrade,
+                    new Vector2(0.03f, 0.16f), new Vector2(0.485f, 0.84f),
+                    out _, "lock", true, 13, 17);
+                btnBulkBasic.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.PlayClick();
+                    int cnt = 0;
+                    for (int vi = 0; vi < fleet.OwnedVehicles.Count; vi++)
+                    {
+                        var fv = fleet.OwnedVehicles[vi];
+                        if (fv != null && fv.insuranceTier < (int)InsuranceTier.Basic && fleet.TrySetVehicleInsurance(fv.unitId, InsuranceTier.Basic, out _))
+                            cnt++;
+                    }
+                    if (cnt > 0)
+                    {
+                        SaveManager.Instance?.SaveGame();
+                        UIManager.Instance?.ShowToast($"{cnt} araca Temel Sigorta yapıldı.", isWarning: false);
+                        RefreshActiveTab();
+                    }
+                    else
+                        UIManager.Instance?.ShowToast("Uygun araç veya yeterli bakiye yok.", isWarning: true);
+                });
+
+                Button btnBulkFull = ModernUIKit.CreateModernButton(
+                    bulkInsCard.transform, "BtnBulkKasko", "TOPLU KASKO (FULL)",
+                    ModernButtonVariant.Repair,
+                    new Vector2(0.515f, 0.16f), new Vector2(0.97f, 0.84f),
+                    out _, "star", true, 13, 17);
+                btnBulkFull.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.PlayClick();
+                    int cnt = 0;
+                    for (int vi = 0; vi < fleet.OwnedVehicles.Count; vi++)
+                    {
+                        var fv = fleet.OwnedVehicles[vi];
+                        if (fv != null && fv.insuranceTier < (int)InsuranceTier.Comprehensive && fleet.TrySetVehicleInsurance(fv.unitId, InsuranceTier.Comprehensive, out _))
+                            cnt++;
+                    }
+                    if (cnt > 0)
+                    {
+                        SaveManager.Instance?.SaveGame();
+                        UIManager.Instance?.ShowToast($"{cnt} araca Full Kasko yapıldı.", isWarning: false);
+                        RefreshActiveTab();
+                    }
+                    else
+                        UIManager.Instance?.ShowToast("Uygun araç veya yeterli bakiye yok.", isWarning: true);
+                });
+                y -= 134f;
+            }
+
             if (fleet != null && fleet.OwnedVehicles != null)
             {
                 for (int i = 0; i < fleet.OwnedVehicles.Count; i++)
@@ -541,30 +609,36 @@ namespace CourierEmpire.UI
                         }
                     });
 
-                    string insBtnLabel = nextIns == InsuranceTier.None
-                        ? "SİGORTAYI İPTAL ET"
+                    bool isInsMax = curIns >= InsuranceTier.Comprehensive;
+                    nextIns = isInsMax ? InsuranceTier.Comprehensive : (InsuranceTier)((int)curIns + 1);
+                    nextCost = isInsMax ? 0 : CompanySimulationManager.GetInsuranceUpfrontCost(nextIns);
+                    string insBtnLabel = isInsMax
+                        ? "KASKO MAX"
                         : $"SİGORTA: {CompanySimulationManager.GetInsuranceLabel(nextIns).Split(' ')[0].ToUpperInvariant()} (₺{nextCost:N0})";
-                    ModernButtonVariant insVar = nextIns == InsuranceTier.None ? ModernButtonVariant.Secondary : ModernButtonVariant.Upgrade;
+                    ModernButtonVariant insVar = isInsMax ? ModernButtonVariant.Disabled : ModernButtonVariant.Upgrade;
                     Button iBtn = ModernUIKit.CreateModernButton(
                         vCard.transform, "BtnIns", insBtnLabel,
                         insVar,
                         new Vector2(0.512f, 0.07f), new Vector2(0.97f, 0.31f),
-                        out _, "lock", true, 14, 18);
-                    iBtn.onClick.AddListener(() =>
+                        out _, isInsMax ? null : "lock", !isInsMax, 14, 18);
+                    if (!isInsMax)
                     {
-                        AudioManager.Instance?.PlayClick();
-                        string msg = $"Sigorta için ₺{nextCost:N0} gerekli.";
-                        if (FleetManager.Instance != null && FleetManager.Instance.TrySetVehicleInsurance(uId, nextIns, out msg))
+                        iBtn.onClick.AddListener(() =>
                         {
-                            SaveManager.Instance?.SaveGame();
-                            UIManager.Instance?.ShowToast(msg, isWarning: false);
-                            RefreshActiveTab();
-                        }
-                        else
-                        {
-                            UIManager.Instance?.ShowToast(msg, isWarning: true);
-                        }
-                    });
+                            AudioManager.Instance?.PlayClick();
+                            string msg = $"Sigorta için ₺{nextCost:N0} gerekli.";
+                            if (FleetManager.Instance != null && FleetManager.Instance.TrySetVehicleInsurance(uId, nextIns, out msg))
+                            {
+                                SaveManager.Instance?.SaveGame();
+                                UIManager.Instance?.ShowToast(msg, isWarning: false);
+                                RefreshActiveTab();
+                            }
+                            else
+                            {
+                                UIManager.Instance?.ShowToast(msg, isWarning: true);
+                            }
+                        });
+                    }
 
                     y -= 254f;
                 }

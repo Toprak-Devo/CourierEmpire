@@ -80,7 +80,7 @@ namespace CourierEmpire.UI
 
             Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "StreakCard", new Color(0.985f, 0.988f, 0.996f, 1f), cardSpr,
+                scrim.transform, "StreakCard", ModernPalette.SurfaceBg, cardSpr,
                 new Vector2(0.05f, 0.22f), new Vector2(0.95f, 0.78f), true);
             ModernUIKit.AddSoftShadow(card.gameObject, -4f);
 
@@ -150,15 +150,16 @@ namespace CourierEmpire.UI
             bool isToday = r.Day == curDay && !claimedToday;
 
             Color bgCol = r.IsSpecialDay7
-                ? (isToday ? new Color(1.00f, 0.88f, 0.56f, 1f) : new Color(1.00f, 0.94f, 0.78f, 1f))
-                : (isDone ? new Color(0.84f, 0.95f, 0.87f, 1f) : (isToday ? new Color(0.82f, 0.93f, 0.99f, 1f) : new Color(0.92f, 0.93f, 0.95f, 1f)));
+                ? (isToday ? new Color(0.680f, 0.470f, 0.080f, 1f) : new Color(0.450f, 0.330f, 0.090f, 1f))
+                : (isDone ? new Color(0.110f, 0.460f, 0.330f, 1f) : (isToday ? ModernPalette.UpgradeBlue : ModernPalette.HeaderNavy));
 
-            Sprite spr = UIKenneySkin.CardOutline != null ? UIKenneySkin.CardOutline : UIKenneySkin.ButtonFlat;
+            Sprite spr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : UIKenneySkin.CardSurface;
             Image tile = UIStyleHelper.CreatePanel(_gridParent, $"Day_{r.Day}", bgCol, spr, aMin, aMax, false);
+            tile.pixelsPerUnitMultiplier = 2.0f;
             ModernUIKit.AddSoftShadow(tile.gameObject, -2f);
 
             string hdr = r.IsSpecialDay7 ? "GÜN 7 • ÖZEL ÖDÜL" : (isDone ? $"GÜN {r.Day} ✓" : $"GÜN {r.Day}");
-            Color txtCol = (!isDone && !isToday) ? ModernPalette.TextMuted : ModernPalette.HeaderNavy;
+            Color txtCol = (!isDone && !isToday) ? new Color(0.75f, 0.85f, 0.95f, 1f) : new Color(1f, 1f, 0.941f, 1f);
             UIStyleHelper.CreateLabel(
                 tile.transform, "Hdr", hdr, 13, 17, txtCol, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.62f), new Vector2(0.95f, 0.94f), UIFontWeight.Bold);

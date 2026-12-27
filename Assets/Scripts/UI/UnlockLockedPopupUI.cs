@@ -42,8 +42,8 @@ namespace CourierEmpire.UI
 
             Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "Card", ModernPalette.CardWhite, cardSpr,
-                new Vector2(0.08f, 0.25f), new Vector2(0.92f, 0.75f), true);
+                scrim.transform, "Card", ModernPalette.SurfaceBg, cardSpr,
+                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.40f), true);
             ModernUIKit.AddSoftShadow(card.gameObject, -4f);
 
             ModernUIKit.CreateModernHeader(
@@ -53,26 +53,24 @@ namespace CourierEmpire.UI
                 "lock",
                 _closeSprite,
                 Hide,
-                new Vector2(0f, 0.80f),
+                new Vector2(0f, 0.78f),
                 new Vector2(1f, 1f));
 
-            // Siluet + "?" rozeti
+            // Koyu mavi ikon kutusu
             Image silBox = UIStyleHelper.CreatePanel(
-                card.transform, "SilhouetteBox", new Color(0.08f, 0.11f, 0.17f, 0.94f), UIKenneySkin.ButtonFlat,
-                new Vector2(0.36f, 0.60f), new Vector2(0.64f, 0.76f), false);
-            UIStyleHelper.CreateLabel(
-                silBox.transform, "QMark", UnlockLocalization.Get("ui.locked_unknown"),
-                28, 40, new Color(0.88f, 0.93f, 1f, 1f), TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.one, UIFontWeight.Bold);
+                card.transform, "SilhouetteBox", ModernPalette.HeaderNavy, UIKenneySkin.ButtonSquare,
+                new Vector2(0.04f, 0.56f), new Vector2(0.20f, 0.74f), false);
+            UIKenneyIcons.PlaceIcon(silBox.transform, "lock", ModernPalette.AmberGold,
+                new Vector2(0.20f, 0.20f), new Vector2(0.80f, 0.80f), "LockIco");
 
             _txtLogicHint = UIStyleHelper.CreateLabel(
                 card.transform, "LogicHint", string.Empty,
-                13, 17, ModernPalette.TextMuted, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.51f), new Vector2(0.94f, 0.59f), UIFontWeight.SemiBold);
+                14, 18, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.23f, 0.56f), new Vector2(0.95f, 0.74f), UIFontWeight.SemiBold);
 
             Image rowsArea = UIStyleHelper.CreatePanel(
-                card.transform, "RowsArea", new Color(0.95f, 0.96f, 0.98f, 1f), UIKenneySkin.ButtonFlat,
-                new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.50f), false);
+                card.transform, "RowsArea", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.52f), false);
             _rowsParent = rowsArea.transform;
 
             _root = scrim.gameObject;

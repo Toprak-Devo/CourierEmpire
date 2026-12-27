@@ -19,28 +19,29 @@ namespace CourierEmpire.UI
     /// </summary>
     public static class ModernPalette
     {
-        public static readonly Color HeaderNavy = new Color(0.090f, 0.145f, 0.231f, 1f);      // #17253B Koyu Lacivert
-        public static readonly Color HeaderNavyMid = new Color(0.133f, 0.212f, 0.325f, 1f);   // #223653
-        public static readonly Color PrimaryTeal = new Color(0.051f, 0.580f, 0.533f, 1f);     // #0D9488 Turkuaz
-        public static readonly Color UpgradeBlue = new Color(0.145f, 0.388f, 0.922f, 1f);     // #2563EB Mavi
-        public static readonly Color RepairGreen = new Color(0.086f, 0.639f, 0.290f, 1f);     // #16A34A Yesil
-        public static readonly Color WarningOrange = new Color(0.918f, 0.345f, 0.047f, 1f);   // #EA580C Turuncu
-        public static readonly Color AmberGold = new Color(0.920f, 0.580f, 0.080f, 1f);       // #EB9414 Itibar Altin
-        public static readonly Color DangerRed = new Color(0.863f, 0.149f, 0.149f, 1f);       // #DC2626 Kirmizi
-        public static readonly Color SecondaryGray = new Color(0.886f, 0.910f, 0.941f, 1f);   // #E2E8F0 Acik Gri
-        public static readonly Color DisabledGray = new Color(0.820f, 0.855f, 0.895f, 1f);    // #D1DAE4 Pasif
+        // Classic Material Blue + Deep Ocean + Cyber Cyan + Muted Slate birlesik mavi tema
+        public static readonly Color HeaderNavy = new Color(0.075f, 0.106f, 0.169f, 1f);      // #131B2B Deep Ocean
+        public static readonly Color HeaderNavyMid = new Color(0.051f, 0.278f, 0.631f, 1f);   // #0D47A1 Classic Material Blue
+        public static readonly Color PrimaryTeal = new Color(0.000f, 0.353f, 0.612f, 1f);     // #005A9C Cyber Blue
+        public static readonly Color UpgradeBlue = new Color(0.129f, 0.588f, 0.953f, 1f);     // #2196F3 Material Blue
+        public static readonly Color RepairGreen = new Color(0.145f, 0.675f, 0.455f, 1f);     // #25AC74 Uyumlu Yesil
+        public static readonly Color WarningOrange = new Color(0.949f, 0.463f, 0.369f, 1f);   // #F2765E Warm Accent CTA
+        public static readonly Color AmberGold = new Color(0.961f, 0.722f, 0.180f, 1f);       // #F5B82E Itibar Altin
+        public static readonly Color DangerRed = new Color(0.890f, 0.235f, 0.265f, 1f);       // #E33C44 Kirmizi
+        public static readonly Color SecondaryGray = new Color(0.192f, 0.357f, 0.549f, 1f);   // #315B8C Muted Slate
+        public static readonly Color DisabledGray = new Color(0.184f, 0.290f, 0.388f, 0.85f); // #2F4A63 Pasif Mavi
 
-        public static readonly Color SurfaceBg = new Color(0.953f, 0.961f, 0.973f, 1f);       // #F3F5F8 Acik Gri Zemin
-        public static readonly Color CardWhite = new Color(1.000f, 1.000f, 1.000f, 1f);       // #FFFFFF Saf Beyaz
-        public static readonly Color CardSoft = new Color(0.973f, 0.980f, 0.988f, 1f);        // #F8FAFC Yumusak Kart
-        public static readonly Color CardMint = new Color(0.918f, 0.980f, 0.965f, 1f);        // Acik Turkuaz Kart
-        public static readonly Color CardWarm = new Color(1.000f, 0.965f, 0.918f, 1f);        // Acik Turuncu Kart
-        public static readonly Color TrackNeutral = new Color(0.796f, 0.835f, 0.882f, 1f);    // #CBD5E1 Bar Izi
-        public static readonly Color BorderSubtle = new Color(0.118f, 0.161f, 0.231f, 0.14f); // Ince Kenarlik
-        public static readonly Color ShadowSoft = new Color(0.059f, 0.090f, 0.165f, 0.14f);   // Hafif Golge
+        public static readonly Color SurfaceBg = new Color(0.106f, 0.212f, 0.365f, 1f);       // #1B365D Ana Menu Mavi Zemin
+        public static readonly Color CardWhite = new Color(0.184f, 0.290f, 0.388f, 1f);       // #2F4A63 Kart Yuzeyi
+        public static readonly Color CardSoft = new Color(0.192f, 0.357f, 0.549f, 1f);        // #315B8C Muted Slate Kart
+        public static readonly Color CardMint = new Color(0.125f, 0.360f, 0.440f, 1f);        // Koyu Cyan/Ocean Kart
+        public static readonly Color CardWarm = new Color(0.245f, 0.290f, 0.420f, 1f);        // Slate Vurgu Kart
+        public static readonly Color TrackNeutral = new Color(0.075f, 0.106f, 0.169f, 0.92f); // #131B2B Bar Izi
+        public static readonly Color BorderSubtle = new Color(0.376f, 0.757f, 0.898f, 0.35f); // #60C1E5 Ince Cyan Kenarlik
+        public static readonly Color ShadowSoft = new Color(0.039f, 0.067f, 0.118f, 0.38f);   // Yumusak Koyu Golge
 
-        public static readonly Color TextInk = new Color(0.059f, 0.090f, 0.165f, 1f);         // #0F172A Yuksek Kontrast Koyu Fume
-        public static readonly Color TextMuted = new Color(0.200f, 0.255f, 0.333f, 1f);       // #334155 Net Yardimci Fume
+        public static readonly Color TextInk = new Color(1.000f, 1.000f, 1.000f, 1f);         // #FFFFFF Beyaz Yazi
+        public static readonly Color TextMuted = new Color(0.812f, 0.918f, 0.878f, 1f);       // #CFEAE0 Acik Fog/Mavi
     }
 
     public struct ModernProgressBarHandle

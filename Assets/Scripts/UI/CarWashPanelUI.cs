@@ -520,7 +520,6 @@ namespace CourierEmpire.UI
         {
             var cw = CarWashManager.Instance;
             var eco = EconomyManager.Instance;
-            string prioLabel = cw.QueuePriorityMode == WashQueuePriority.Fifo ? "FIFO" : (cw.QueuePriorityMode == WashQueuePriority.HighestDirtFirst ? "En Kirli" : "Üst Sınıf");
 
             // 1. Yikama Iscisi Kadrosu & Ise Alim + Kapasite Artisi
             double hireCost = cw.GetNextWorkerHireCost();
@@ -619,22 +618,20 @@ namespace CourierEmpire.UI
             // 3. Otomatik Yikama & Gider Ayarlari
             BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
                 new Color(0.91f, 0.96f, 1f, 0.97f), null,
-                $"Otomatik Yıkama: {(cw.AutoWashEnabled ? "AÇIK" : "KAPALI")} • Eşik: %{Mathf.RoundToInt(cw.AutoWashThreshold)}",
+                $"Otomatik Yıkama: {(cw.AutoWashEnabled ? "AÇIK" : "KAPALI")} • Kural: >%75 Kirli & Boşta",
                 "Kapatıldığında devam eden yıkamalar bozulmaz.",
                 false, 0f, "",
                 cw.AutoWashEnabled ? "OTO: AÇIK" : "OTO: KAPALI", cw.AutoWashEnabled ? ColGreen : ColRed, true,
                 () => { AudioManager.Instance?.PlayClick(); cw.SetAutoWashEnabled(!cw.AutoWashEnabled); SaveManager.Instance?.SaveGame(); },
-                $"EŞİK\n%{Mathf.RoundToInt(cw.AutoWashThreshold)}", ColBlue, true,
-                () => { AudioManager.Instance?.PlayClick(); float n = cw.AutoWashThreshold >= 85f ? 50f : (cw.AutoWashThreshold < 65f ? 65f : (cw.AutoWashThreshold < 75f ? 75f : 85f)); cw.SetAutoWashThreshold(n); SaveManager.Instance?.SaveGame(); });
+                "", ColDisabled, false, null);
 
             double totalSalaryPerMin = cw.GetTotalWorkerSalaryPerMinute();
             BindCard(_cardPool, _scrollContent, _activeCardCount++, rowH, gap,
                 new Color(0.98f, 0.96f, 0.90f, 0.97f), null,
-                $"Operasyon | Yıkama: {cw.TotalWashesCompleted} • Öncelik: {prioLabel}",
+                $"Operasyon | Toplam Yıkama: {cw.TotalWashesCompleted} • Sıra: FIFO",
                 $"Sarf: ₺{cw.Config.washCostPerVehicle:N0}/araç • Maaş: ₺{totalSalaryPerMin:N0}/dk • Top Gider: ₺{cw.TotalOperatingExpenses:N0}",
                 false, 0f, "",
-                $"ÖNCELİK\n{prioLabel}", ColPurple, true,
-                () => { AudioManager.Instance?.PlayClick(); cw.SetQueuePriorityMode((WashQueuePriority)(((int)cw.QueuePriorityMode + 1) % 3)); SaveManager.Instance?.SaveGame(); },
+                "", ColDisabled, false, null,
                 "", ColDisabled, false, null);
         }
 

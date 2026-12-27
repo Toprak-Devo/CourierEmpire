@@ -631,60 +631,61 @@
     width: 100%;
 }
 
-/* LEVEL-UP KUTLAMA KARTI */
+/* LEVEL-UP KUTLAMA KARTI (Mavi Tema) */
 .levelup-card {
-    width: 100%;
-    max-width: 860px;
-    background-color: var(--cream);
-    border-radius: 34px;
-    border-width: 4px;
-    border-color: var(--amber);
-    padding: 32px 28px 26px 28px;
+    width: 90%;
+    max-width: 640px;
+    background-color: rgb(27, 54, 93);
+    border-radius: 26px;
+    border-width: 3px;
+    border-color: rgb(96, 193, 229);
+    padding: 24px 20px 20px 20px;
     align-items: center;
     opacity: 1;
     scale: 1 1;
     transition-property: opacity, scale;
-    transition-duration: 0.22s;
+    transition-duration: 0.24s;
     transition-timing-function: ease-out;
 }
 
 .levelup-card--closed {
     opacity: 0;
-    scale: 0.82 0.82;
+    scale: 0.88 0.88;
 }
 
 .levelup-kicker {
-    font-size: 40px;
-    color: var(--amber-dark);
+    font-size: 26px;
+    color: rgb(245, 184, 46);
     -unity-font-style: bold;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
 }
 
 .levelup-badge-wrap {
-    padding: 16px 42px;
-    border-radius: 999px;
-    background-color: var(--teal);
-    border-width: 4px;
-    border-color: var(--teal-dark);
-    margin-bottom: 14px;
+    padding: 12px 28px;
+    border-radius: 18px;
+    background-color: rgb(33, 150, 243);
+    border-width: 3px;
+    border-color: rgb(245, 184, 46);
+    margin-bottom: 12px;
 }
 
 .levelup-transition {
-    font-size: 44px;
-    color: white;
+    font-size: 32px;
+    color: rgb(255, 255, 240);
     -unity-font-style: bold;
 }
 
 .levelup-rank-pill {
-    padding: 12px 26px;
-    border-radius: 16px;
-    background-color: rgba(124, 58, 237, 0.14);
+    padding: 9px 20px;
+    border-radius: 14px;
+    background-color: rgba(96, 193, 229, 0.20);
     border-width: 2px;
-    border-color: rgba(124, 58, 237, 0.35);
-    color: var(--purple);
-    font-size: 27px;
+    border-color: rgb(96, 193, 229);
+    color: rgb(255, 255, 240);
+    font-size: 20px;
     -unity-font-style: bold;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
     white-space: normal;
     -unity-text-align: middle-center;
 }
@@ -692,55 +693,55 @@
 .levelup-rewards-row {
     flex-direction: row;
     width: 100%;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 }
 
 .reward-chip {
     flex-grow: 1;
     flex-basis: 0;
-    background-color: white;
-    border-radius: 20px;
+    background-color: rgb(19, 27, 43);
+    border-radius: 18px;
     border-width: 2px;
-    border-color: var(--border-soft);
-    padding: 14px 12px;
+    border-color: rgba(96, 193, 229, 0.45);
+    padding: 14px 10px;
     margin: 0 6px;
     align-items: center;
 }
 
 .reward-chip--cash {
-    border-color: rgba(22, 163, 74, 0.45);
+    border-color: rgb(37, 172, 116);
 }
 
 .reward-chip--gem {
-    border-color: rgba(124, 58, 237, 0.45);
+    border-color: rgb(96, 193, 229);
 }
 
 .reward-chip-label {
-    font-size: 23px;
-    color: var(--muted);
+    font-size: 19px;
+    color: rgb(160, 224, 239);
     -unity-font-style: bold;
 }
 
 .reward-chip-value {
-    font-size: 34px;
-    color: var(--ink);
+    font-size: 30px;
+    color: rgb(255, 255, 240);
     -unity-font-style: bold;
     margin-top: 4px;
 }
 
 .levelup-unlocks-box {
     width: 100%;
-    background-color: white;
-    border-radius: 22px;
+    background-color: rgb(19, 27, 43);
+    border-radius: 18px;
     border-width: 2px;
-    border-color: rgba(13, 148, 136, 0.38);
-    padding: 16px 18px;
+    border-color: rgba(96, 193, 229, 0.45);
+    padding: 14px 16px;
     margin-bottom: 6px;
 }
 
 .levelup-unlocks-title {
-    font-size: 25px;
-    color: var(--teal-dark);
+    font-size: 21px;
+    color: rgb(245, 184, 46);
     -unity-font-style: bold;
     margin-bottom: 8px;
 }
@@ -750,8 +751,8 @@
 }
 
 .unlock-line {
-    font-size: 26px;
-    color: var(--ink);
+    font-size: 22px;
+    color: rgb(255, 255, 240);
     -unity-font-style: bold;
     margin-bottom: 6px;
     white-space: normal;

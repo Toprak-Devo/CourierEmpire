@@ -109,7 +109,7 @@
         <!-- 3. SEVIYE ATLAMA KUTLAMA & ODUL PENCERESI -->
         <ui:VisualElement name="levelup-scrim" class="modal-scrim modal-scrim--deep hidden">
             <ui:VisualElement name="levelup-card" class="levelup-card">
-                <ui:Label text="SEVİYE ATLADIN!" class="levelup-kicker" />
+                <ui:Label text="TEBRİKLER! SEVİYE ATLADIN" class="levelup-kicker" />
 
                 <ui:VisualElement class="levelup-badge-wrap">
                     <ui:Label name="levelup-transition" text="Sv.1 → Sv.2" class="levelup-transition" />

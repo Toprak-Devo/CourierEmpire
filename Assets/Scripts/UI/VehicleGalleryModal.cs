@@ -89,17 +89,23 @@ namespace CourierEmpire.UI
             Transform originalParent = firstCard.parent;
             if (originalParent == null) return;
 
+            // Ortak modern mavi baslik (diger ekranlarla ayni)
+            Sprite closeSpr = UIManager.Instance != null ? UIManager.Instance.closeIconSprite : null;
+            ModernModalTheme.ApplyUniformShell(
+                originalParent, "ARAÇ GALERİSİ & SATIN AL", "Yeni araç sınıfları ve yükseltme", "truck", closeSpr, CloseGallery);
+
             // Ust ozet bandi + sagda yesil "BINA Lv.X" butonu (Oto Yikama & Atolye ile ayni tasarim)
             if (originalParent.Find("Gallery_SummaryUpgradeBar") == null)
             {
                 Image sumBar = UIStyleHelper.CreatePanel(
                     originalParent, "Gallery_SummaryUpgradeBar", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
-                    new Vector2(0.02f, 0.748f), new Vector2(0.98f, 0.844f), false);
+                    new Vector2(0.02f, 0.770f), new Vector2(0.98f, 0.862f), false);
+                sumBar.pixelsPerUnitMultiplier = 2.0f;
                 ModernUIKit.AddSoftShadow(sumBar.gameObject, -2.5f);
 
                 _txtHeaderSummary = UIStyleHelper.CreateLabel(
                     sumBar.transform, "SummaryTxt", "Bina Sv.1 • Filo: 1/1",
-                    14, 18, Color.white, TextAnchor.MiddleLeft,
+                    14, 18, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
                     new Vector2(0.025f, 0.08f), new Vector2(0.665f, 0.92f), UIFontWeight.SemiBold);
 
                 _btnHeaderUpgrade = ModernUIKit.CreateModernButton(
@@ -114,7 +120,7 @@ namespace CourierEmpire.UI
             // Mevcut 5 karti kaydirilabilir bir ScrollView icerisine al ve 6. ile 7. tasimacilik turlerini olustur
             _galleryScrollContent = UIStyleHelper.CreateScrollView(
                 originalParent, "Gallery_TierScroll",
-                new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.736f),
+                new Vector2(0.02f, 0.025f), new Vector2(0.98f, 0.758f),
                 new Color(0f, 0f, 0f, 0f));
 
             GameObject templateObj = firstCard.gameObject;

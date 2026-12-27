@@ -761,6 +761,7 @@ namespace CourierEmpire.Progression
             if (args == null) return;
             if (!_bound) BindVisualTree();
             if (_levelUpScrim == null) return;
+            AudioManager.Instance?.PlayApplause();
 
             if (_levelUpTransition != null)
                 _levelUpTransition.text = $"Sv.{args.OldLevel}  →  Sv.{args.NewLevel}";

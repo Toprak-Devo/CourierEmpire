@@ -56,15 +56,16 @@ namespace CourierEmpire.World
             float intensityScale,
             Action onCompleted)
         {
-            SpawnDustBurst(groundCenter, intensityScale);
-            AudioManager.Instance?.PlayUpgrade();
+            // Baslangicta yogun toz duman + cekic sesi
+            SpawnDustBurst(groundCenter, intensityScale * 1.45f);
+            AudioManager.Instance?.PlayHammer();
 
-            // 1. Eski modeli ~0.20 sn icinde hizla kucult ve gizle
+            // 1. Eski modeli ~0.25 sn icinde hizla kucult ve gizle
             if (oldModel != null && oldModel.activeSelf)
             {
                 Transform oldTr = oldModel.transform;
                 Vector3 origOldScale = GetOrCacheOriginalScale(oldTr);
-                const float shrinkDur = 0.20f;
+                const float shrinkDur = 0.25f;
                 float t = 0f;
 
                 while (t < shrinkDur && oldTr != null)
@@ -82,7 +83,7 @@ namespace CourierEmpire.World
                 }
             }
 
-            // 2. Yeni modeli 0 olcekten AnimationCurve (0 -> 1.15 -> 0.95 -> 1.0) ile ~0.60 sn ziplatarak ac
+            // 2. Yeni modeli 0 olcekten ~1.60 sn (+1 sn daha uzun) insaat ziplamasiyla yerlestir
             if (newModel != null)
             {
                 Transform newTr = newModel.transform;
@@ -91,17 +92,24 @@ namespace CourierEmpire.World
                 newTr.localScale = Vector3.zero;
                 newModel.SetActive(true);
 
-                const float growDur = 0.60f;
+                const float growDur = 1.60f;
                 float t = 0f;
-                bool impactDustPlayed = false;
+                bool midDustPlayed = false;
+                bool settleDustPlayed = false;
                 while (t < growDur && newTr != null)
                 {
                     t += Time.deltaTime;
                     float norm = Mathf.Clamp01(t / growDur);
-                    if (!impactDustPlayed && norm >= 0.52f)
+                    if (!midDustPlayed && norm >= 0.30f)
                     {
-                        impactDustPlayed = true;
-                        SpawnDustBurst(groundCenter, intensityScale * 0.72f);
+                        midDustPlayed = true;
+                        SpawnDustBurst(groundCenter + new Vector3(0.45f, 0f, -0.35f), intensityScale * 1.35f);
+                    }
+                    if (!settleDustPlayed && norm >= 0.62f)
+                    {
+                        settleDustPlayed = true;
+                        SpawnDustBurst(groundCenter + new Vector3(-0.35f, 0f, 0.35f), intensityScale * 1.55f);
+                        AudioManager.Instance?.PlayUpgrade();
                     }
                     float eval = BounceCurve.Evaluate(norm);
                     newTr.localScale = targetScale * Mathf.Max(0f, eval);

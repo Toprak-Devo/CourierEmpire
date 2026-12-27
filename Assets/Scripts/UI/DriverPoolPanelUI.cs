@@ -508,7 +508,8 @@ namespace CourierEmpire.UI
             row.Title.text = title;
             row.Subtitle.text = subtitle;
 
-            bool hasDetail = !string.IsNullOrEmpty(detailLine);
+            // Ekran sade kalsin: alt detay satiri gizli, temiz 2 satirli yerlesim
+            bool hasDetail = false;
             bool hasSecondary = !string.IsNullOrEmpty(secondaryBtnText);
             float textRightX = hasSecondary ? 0.635f : 0.675f;
 

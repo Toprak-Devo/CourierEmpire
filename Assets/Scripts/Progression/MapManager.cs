@@ -44,10 +44,16 @@ namespace CourierEmpire.Progression
 
         // Native Level-Up Kutlama Modali
         private GameObject _lvlUpRoot;
+        private RectTransform _lvlUpCardRt;
+        private RectTransform _lvlUpBadgeRt;
+        private CanvasGroup _lvlUpRewardGroup;
         private Text _lvlUpTransition;
+        private Text _lvlUpFromSub;
         private Text _lvlUpRank;
         private Text _lvlUpRewards;
         private Text _lvlUpUnlocks;
+        private readonly List<Image> _lvlUpConfetti = new List<Image>(16);
+        private Coroutine _lvlUpAnimRoutine;
 
         private Sprite _cardSprite;
         private Sprite _closeSprite;
@@ -128,7 +134,7 @@ namespace CourierEmpire.Progression
             if (_nativeModalRoot == null) return;
 
             AudioManager.Instance?.PlayClick();
-            _activeTab = Mathf.Clamp(initialTab, 0, 3);
+            _activeTab = Mathf.Clamp(initialTab, 0, 2);
             RefreshNativeHub();
             _nativeModalRoot.transform.SetAsLastSibling();
             UISmoothAnimator.Open(_nativeModalRoot, 0.16f);
@@ -186,55 +192,55 @@ namespace CourierEmpire.Progression
             scrimBtn.onClick.AddListener(CloseMap);
 
             Image sheet = UIStyleHelper.CreatePanel(
-                root.transform, "MapSheet", UIPalette.SurfaceCream, _cardSprite,
+                root.transform, "MapSheet", ModernPalette.SurfaceBg, _cardSprite,
                 new Vector2(0.03f, 0.05f), new Vector2(0.97f, 0.95f), true);
 
-            // Ust Oyuncu Level & Unvan Basligi
+            // Ust Oyuncu Level & Unvan Basligi (Kompakt & yuksekligi azaltilmis)
             Image header = UIStyleHelper.CreatePanel(
-                sheet.transform, "HeaderCard", Color.white, _cardSprite,
-                new Vector2(0.03f, 0.84f), new Vector2(0.97f, 0.97f), false);
+                sheet.transform, "HeaderCard", ModernPalette.HeaderNavy, _cardSprite,
+                new Vector2(0.03f, 0.894f), new Vector2(0.97f, 0.980f), false);
 
             Image lvlCircle = UIStyleHelper.CreatePanel(
-                header.transform, "LvlCircle", UIPalette.Secondary, _cardSprite,
-                new Vector2(0.025f, 0.12f), new Vector2(0.18f, 0.88f), false);
+                header.transform, "LvlCircle", ModernPalette.AmberGold, _cardSprite,
+                new Vector2(0.022f, 0.14f), new Vector2(0.150f, 0.86f), false);
             _txtHeaderLvl = UIStyleHelper.CreateLabel(
-                lvlCircle.transform, "LvlNum", "Sv.1", 19, 27,
-                Color.white, TextAnchor.MiddleCenter,
+                lvlCircle.transform, "LvlNum", "Sv.1", 16, 22,
+                new Color(0.08f, 0.10f, 0.16f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f));
 
             _txtHeaderRank = UIStyleHelper.CreateLabel(
-                header.transform, "RankTxt", "Yeni Kurulmuş Şirket", 20, 27,
-                UIPalette.TextDark, TextAnchor.MiddleLeft,
-                new Vector2(0.20f, 0.56f), new Vector2(0.84f, 0.94f));
+                header.transform, "RankTxt", "Yeni Kurulmuş Şirket", 16, 22,
+                new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.17f, 0.54f), new Vector2(0.84f, 0.94f));
 
             _txtHeaderXp = UIStyleHelper.CreateLabel(
-                header.transform, "XpTxt", "0 / 220 XP", 15, 20,
-                UIPalette.TextBody, TextAnchor.MiddleLeft,
-                new Vector2(0.20f, 0.28f), new Vector2(0.84f, 0.56f));
+                header.transform, "XpTxt", "0 / 220 XP", 12, 16,
+                new Color(0.89f, 0.95f, 0.99f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.17f, 0.26f), new Vector2(0.84f, 0.54f));
 
             Image xpTrack = UIStyleHelper.CreatePanel(
-                header.transform, "XpTrack", new Color(0.88f, 0.91f, 0.94f, 1f), _cardSprite,
-                new Vector2(0.20f, 0.10f), new Vector2(0.83f, 0.24f), false);
+                header.transform, "XpTrack", new Color(0.05f, 0.08f, 0.14f, 0.95f), _cardSprite,
+                new Vector2(0.17f, 0.10f), new Vector2(0.83f, 0.23f), false);
             _xpFill = UIStyleHelper.CreatePanel(
-                xpTrack.transform, "XpFill", UIPalette.Primary, _cardSprite,
+                xpTrack.transform, "XpFill", ModernPalette.UpgradeBlue, _cardSprite,
                 Vector2.zero, new Vector2(0.15f, 1f), false);
 
             Button btnClose = UIStyleHelper.CreateIconButton(
                 header.transform, "Btn_Close", UIPalette.Danger, _cardSprite, _closeSprite,
-                new Vector2(0.86f, 0.16f), new Vector2(0.975f, 0.84f), 0.25f);
+                new Vector2(0.875f, 0.16f), new Vector2(0.975f, 0.84f), 0.25f);
             btnClose.onClick.AddListener(CloseMap);
 
-            // 4 Sekme Cubugu
-            string[] tabTitles = { "HARİTA", "İŞLETME", "GÖREV", "KİLİTLER" };
-            for (int i = 0; i < 4; i++)
+            // 3 Sekme Cubugu (Kilitler kaldirildi)
+            string[] tabTitles = { "HARİTA", "İŞLETME", "GÖREV" };
+            for (int i = 0; i < 3; i++)
             {
                 int capturedTab = i;
-                float x0 = 0.03f + i * 0.238f;
-                float x1 = x0 + 0.226f;
+                float x0 = 0.03f + i * 0.318f;
+                float x1 = x0 + 0.304f;
                 _tabButtons[i] = UIStyleHelper.CreateButton(
                     sheet.transform, $"Tab_{i}", tabTitles[i],
                     i == 0 ? UIPalette.Primary : UIPalette.SlateInactive, _cardSprite,
-                    new Vector2(x0, 0.755f), new Vector2(x1, 0.825f), out _tabLabels[i], 15, 21);
+                    new Vector2(x0, 0.822f), new Vector2(x1, 0.880f), out _tabLabels[i], 15, 21);
                 _tabBgs[i] = _tabButtons[i].GetComponent<Image>();
                 _tabButtons[i].onClick.AddListener(() =>
                 {
@@ -244,26 +250,26 @@ namespace CourierEmpire.Progression
                 });
             }
 
-            // Ozet Seridi
+            // Ozet Seridi (Mavi Tema)
             Image sumL = UIStyleHelper.CreatePanel(
-                sheet.transform, "SumLeft", Color.white, _cardSprite,
-                new Vector2(0.03f, 0.685f), new Vector2(0.49f, 0.742f), false);
+                sheet.transform, "SumLeft", ModernPalette.HeaderNavy, _cardSprite,
+                new Vector2(0.03f, 0.758f), new Vector2(0.49f, 0.810f), false);
             _txtSummaryLeft = UIStyleHelper.CreateLabel(
-                sumL.transform, "Txt", "", UITypography.BodyMin, UITypography.BodyMax, UIPalette.TextDark, TextAnchor.MiddleCenter,
+                sumL.transform, "Txt", "", UITypography.BodyMin, UITypography.BodyMax, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f));
 
             Image sumR = UIStyleHelper.CreatePanel(
-                sheet.transform, "SumRight", new Color(0.86f, 0.96f, 0.94f, 1f), _cardSprite,
-                new Vector2(0.51f, 0.685f), new Vector2(0.97f, 0.742f), false);
+                sheet.transform, "SumRight", ModernPalette.CardWhite, _cardSprite,
+                new Vector2(0.51f, 0.758f), new Vector2(0.97f, 0.810f), false);
             _txtSummaryRight = UIStyleHelper.CreateLabel(
-                sumR.transform, "Txt", "", UITypography.BodyMin, UITypography.BodyMax, UIPalette.PrimaryDark, TextAnchor.MiddleCenter,
+                sumR.transform, "Txt", "", UITypography.BodyMin, UITypography.BodyMax, new Color(0.627f, 0.878f, 0.937f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f));
 
-            // Kaydirilabilir liste alani
+            // Kaydirilabilir liste alani (genisletildi)
             _scrollContent = UIStyleHelper.CreateScrollView(
                 sheet.transform, "Map_ScrollView",
-                new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.672f),
-                UIPalette.ScrollSoftBg);
+                new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.748f),
+                new Color(0f, 0f, 0f, 0f));
 
             BuildRegionDetailSubModal(root.transform);
             BuildNativeLevelUpModal(parentCanvas);
@@ -342,46 +348,117 @@ namespace CourierEmpire.Progression
             root.gameObject.AddComponent<GraphicRaycaster>();
 
             Image scrimClose = UIStyleHelper.CreatePanel(
-                root.transform, "LvlScrim", UIPalette.ModalScrim, null,
+                root.transform, "LvlScrim", new Color(0.04f, 0.07f, 0.13f, 0.72f), null,
                 Vector2.zero, Vector2.one, true);
             Button scrimBtn = scrimClose.gameObject.AddComponent<Button>();
             scrimBtn.transition = Selectable.Transition.None;
-            scrimBtn.onClick.AddListener(() => { AudioManager.Instance?.PlayCoin(); _lvlUpRoot.SetActive(false); });
+            scrimBtn.onClick.AddListener(CloseNativeLevelUpModal);
 
+            // Hafif konfeti partikul katmani (kartin arkasinda)
+            Transform confettiLayer = new GameObject("ConfettiLayer", typeof(RectTransform)).transform;
+            confettiLayer.SetParent(root.transform, false);
+            UIStyleHelper.SetAnchors(confettiLayer as RectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            Color[] palette =
+            {
+                ModernPalette.AmberGold,
+                ModernPalette.PrimaryTeal,
+                ModernPalette.UpgradeBlue,
+                ModernPalette.RepairGreen,
+                new Color(0.96f, 0.45f, 0.65f, 1f)
+            };
+            Sprite dotSpr = UIKenneySkin.ButtonSquare != null ? UIKenneySkin.ButtonSquare : _cardSprite;
+            _lvlUpConfetti.Clear();
+            for (int i = 0; i < 16; i++)
+            {
+                GameObject pGo = new GameObject($"Confetti_{i}", typeof(RectTransform), typeof(Image));
+                pGo.transform.SetParent(confettiLayer, false);
+                RectTransform pRt = pGo.GetComponent<RectTransform>();
+                pRt.sizeDelta = new Vector2(i % 2 == 0 ? 18f : 12f, i % 3 == 0 ? 10f : 18f);
+                Image pImg = pGo.GetComponent<Image>();
+                pImg.sprite = dotSpr;
+                pImg.color = palette[i % palette.Length];
+                pImg.raycastTarget = false;
+                pGo.SetActive(false);
+                _lvlUpConfetti.Add(pImg);
+            }
+
+            Sprite modalSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _cardSprite;
             Image card = UIStyleHelper.CreatePanel(
-                root.transform, "LvlCard", UIPalette.SurfaceCream, _cardSprite,
-                new Vector2(0.08f, 0.24f), new Vector2(0.92f, 0.76f), true);
+                root.transform, "LvlCard", ModernPalette.SurfaceBg, modalSpr,
+                new Vector2(0.11f, 0.30f), new Vector2(0.89f, 0.70f), true);
+            card.type = Image.Type.Sliced;
+            ModernUIKit.AddSoftShadow(card.gameObject, -4f);
+            _lvlUpCardRt = card.GetComponent<RectTransform>();
 
+            // Koyu lacivert modern ust baslik + altin rozet
             Image ribbon = UIStyleHelper.CreatePanel(
-                card.transform, "Ribbon", UIPalette.Secondary, _cardSprite,
-                new Vector2(0.04f, 0.80f), new Vector2(0.96f, 0.95f), false);
+                card.transform, "Ribbon", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                new Vector2(0.03f, 0.78f), new Vector2(0.97f, 0.96f), false);
+            Image trophyChip = UIStyleHelper.CreatePanel(
+                ribbon.transform, "TrophyChip", ModernPalette.AmberGold, UIKenneySkin.ButtonFlat,
+                new Vector2(0.04f, 0.16f), new Vector2(0.18f, 0.84f), false);
+            trophyChip.pixelsPerUnitMultiplier = 2.0f;
+            UIKenneyIcons.PlaceIcon(trophyChip.transform, "trophy", Color.white,
+                new Vector2(0.20f, 0.20f), new Vector2(0.80f, 0.80f), "TrophyIco");
             UIStyleHelper.CreateLabel(
-                ribbon.transform, "Kicker", "SEVİYE ATLADIN!", 24, 34, Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f));
+                ribbon.transform, "Kicker", "TEBRİKLER! SEVİYE ATLADIN", 17, 23, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.18f, 0.08f), new Vector2(0.94f, 0.92f), UIFontWeight.Bold);
 
+            // Buyuk, goze hitap eden dairesel yeni seviye rozeti
+            Image badgeOuter = UIStyleHelper.CreatePanel(
+                card.transform, "LevelBadgeOuter", ModernPalette.AmberGold, UIKenneySkin.ButtonFlat,
+                new Vector2(0.32f, 0.555f), new Vector2(0.68f, 0.765f), false);
+            badgeOuter.pixelsPerUnitMultiplier = 2.0f;
+            ModernUIKit.AddSoftShadow(badgeOuter.gameObject, -3f);
+            _lvlUpBadgeRt = badgeOuter.GetComponent<RectTransform>();
+            Image badgeInner = UIStyleHelper.CreatePanel(
+                badgeOuter.transform, "LevelBadgeInner", ModernPalette.UpgradeBlue, UIKenneySkin.ButtonFlat,
+                new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), false);
+            badgeInner.pixelsPerUnitMultiplier = 2.0f;
             _lvlUpTransition = UIStyleHelper.CreateLabel(
-                card.transform, "Trans", "Sv.1 → Sv.2", 28, 38, UIPalette.PrimaryDark, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.63f), new Vector2(0.94f, 0.78f));
+                badgeInner.transform, "HeroNum", "5", 34, 48, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.16f), new Vector2(0.96f, 0.92f), UIFontWeight.Bold);
+            _lvlUpFromSub = UIStyleHelper.CreateLabel(
+                badgeInner.transform, "FromSub", "Sv.4'ten yükseldi", 9, 12, new Color(0.89f, 0.95f, 0.99f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.24f), UIFontWeight.SemiBold);
 
+            // Odul & Unvan kutusu (kademeli fade-in)
+            GameObject rewardArea = new GameObject("RewardRevealGroup", typeof(RectTransform), typeof(CanvasGroup));
+            rewardArea.transform.SetParent(card.transform, false);
+            UIStyleHelper.SetAnchors(rewardArea.GetComponent<RectTransform>(), new Vector2(0.05f, 0.19f), new Vector2(0.95f, 0.545f));
+            _lvlUpRewardGroup = rewardArea.GetComponent<CanvasGroup>();
+
+            Image rewardBox = UIStyleHelper.CreatePanel(
+                rewardArea.transform, "RewardCard", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                new Vector2(0f, 0.44f), new Vector2(1f, 0.94f), false);
+            rewardBox.pixelsPerUnitMultiplier = 2.0f;
             _lvlUpRank = UIStyleHelper.CreateLabel(
-                card.transform, "Rank", "", 18, 24, UIPalette.Gem, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.51f), new Vector2(0.94f, 0.62f));
-
+                rewardBox.transform, "Rank", "", 13, 18, new Color(0.627f, 0.878f, 0.937f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.50f), new Vector2(0.96f, 0.94f), UIFontWeight.Bold);
             _lvlUpRewards = UIStyleHelper.CreateLabel(
-                card.transform, "Rewards", "", 19, 26, UIPalette.Success, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.37f), new Vector2(0.94f, 0.50f));
+                rewardBox.transform, "Rewards", "", 15, 21, ModernPalette.AmberGold, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.52f), UIFontWeight.Bold);
 
             _lvlUpUnlocks = UIStyleHelper.CreateLabel(
-                card.transform, "Unlocks", "", 15, 21, UIPalette.TextBody, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.19f), new Vector2(0.94f, 0.36f));
+                rewardArea.transform, "Unlocks", "", 12, 16, new Color(0.89f, 0.95f, 0.99f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.40f), UIFontWeight.SemiBold);
 
-            Button btnOk = UIStyleHelper.CreateButton(
-                card.transform, "Btn_ClaimLvl", "HARİKA!", UIPalette.Success, _cardSprite,
-                new Vector2(0.16f, 0.04f), new Vector2(0.84f, 0.16f), out _, 20, 28);
-            btnOk.onClick.AddListener(() => { AudioManager.Instance?.PlayCoin(); _lvlUpRoot.SetActive(false); });
+            Button btnOk = ModernUIKit.CreateModernButton(
+                card.transform, "Btn_ClaimLvl", "HARİKA, DEVAM ET!", ModernButtonVariant.Repair,
+                new Vector2(0.14f, 0.045f), new Vector2(0.86f, 0.175f), out _, "trophy", true, 15, 20);
+            btnOk.onClick.AddListener(CloseNativeLevelUpModal);
 
             _lvlUpRoot = root.gameObject;
             _lvlUpRoot.SetActive(false);
+        }
+
+        private void CloseNativeLevelUpModal()
+        {
+            AudioManager.Instance?.PlayCoin();
+            if (_lvlUpAnimRoutine != null) { StopCoroutine(_lvlUpAnimRoutine); _lvlUpAnimRoutine = null; }
+            for (int i = 0; i < _lvlUpConfetti.Count; i++)
+                if (_lvlUpConfetti[i] != null) _lvlUpConfetti[i].gameObject.SetActive(false);
+            if (_lvlUpRoot != null) UISmoothAnimator.Close(_lvlUpRoot, 0.14f);
         }
 
         private void ShowNativeLevelUpModal(LevelUpEventArgs args)
@@ -389,12 +466,14 @@ namespace CourierEmpire.Progression
             if (args == null) return;
             if (!_nativeBuilt) BuildNativeMapHub();
             if (_lvlUpRoot == null) return;
+            AudioManager.Instance?.PlayApplause();
 
-            if (_lvlUpTransition != null) _lvlUpTransition.text = $"Sv.{args.OldLevel}   →   Sv.{args.NewLevel}";
+            if (_lvlUpTransition != null) _lvlUpTransition.text = args.NewLevel.ToString();
+            if (_lvlUpFromSub != null) _lvlUpFromSub.text = $"Sv.{args.OldLevel}'ten yükseldi";
             if (_lvlUpRank != null && args.NewRank != null)
             {
                 _lvlUpRank.text = args.RankPromoted
-                    ? $"YENİ KARİYER UNVANI: {args.NewRank.titleTR}!"
+                    ? $"YENİ UNVAN: {args.NewRank.titleTR}!"
                     : $"Unvan: {args.NewRank.titleTR}";
             }
             if (_lvlUpRewards != null)
@@ -406,18 +485,94 @@ namespace CourierEmpire.Progression
                 if (args.NewlyUnlockedRegions != null)
                 {
                     for (int i = 0; i < args.NewlyUnlockedRegions.Count; i++)
-                        lines.Add($"• Yeni Bölge Açıldı: {args.NewlyUnlockedRegions[i].regionNameTR}");
+                        lines.Add($"• Yeni Bölge: {args.NewlyUnlockedRegions[i].regionNameTR}");
                 }
                 if (args.NewlyUnlockedFeatures != null)
                 {
                     for (int i = 0; i < args.NewlyUnlockedFeatures.Count; i++)
-                        lines.Add($"• Özellik Açıldı: {args.NewlyUnlockedFeatures[i].titleTR}");
+                        lines.Add($"• Yeni Özellik: {args.NewlyUnlockedFeatures[i].titleTR}");
                 }
                 _lvlUpUnlocks.text = lines.Count > 0 ? string.Join("\n", lines) : "Yeni seviye bonusu hesabına eklendi!";
             }
 
             _lvlUpRoot.transform.SetAsLastSibling();
             UISmoothAnimator.Open(_lvlUpRoot, 0.18f);
+
+            if (_lvlUpAnimRoutine != null) StopCoroutine(_lvlUpAnimRoutine);
+            _lvlUpAnimRoutine = StartCoroutine(PlayLevelUpCelebrationSequence());
+        }
+
+        private System.Collections.IEnumerator PlayLevelUpCelebrationSequence()
+        {
+            if (_lvlUpBadgeRt != null) _lvlUpBadgeRt.localScale = Vector3.one * 0.65f;
+            if (_lvlUpRewardGroup != null) _lvlUpRewardGroup.alpha = 0f;
+
+            // Konfeti baslangic vektorleri
+            Vector2[] dirs = new Vector2[_lvlUpConfetti.Count];
+            float[] speeds = new float[_lvlUpConfetti.Count];
+            for (int i = 0; i < _lvlUpConfetti.Count; i++)
+            {
+                float angle = (i / (float)_lvlUpConfetti.Count) * Mathf.PI * 2f + 0.25f;
+                dirs[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.85f + 0.25f).normalized;
+                speeds[i] = 280f + (i % 4) * 95f;
+                if (_lvlUpConfetti[i] != null)
+                {
+                    _lvlUpConfetti[i].rectTransform.anchoredPosition = Vector2.zero;
+                    _lvlUpConfetti[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, i * 28f);
+                    Color c = _lvlUpConfetti[i].color;
+                    c.a = 1f;
+                    _lvlUpConfetti[i].color = c;
+                    _lvlUpConfetti[i].gameObject.SetActive(true);
+                }
+            }
+
+            float elapsed = 0f;
+            const float totalDur = 0.95f;
+            while (elapsed < totalDur)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / totalDur);
+
+                // Seviye kapsulu punch-bounce (0 -> 0.35 sn)
+                if (_lvlUpBadgeRt != null)
+                {
+                    float bt = Mathf.Clamp01(elapsed / 0.35f);
+                    float inv = 1f - bt;
+                    float scale = bt < 0.7f
+                        ? Mathf.Lerp(0.65f, 1.12f, 1f - inv * inv)
+                        : Mathf.Lerp(1.12f, 1.0f, (bt - 0.7f) / 0.3f);
+                    _lvlUpBadgeRt.localScale = Vector3.one * scale;
+                }
+
+                // Odul alani gecikmeli yumusak gorunum (0.14 -> 0.44 sn)
+                if (_lvlUpRewardGroup != null)
+                {
+                    float rt = Mathf.Clamp01((elapsed - 0.14f) / 0.30f);
+                    _lvlUpRewardGroup.alpha = 1f - (1f - rt) * (1f - rt);
+                }
+
+                // Konfeti dagilma + yercekimi + yumusak kaybolma
+                for (int i = 0; i < _lvlUpConfetti.Count; i++)
+                {
+                    var img = _lvlUpConfetti[i];
+                    if (img == null) continue;
+                    float ease = 1f - Mathf.Pow(1f - t, 2.2f);
+                    Vector2 pos = dirs[i] * (speeds[i] * ease) + new Vector2(0f, -140f * t * t);
+                    img.rectTransform.anchoredPosition = pos;
+                    img.rectTransform.Rotate(0f, 0f, (i % 2 == 0 ? 180f : -180f) * Time.unscaledDeltaTime);
+                    Color c = img.color;
+                    c.a = t < 0.55f ? 1f : 1f - ((t - 0.55f) / 0.45f);
+                    img.color = c;
+                }
+
+                yield return null;
+            }
+
+            if (_lvlUpBadgeRt != null) _lvlUpBadgeRt.localScale = Vector3.one;
+            if (_lvlUpRewardGroup != null) _lvlUpRewardGroup.alpha = 1f;
+            for (int i = 0; i < _lvlUpConfetti.Count; i++)
+                if (_lvlUpConfetti[i] != null) _lvlUpConfetti[i].gameObject.SetActive(false);
+            _lvlUpAnimRoutine = null;
         }
 
         private void ClearDynamicRows()
@@ -452,7 +607,7 @@ namespace CourierEmpire.Progression
             int claimable = questMgr != null ? questMgr.GetClaimableQuestCount() : 0;
             if (_tabLabels[2] != null) _tabLabels[2].text = claimable > 0 ? $"GÖREV ({claimable})" : "GÖREV";
 
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 3; i++)
             {
                 if (_tabBgs[i] != null) _tabBgs[i].color = (_activeTab == i) ? UIPalette.Primary : UIPalette.SlateInactive;
             }
@@ -562,7 +717,7 @@ namespace CourierEmpire.Progression
                 bool owned = bizMgr.IsBusinessOwned(b.businessId);
                 int lvl = bizMgr.GetBusinessLevel(b.businessId);
 
-                Color cardBg = owned ? new Color(0.90f, 0.98f, 0.93f, 0.98f) : (lvlOpen ? Color.white : new Color(0.90f, 0.92f, 0.95f, 0.95f));
+                Color cardBg = owned ? new Color(0.110f, 0.340f, 0.320f, 0.98f) : (lvlOpen ? ModernPalette.CardWhite : ModernPalette.HeaderNavy);
                 string title = owned ? $"{b.businessNameTR}  (Sv.{lvl}/{b.maxLevel})" : $"{b.businessNameTR}  (Gerekli: Sv.{b.requiredLevel})";
                 string sub = owned
                     ? $"{b.benefitSummaryTR} • Aktif Katkı: +%{Mathf.RoundToInt(lvl * b.incomeBonusPerLevel * 100f)}"
@@ -581,19 +736,22 @@ namespace CourierEmpire.Progression
                 {
                     if (capturedOwned)
                     {
-                        if (bizMgr.TryUpgradeBusiness(capturedId)) { RefreshNativeHub(); return; }
-                        double upCost = bizMgr.GetUpgradeCost(b);
-                        bool isMax = lvl >= b.maxLevel;
-                        ActionFeedbackManager.ShowBlockedFeedback(
-                            ActionRequirementChecker.CheckGenericMoneyOrLevel(b.businessNameTR, isMax, 0, upCost));
+                        if (bizMgr.TryUpgradeBusiness(capturedId))
+                        {
+                            int newLvl = bizMgr.GetBusinessLevel(capturedId);
+                            UIManager.Instance?.ShowToast($"{b.businessNameTR} yükseltildi! (Sv.{newLvl})", isWarning: false);
+                            RefreshNativeHub();
+                        }
                     }
                     else
                     {
-                        if (bizMgr.TryPurchaseBusiness(capturedId)) { RefreshNativeHub(); return; }
-                        ActionFeedbackManager.ShowBlockedFeedback(
-                            ActionRequirementChecker.CheckGenericMoneyOrLevel(b.businessNameTR, false, b.requiredLevel, b.purchaseCost));
+                        if (bizMgr.TryPurchaseBusiness(capturedId))
+                        {
+                            UIManager.Instance?.ShowToast($"{b.businessNameTR} kuruldu!", isWarning: false);
+                            RefreshNativeHub();
+                        }
                     }
-                });
+                }, buttonInteractable: canAct);
                 y -= (rowH + gap);
             }
             return y;
@@ -609,6 +767,7 @@ namespace CourierEmpire.Progression
             float gap = 12f;
             var regions = unlockMgr.AllRegions;
 
+            var ordered = new System.Collections.Generic.List<(RegionData r, RegionQuestData q, bool open, bool claimed, bool canClaim, double cur)>();
             for (int rIdx = 0; rIdx < regions.Count; rIdx++)
             {
                 RegionData r = regions[rIdx];
@@ -623,35 +782,68 @@ namespace CourierEmpire.Progression
                     bool claimed = questMgr.IsClaimed(q.questId);
                     bool canClaim = open && questMgr.CanClaim(q);
                     double cur = questMgr.GetCurrentProgressValue(q);
-
-                    Color cardBg = canClaim
-                        ? new Color(0.86f, 0.98f, 0.90f, 0.98f)
-                        : (claimed ? new Color(0.93f, 0.95f, 0.97f, 0.92f) : (open ? Color.white : new Color(0.89f, 0.91f, 0.94f, 0.92f)));
-
-                    string title = open ? $"[{r.regionNameTR}] {q.titleTR}" : $"[🔒 Sv.{r.requiredLevel}] {q.titleTR}";
-                    string gemNote = q.gemReward > 0 ? $", +{q.gemReward} Elmas" : "";
-                    string sub = $"{q.descriptionTR} ({Mathf.Min((float)cur, (float)q.targetValue):N0}/{q.targetValue:N0}) • +₺{q.cashReward:N0}, +{q.xpReward} XP{gemNote}";
-                    string btnTxt = claimed ? "ALINDI" : (canClaim ? "ÖDÜLÜ\nAL!" : (open ? "DEVAM" : "KİLİTLİ"));
-                    Color btnCol = canClaim ? UIPalette.Success : (claimed ? UIPalette.Disabled : UIPalette.SlateInactive);
-
-                    string capturedQ = q.questId;
-                    AddListCard(y, rowH, cardBg, title, sub, btnTxt, btnCol, () =>
-                    {
-                        if (questMgr.TryClaimQuest(capturedQ))
-                        {
-                            RefreshNativeHub();
-                        }
-                        else if (!open)
-                        {
-                            UIManager.Instance?.ShowToast($"Bu görev için {r.regionNameTR} (Sv.{r.requiredLevel}) açılmalı!", isWarning: true);
-                        }
-                        else if (!claimed)
-                        {
-                            UIManager.Instance?.ShowToast("Görev henüz tamamlanmadı!", isWarning: true);
-                        }
-                    });
-                    y -= (rowH + gap);
+                    ordered.Add((r, q, open, claimed, canClaim, cur));
                 }
+            }
+
+            // Tamamlanmamis / alinabilir gorevler ustte, alinmis / tamamlanmis gorevler altta
+            ordered.Sort((a, b) =>
+            {
+                int pa = a.claimed ? 3 : (a.canClaim ? 0 : (a.open ? 1 : 2));
+                int pb = b.claimed ? 3 : (b.canClaim ? 0 : (b.open ? 1 : 2));
+                return pa.CompareTo(pb);
+            });
+
+            for (int idx = 0; idx < ordered.Count; idx++)
+            {
+                var item = ordered[idx];
+                RegionData r = item.r;
+                RegionQuestData q = item.q;
+                bool open = item.open;
+                bool claimed = item.claimed;
+                bool canClaim = item.canClaim;
+                double cur = item.cur;
+
+                Color cardBg = canClaim
+                    ? new Color(0.110f, 0.420f, 0.310f, 0.98f)
+                    : (claimed ? new Color(0.100f, 0.160f, 0.240f, 0.82f) : (open ? ModernPalette.CardWhite : ModernPalette.HeaderNavy));
+
+                string title = open ? $"[{r.regionNameTR}] {q.titleTR}" : $"[🔒 Sv.{r.requiredLevel}] {q.titleTR}";
+                string gemNote = q.gemReward > 0 ? $", +{q.gemReward} Elmas" : "";
+                string sub = $"{q.descriptionTR} ({Mathf.Min((float)cur, (float)q.targetValue):N0}/{q.targetValue:N0}) • +₺{q.cashReward:N0}, +{q.xpReward} XP{gemNote}";
+                string btnTxt = claimed ? "ALINDI" : (canClaim ? "ÖDÜLÜ\nAL!" : (open ? "DEVAM" : "KİLİTLİ"));
+                Color btnCol = canClaim ? UIPalette.Success : (claimed ? UIPalette.Disabled : UIPalette.SlateInactive);
+
+                string capturedQ = q.questId;
+                AddListCard(y, rowH, cardBg, title, sub, btnTxt, btnCol, () =>
+                {
+                    if (questMgr.TryClaimQuest(capturedQ))
+                    {
+                        RefreshNativeHub();
+                        var rewardInfo = new ClaimedRewardInfo
+                        {
+                            Kind = q.gemReward > 0 ? RandomRewardKind.ComboCashAndGems : RandomRewardKind.Cash,
+                            SourceTitle = "GÖREV TAMAMLANDI!",
+                            DetailLabel = $"{q.titleTR} • +{q.xpReward} XP{gemNote}",
+                            CashAmount = q.cashReward,
+                            GemAmount = q.gemReward,
+                            XpAmount = q.xpReward,
+                            PrimaryNumericTarget = q.cashReward,
+                            PrimaryPrefix = "+₺",
+                            PrimarySuffix = ""
+                        };
+                        UIManager.Instance?.ShowRewardCelebration(rewardInfo);
+                    }
+                    else if (!open)
+                    {
+                        UIManager.Instance?.ShowToast($"Bu görev için {r.regionNameTR} (Sv.{r.requiredLevel}) açılmalı!", isWarning: true);
+                    }
+                    else if (!claimed)
+                    {
+                        UIManager.Instance?.ShowToast("Görev henüz tamamlanmadı!", isWarning: true);
+                    }
+                });
+                y -= (rowH + gap);
             }
             return y;
         }
@@ -679,7 +871,7 @@ namespace CourierEmpire.Progression
             return y;
         }
 
-        private void AddListCard(float yTop, float height, Color bgColor, string title, string subtitle, string btnText, Color btnColor, UnityEngine.Events.UnityAction onClick)
+        private void AddListCard(float yTop, float height, Color bgColor, string title, string subtitle, string btnText, Color btnColor, UnityEngine.Events.UnityAction onClick, bool buttonInteractable = true)
         {
             GameObject go = new GameObject("MapRowCard");
             go.transform.SetParent(_scrollContent, false);
@@ -696,15 +888,15 @@ namespace CourierEmpire.Progression
             rt.anchoredPosition = new Vector2(0f, yTop);
             rt.sizeDelta = new Vector2(0f, height);
 
-            UIStyleHelper.CreateLabel(go.transform, "Title", title, 18, 24, UIPalette.TextDark, TextAnchor.MiddleLeft,
+            UIStyleHelper.CreateLabel(go.transform, "Title", title, 18, 24, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
                 new Vector2(0.03f, 0.54f), new Vector2(0.68f, 0.94f));
-            UIStyleHelper.CreateLabel(go.transform, "Sub", subtitle, 15, 20, UIPalette.TextBody, TextAnchor.MiddleLeft,
+            UIStyleHelper.CreateLabel(go.transform, "Sub", subtitle, 15, 20, new Color(0.89f, 0.95f, 0.99f, 1f), TextAnchor.MiddleLeft,
                 new Vector2(0.03f, 0.06f), new Vector2(0.68f, 0.52f));
 
             Button btn = UIStyleHelper.CreateButton(go.transform, "Btn", btnText, btnColor, _cardSprite,
                 new Vector2(0.70f, 0.12f), new Vector2(0.975f, 0.88f), out _, UITypography.ButtonMin, UITypography.ButtonMax);
-            if (onClick != null) btn.onClick.AddListener(onClick);
-            else btn.interactable = false;
+            btn.interactable = buttonInteractable && onClick != null;
+            if (onClick != null && buttonInteractable) btn.onClick.AddListener(onClick);
         }
 
         private void OpenRegionDetail(RegionData r)
