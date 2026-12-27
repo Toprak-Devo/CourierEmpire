@@ -230,8 +230,8 @@ namespace CourierEmpire.Progression
                 new Vector2(0.875f, 0.16f), new Vector2(0.975f, 0.84f), 0.25f);
             btnClose.onClick.AddListener(CloseMap);
 
-            // 3 Sekme Cubugu (Kilitler kaldirildi)
-            string[] tabTitles = { "HARİTA", "İŞLETME", "GÖREV" };
+            // 3 Sekme Cubugu (Kilitler kaldirildi, net basliklar)
+            string[] tabTitles = { "BÖLGELER", "İŞLETME", "GÖREV" };
             for (int i = 0; i < 3; i++)
             {
                 int capturedTab = i;
@@ -676,8 +676,8 @@ namespace CourierEmpire.Progression
                 int rem = Mathf.Max(0, r.requiredLevel - curLvl);
 
                 Color cardBg = st == RegionLockVisualState.Open
-                    ? (isActive ? new Color(0.86f, 0.98f, 0.94f, 0.98f) : Color.white)
-                    : (st == RegionLockVisualState.ComingSoon ? new Color(0.99f, 0.96f, 0.88f, 0.98f) : new Color(0.89f, 0.91f, 0.95f, 0.95f));
+                    ? (isActive ? new Color(0.080f, 0.360f, 0.335f, 0.98f) : ModernPalette.CardWhite)
+                    : (st == RegionLockVisualState.ComingSoon ? new Color(0.380f, 0.285f, 0.095f, 0.98f) : ModernPalette.HeaderNavy);
 
                 string sub = st == RegionLockVisualState.Open
                     ? $"{r.subtitleTR}  •  {r.incomeBonusMultiplier:0.00}x Gelir"
@@ -740,7 +740,8 @@ namespace CourierEmpire.Progression
                         {
                             int newLvl = bizMgr.GetBusinessLevel(capturedId);
                             UIManager.Instance?.ShowToast($"{b.businessNameTR} yükseltildi! (Sv.{newLvl})", isWarning: false);
-                            RefreshNativeHub();
+                            CloseMap();
+                            FocusAndAnimateBusinessInWorld(capturedId);
                         }
                     }
                     else
@@ -748,13 +749,44 @@ namespace CourierEmpire.Progression
                         if (bizMgr.TryPurchaseBusiness(capturedId))
                         {
                             UIManager.Instance?.ShowToast($"{b.businessNameTR} kuruldu!", isWarning: false);
-                            RefreshNativeHub();
+                            CloseMap();
+                            FocusAndAnimateBusinessInWorld(capturedId);
                         }
                     }
                 }, buttonInteractable: canAct);
                 y -= (rowH + gap);
             }
             return y;
+        }
+
+        private static void FocusAndAnimateBusinessInWorld(string businessId)
+        {
+            string matchKey = businessId switch
+            {
+                "biz_vehicle_gallery" => "gallery",
+                "biz_repair_shop" => "repair",
+                "biz_car_wash" => "wash",
+                "biz_depot" => "depot",
+                "biz_fuel_station" => "fuel",
+                "biz_city_hq" => "hq",
+                _ => string.Empty
+            };
+            if (string.IsNullOrEmpty(matchKey)) return;
+
+            var plots = FindObjectsByType<CourierEmpire.World.ConstructionSitePlot>();
+            for (int i = 0; i < plots.Length; i++)
+            {
+                var p = plots[i];
+                if (p == null) continue;
+                string pName = p.name.ToLowerInvariant();
+                if (pName.Contains(matchKey) || (matchKey == "repair" && pName.Contains("workshop")) || (matchKey == "fuel" && pName.Contains("gas")) || (matchKey == "depot" && pName.Contains("warehouse")))
+                {
+                    Vector3 pos = p.transform.position;
+                    CourierEmpire.Core.IsometricCameraController.Instance?.FocusAndZoomOnWorldPoint(pos, 12.5f, 5.2f);
+                    CourierEmpire.World.BuildingConstructionFX.PlayUpgradeTransition(null, p.gameObject, pos, 1f);
+                    return;
+                }
+            }
         }
 
         private float PopulateQuestsTab(float y)
@@ -793,6 +825,55 @@ namespace CourierEmpire.Progression
                 int pb = b.claimed ? 3 : (b.canClaim ? 0 : (b.open ? 1 : 2));
                 return pa.CompareTo(pb);
             });
+
+            // 2'den fazla hazir gorev varsa en ustte "TUMUNU TOPLA" karti goster
+            int readyCount = 0;
+            for (int ri = 0; ri < ordered.Count; ri++)
+                if (ordered[ri].canClaim && !ordered[ri].claimed) readyCount++;
+
+            if (readyCount > 2)
+            {
+                var readyList = ordered.FindAll(x => x.canClaim && !x.claimed);
+                AddListCard(y, 134f, new Color(0.080f, 0.420f, 0.300f, 0.98f),
+                    $"HAZIR ÖDÜLLER ({readyCount} GÖREV)",
+                    "Tüm tamamlanan görev ödüllerini tek seferde topla!",
+                    "TÜMÜNÜ\nTOPLA", UIPalette.Success, () =>
+                    {
+                        double sumCash = 0;
+                        int sumXp = 0;
+                        int sumGem = 0;
+                        int claimedNow = 0;
+                        for (int ci = 0; ci < readyList.Count; ci++)
+                        {
+                            var rq = readyList[ci].q;
+                            if (questMgr.TryClaimQuest(rq.questId))
+                            {
+                                sumCash += rq.cashReward;
+                                sumXp += rq.xpReward;
+                                sumGem += rq.gemReward;
+                                claimedNow++;
+                            }
+                        }
+                        if (claimedNow > 0)
+                        {
+                            RefreshNativeHub();
+                            string gemTxt = sumGem > 0 ? $", +{sumGem} Elmas" : "";
+                            UIManager.Instance?.ShowRewardCelebration(new ClaimedRewardInfo
+                            {
+                                Kind = sumGem > 0 ? RandomRewardKind.ComboCashAndGems : RandomRewardKind.Cash,
+                                SourceTitle = $"{claimedNow} GÖREV TAMAMLANDI!",
+                                DetailLabel = $"Toplu ödül: +{sumXp} XP{gemTxt}",
+                                CashAmount = sumCash,
+                                GemAmount = sumGem,
+                                XpAmount = sumXp,
+                                PrimaryNumericTarget = sumCash,
+                                PrimaryPrefix = "+₺",
+                                PrimarySuffix = ""
+                            });
+                        }
+                    });
+                y -= (134f + gap);
+            }
 
             for (int idx = 0; idx < ordered.Count; idx++)
             {

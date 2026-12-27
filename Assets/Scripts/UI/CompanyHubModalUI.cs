@@ -287,7 +287,7 @@ namespace CourierEmpire.UI
             if (sim != null)
             {
                 if (_statReputation.ValueLabel != null)
-                    _statReputation.ValueLabel.text = $"%{sim.GetCompanyOverallReputation():0}";
+                    _statReputation.ValueLabel.text = $"{Mathf.RoundToInt(sim.GetCompanyOverallReputation() * 10f):N0} P";
                 if (_statSatisfaction.ValueLabel != null)
                     _statSatisfaction.ValueLabel.text = $"%{sim.CustomerSatisfaction:0}";
                 if (_statFuelPrice.ValueLabel != null)
@@ -775,7 +775,7 @@ namespace CourierEmpire.UI
                         15, 19, ModernPalette.TextInk,
                         TextAnchor.MiddleLeft, new Vector2(0.03f, 0.59f), new Vector2(0.55f, 0.74f));
                     UIStyleHelper.CreateLabel(
-                        card.transform, "RepPct", $"%{r.reputationScore:0}",
+                        card.transform, "RepPct", $"{Mathf.RoundToInt(r.reputationScore * 10f):N0} P",
                         17, 21, ModernPalette.WarningOrange,
                         TextAnchor.MiddleRight, new Vector2(0.65f, 0.59f), new Vector2(0.97f, 0.74f));
 

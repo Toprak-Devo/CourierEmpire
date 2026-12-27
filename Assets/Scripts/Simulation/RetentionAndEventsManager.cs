@@ -568,7 +568,7 @@ namespace CourierEmpire.Simulation
                 {
                     goalId = $"weekly_rep_{_lastWeeklyUtcWeek}",
                     titleTR = "Kurumsal İtibar",
-                    descriptionTR = $"Şirket itibarını %{repTarget} seviyesine yükselt.",
+                    descriptionTR = $"Şirket itibarını {Mathf.RoundToInt(repTarget * 10f):N0} puana yükselt.",
                     period = (int)GoalPeriod.Weekly,
                     goalType = (int)GoalType.CompanyReputationLevel,
                     targetValue = repTarget,

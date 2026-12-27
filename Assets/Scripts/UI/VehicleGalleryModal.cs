@@ -92,7 +92,7 @@ namespace CourierEmpire.UI
             // Ortak modern mavi baslik (diger ekranlarla ayni)
             Sprite closeSpr = UIManager.Instance != null ? UIManager.Instance.closeIconSprite : null;
             ModernModalTheme.ApplyUniformShell(
-                originalParent, "ARAÇ GALERİSİ & SATIN AL", "Yeni araç sınıfları ve yükseltme", "truck", closeSpr, CloseGallery);
+                originalParent, "ARAÇ GALERİSİ & SATIN AL", "Yeni araç sınıfları ve yükseltme", "fast", closeSpr, CloseGallery);
 
             // Ust ozet bandi + sagda yesil "BINA Lv.X" butonu (Oto Yikama & Atolye ile ayni tasarim)
             if (originalParent.Find("Gallery_SummaryUpgradeBar") == null)

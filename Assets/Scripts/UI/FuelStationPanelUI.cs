@@ -124,51 +124,51 @@ namespace CourierEmpire.UI
 
             Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "FuelStationCard", new Color(0.985f, 0.988f, 0.996f, 1f), cardSpr,
+                scrim.transform, "FuelStationCard", ModernPalette.SurfaceBg, cardSpr,
                 new Vector2(0.05f, 0.24f), new Vector2(0.95f, 0.76f), true);
             ModernUIKit.AddSoftShadow(card.gameObject, -4f);
 
             ModernUIKit.CreateModernHeader(
-                card.transform, "BENZİN İSTASYONU", "Filo yakıt indirimi ve istasyon seviyesi", "fuel", closeSpr,
+                card.transform, "BENZİN İSTASYONU", "Filo yakıt indirimi ve istasyon seviyesi", "fast", closeSpr,
                 () => { AudioManager.Instance?.PlayClick(); CloseFuelStation(); },
                 new Vector2(0f, 0.84f), new Vector2(1f, 1f));
 
             // Koyu lacivert ozet seridi (Oto Yikama / Atolye standardi)
             Image summaryBar = UIStyleHelper.CreatePanel(
-                card.transform, "SummaryBar", ModernPalette.HeaderNavy, cardSpr,
+                card.transform, "SummaryBar", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
                 new Vector2(0.04f, 0.65f), new Vector2(0.96f, 0.81f), false);
             _txtSummaryLine = UIStyleHelper.CreateLabel(
-                summaryBar.transform, "SummaryText", "", 13, 17, Color.white, TextAnchor.MiddleLeft,
+                summaryBar.transform, "SummaryText", "", 13, 17, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.12f), new Vector2(0.96f, 0.88f), UIFontWeight.SemiBold);
 
             // Mevcut etki karti
             Image curCard = UIStyleHelper.CreatePanel(
-                card.transform, "CurrentDiscountCard", ModernPalette.CardSoft, cardSpr,
+                card.transform, "CurrentDiscountCard", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
                 new Vector2(0.04f, 0.42f), new Vector2(0.48f, 0.61f), false);
             UIStyleHelper.CreateLabel(
-                curCard.transform, "CurTitle", "MEVCUT İNDİRİM", 11, 14, ModernPalette.TextMuted,
+                curCard.transform, "CurTitle", "MEVCUT İNDİRİM", 11, 14, new Color(0.627f, 0.878f, 0.937f, 1f),
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.90f), UIFontWeight.Bold);
             _txtCurrentDiscount = UIStyleHelper.CreateLabel(
-                curCard.transform, "CurValue", "-%5", 20, 28, ModernPalette.HeaderNavy,
+                curCard.transform, "CurValue", "-%5", 20, 28, new Color(1f, 1f, 0.941f, 1f),
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.14f), new Vector2(0.94f, 0.62f), UIFontWeight.Bold);
 
             // Sonraki seviye avantaji karti (mavi arka plan standardi)
             Image nextCard = UIStyleHelper.CreatePanel(
-                card.transform, "NextBenefitCard", ModernPalette.UpgradeBlue, cardSpr,
+                card.transform, "NextBenefitCard", ModernPalette.UpgradeBlue, UIKenneySkin.ButtonFlat,
                 new Vector2(0.52f, 0.42f), new Vector2(0.96f, 0.61f), false);
             UIStyleHelper.CreateLabel(
-                nextCard.transform, "NextTitle", "SONRAKİ SEVİYE", 11, 14, new Color(0.88f, 0.94f, 1f, 0.95f),
+                nextCard.transform, "NextTitle", "SONRAKİ SEVİYE", 11, 14, new Color(0.89f, 0.95f, 1f, 0.95f),
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.90f), UIFontWeight.Bold);
             _txtNextBenefit = UIStyleHelper.CreateLabel(
-                nextCard.transform, "NextValue", "-%10", 16, 22, Color.white,
+                nextCard.transform, "NextValue", "-%10", 16, 22, new Color(1f, 1f, 0.941f, 1f),
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.14f), new Vector2(0.94f, 0.62f), UIFontWeight.Bold);
 
             // Sartlar bilgi kutusu
             Image reqBox = UIStyleHelper.CreatePanel(
-                card.transform, "ReqBox", ModernPalette.CardSoft, cardSpr,
+                card.transform, "ReqBox", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
                 new Vector2(0.04f, 0.24f), new Vector2(0.96f, 0.39f), false);
             _txtReqStatus = UIStyleHelper.CreateLabel(
-                reqBox.transform, "ReqText", "", 12, 16, ModernPalette.HeaderNavy,
+                reqBox.transform, "ReqText", "", 12, 16, new Color(1f, 1f, 0.941f, 1f),
                 TextAnchor.MiddleCenter, new Vector2(0.04f, 0.10f), new Vector2(0.96f, 0.90f), UIFontWeight.SemiBold);
 
             // Yukseltme butonu
@@ -176,7 +176,7 @@ namespace CourierEmpire.UI
                 card.transform, "Btn_UpgradeFuelStation", "SEVİYE ATLA",
                 ModernButtonVariant.Repair,
                 new Vector2(0.04f, 0.085f), new Vector2(0.96f, 0.205f),
-                out _txtButtonLabel, "arrow_up", true, 14, 19);
+                out _txtButtonLabel, "up", true, 14, 19);
             _btnUpgrade.onClick.AddListener(HandleUpgradeClicked);
 
             _txtUpgradeHint = UIStyleHelper.CreateLabel(

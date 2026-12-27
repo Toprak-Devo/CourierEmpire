@@ -393,15 +393,15 @@ namespace CourierEmpire.Progression
                 new BusinessData
                 {
                     businessId = "biz_fuel_station",
-                    businessNameTR = "Yakıt İstasyonu",
+                    businessNameTR = "Benzin İstasyonu",
                     regionId = "reg_lojistik_merkezi",
-                    benefitSummaryTR = "Filo yakıt tasarrufu ve seviye başına +%14 gelir",
-                    requiredLevel = 20,
-                    purchaseCost = 24000,
-                    baseUpgradeCost = 14000,
-                    upgradeCostGrowth = 1.60f,
-                    maxLevel = 30,
-                    incomeBonusPerLevel = 0.14f,
+                    benefitSummaryTR = "Filo yakıt indirimi ve istasyon seviyesi (-%5 ila -%45.5)",
+                    requiredLevel = 3,
+                    purchaseCost = 0,
+                    baseUpgradeCost = 5500,
+                    upgradeCostGrowth = 1.75f,
+                    maxLevel = 10,
+                    incomeBonusPerLevel = 0.045f,
                     passiveCashPerMinuteBase = 1950,
                     accentColor = new Color(0.961f, 0.520f, 0.043f, 1f)
                 },

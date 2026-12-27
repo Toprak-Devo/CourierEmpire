@@ -271,7 +271,7 @@ namespace CourierEmpire.Simulation
             float minRep = offer.isCorporate ? 62f : (offer.tier == (int)ContractTier.MarketChain ? 54f : 40f);
             if (regRep < minRep)
             {
-                userMessage = $"Bu sözleşme için bölgede %{minRep:0} itibar gerekli (Mevcut: %{regRep:0}).";
+                userMessage = $"Bu sözleşme için bölgede {Mathf.RoundToInt(minRep * 10f):N0} itibar puanı gerekli (Mevcut: {Mathf.RoundToInt(regRep * 10f):N0}).";
                 return false;
             }
 

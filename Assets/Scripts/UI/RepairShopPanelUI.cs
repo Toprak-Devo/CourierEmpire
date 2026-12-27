@@ -273,33 +273,17 @@ namespace CourierEmpire.UI
             _imgHeaderUpgradeBg = _btnHeaderUpgrade.GetComponent<Image>();
             _btnHeaderUpgrade.onClick.AddListener(HandleUpgradeClicked);
 
-            // 2. 3 KPI StatCard (Seviye, Kapasite, Verimlilik)
-            _statLevel = ModernUIKit.CreateStatCard(
-                box.transform, "Stat_Lvl", "ATÖLYE", "Sv.1/10", "up",
-                ModernPalette.UpgradeBlue,
-                new Vector2(0f, 0.816f), new Vector2(0.323f, 0.896f));
-
-            _statCapacity = ModernUIKit.CreateStatCard(
-                box.transform, "Stat_Cap", "KAPASİTE", "0/1 Peron", "repair",
-                ModernPalette.PrimaryTeal,
-                new Vector2(0.338f, 0.816f), new Vector2(0.662f, 0.896f));
-
-            _statEfficiency = ModernUIKit.CreateStatCard(
-                box.transform, "Stat_Eff", "VERİMLİLİK", "1.0x • -%10", "fast",
-                ModernPalette.RepairGreen,
-                new Vector2(0.677f, 0.816f), new Vector2(1f, 0.896f));
-
-            // 3. Durum Rozeti + Aktif/Pasif + Tumunu Tamir Et Aksiyon Seridi
+            // 2. Durum Rozeti + Aktif/Pasif + Tumunu Tamir Et Aksiyon Seridi (KPI kartlari kaldirildi)
             _imgStatusBadge = ModernUIKit.CreateStatusBadge(
                 box.transform, "StatusBadge", "AKTİF",
                 ModernPalette.RepairGreen, Color.white,
-                new Vector2(0f, 0.742f), new Vector2(0.22f, 0.806f),
+                new Vector2(0f, 0.824f), new Vector2(0.22f, 0.894f),
                 out _txtStatusBadge, 13, 17);
 
             _btnToggleActive = ModernUIKit.CreateModernButton(
                 box.transform, "BtnToggleActive", "PASİFE AL",
                 ModernButtonVariant.Secondary,
-                new Vector2(0.24f, 0.742f), new Vector2(0.51f, 0.806f),
+                new Vector2(0.24f, 0.824f), new Vector2(0.51f, 0.894f),
                 out _txtToggleLabel, "power", true, 13, 17);
             _imgToggleBg = _btnToggleActive.GetComponent<Image>();
             _btnToggleActive.onClick.AddListener(HandleToggleActiveClicked);
@@ -307,15 +291,15 @@ namespace CourierEmpire.UI
             _btnRepairAll = ModernUIKit.CreateModernButton(
                 box.transform, "BtnRepairAll", "TÜMÜNÜ TAMİR ET",
                 ModernButtonVariant.Repair,
-                new Vector2(0.53f, 0.742f), new Vector2(1f, 0.806f),
+                new Vector2(0.53f, 0.824f), new Vector2(1f, 0.894f),
                 out _txtRepairAllLabel, "repair", true, 13, 17);
             _imgRepairAllBg = _btnRepairAll.GetComponent<Image>();
             _btnRepairAll.onClick.AddListener(HandleRepairAllClicked);
 
-            // 4. Kaydirilabilir Alan
+            // 3. Genisletilmis Kaydirilabilir Alan
             _scrollContent = UIStyleHelper.CreateScrollView(
                 box.transform, "RepairScroll",
-                new Vector2(0f, 0f), new Vector2(1f, 0.730f),
+                new Vector2(0f, 0f), new Vector2(1f, 0.812f),
                 new Color(0f, 0f, 0f, 0f));
 
             _managementContainer = box;
@@ -442,60 +426,7 @@ namespace CourierEmpire.UI
 
             // 1. ATOLYE YUKSELTME & KAPASITE KARTI
             y = AddSectionHeader("ATÖLYE YÜKSELTME & KAPASİTE", y);
-            bool isMax = mgr.ShopLevel >= mgr.MaxShopLevel;
-            var curCfg = mgr.CurrentLevelConfig;
-            var nextCfg = RepairShopManager.GetLevelConfig(mgr.ShopLevel + 1);
-            bool canUpgrade = mgr.CanUpgradeShop(out string upReason);
-
-            GameObject upCard = AddScrollCard(y, 204f, ModernPalette.CardWhite);
-            UIStyleHelper.CreateLabel(
-                upCard.transform, "Title",
-                isMax ? $"Tamir Atölyesi Maksimum Seviye (Sv.{mgr.ShopLevel})" : $"Seviye {mgr.ShopLevel}  →  Seviye {nextCfg.level}",
-                19, 25, ModernPalette.TextInk, TextAnchor.MiddleLeft,
-                new Vector2(0.03f, 0.72f), new Vector2(0.64f, 0.94f));
-
-            ModernUIKit.CreateStatusBadge(
-                upCard.transform, "TotalStat", $"Toplam Tamir: {mgr.TotalRepairsCompleted}",
-                ModernPalette.CardMint, ModernPalette.PrimaryTeal,
-                new Vector2(0.65f, 0.74f), new Vector2(0.97f, 0.92f), out _, 13, 16);
-
-            string advLine = isMax
-                ? $"Tüm peronlar açık ({mgr.TotalBayCapacity} peron) • Hız: {curCfg.repairSpeedMultiplier:0.0}x • Bakım İndirimi: -%{curCfg.maintenanceDiscountPercent:0}"
-                : $"Sonraki Seviye: Peron {curCfg.bayCapacity}→{nextCfg.bayCapacity}  •  Hız {curCfg.repairSpeedMultiplier:0.0}x→{nextCfg.repairSpeedMultiplier:0.0}x  •  İndirim -%{curCfg.maintenanceDiscountPercent:0}→-%{nextCfg.maintenanceDiscountPercent:0}";
-            UIStyleHelper.CreateLabel(
-                upCard.transform, "Adv", advLine,
-                14, 18, ModernPalette.TextMuted, TextAnchor.MiddleLeft,
-                new Vector2(0.03f, 0.48f), new Vector2(0.97f, 0.70f));
-
-            // Kapasite doluluk Progress Bar
-            float capRatio = mgr.TotalBayCapacity > 0 ? Mathf.Clamp01((float)mgr.ActiveRepairCount / mgr.TotalBayCapacity) : 0f;
-            ModernUIKit.CreateModernProgressBar(
-                upCard.transform, "CapBar", capRatio, ModernPalette.UpgradeBlue,
-                new Vector2(0.03f, 0.34f), new Vector2(0.60f, 0.45f));
-            UIStyleHelper.CreateLabel(
-                upCard.transform, "CapTxt", $"Peron Doluluğu: {mgr.ActiveRepairCount}/{mgr.TotalBayCapacity}",
-                13, 17, ModernPalette.TextMuted, TextAnchor.MiddleRight,
-                new Vector2(0.61f, 0.32f), new Vector2(0.97f, 0.47f));
-
-            UIStyleHelper.CreateLabel(
-                upCard.transform, "CostInfo",
-                isMax ? $"Tasarruf Edilen Bakım: ₺{mgr.TotalMaintenanceSaved:N0}" : $"Yükseltme Maliyeti: ₺{nextCfg.upgradeCost:N0} (Oyuncu Sv.{nextCfg.requiredPlayerLevel}+)",
-                15, 19, ModernPalette.TextInk, TextAnchor.MiddleLeft,
-                new Vector2(0.03f, 0.08f), new Vector2(0.56f, 0.28f));
-
-            ModernButtonVariant upVar = isMax ? ModernButtonVariant.Disabled : (canUpgrade ? ModernButtonVariant.Repair : ModernButtonVariant.Secondary);
-            string upLabel = isMax
-                ? "MAX SEVİYE"
-                : (canUpgrade ? $"YÜKSELT (₺{nextCfg.upgradeCost:N0})" : (string.IsNullOrEmpty(upReason) ? "YÜKSELT" : upReason));
-            Button upBtn = ModernUIKit.CreateModernButton(
-                upCard.transform, "BtnUpgrade", upLabel,
-                upVar,
-                new Vector2(0.58f, 0.07f), new Vector2(0.97f, 0.29f),
-                out _, isMax ? "check" : "up", !isMax, 14, 18);
-            upBtn.onClick.AddListener(HandleUpgradeClicked);
-
-            y -= 218f;
-
+            // 1. Atolye yukseltme karti kaldirildi (ustteki koyu lacivert seritte mevcut)
             // 2. AKTIF TAMIR PERONLARI
             string queueSuffix = mgr.RepairQueue.Count > 0 ? $"  •  Sırada: {mgr.RepairQueue.Count}" : "";
             y = AddSectionHeader($"TAMİR PERONLARI ({mgr.ActiveRepairCount}/{mgr.TotalBayCapacity}){queueSuffix}", y);
@@ -618,14 +549,14 @@ namespace CourierEmpire.UI
                     else if (inRepair) btnText = "BAKIMDA";
                     else if (!mgr.IsActive) btnText = "ATÖLYE PASİF";
                     else if (!canRepair) btnText = "SAĞLAM";
-                    else btnText = $"TAMİR ET (₺{cost:N0})";
+                    else btnText = "TAMİR ET";
 
                     ModernButtonVariant repVar = canRepair ? ModernButtonVariant.Repair : ModernButtonVariant.Disabled;
                     Button repBtn = ModernUIKit.CreateModernButton(
                         card.transform, "BtnRepair", btnText,
                         repVar,
-                        new Vector2(0.57f, 0.06f), new Vector2(0.97f, 0.29f),
-                        out _, canRepair ? "repair" : null, canRepair, 15, 19);
+                        new Vector2(0.50f, 0.05f), new Vector2(0.97f, 0.36f),
+                        out _, canRepair ? "repair" : null, canRepair, 16, 21);
                     repBtn.onClick.AddListener(() =>
                     {
                         string msg = "Tamir başlatılamadı.";

@@ -161,6 +161,36 @@ namespace CourierEmpire.Progression
         public double GetUpgradeCost(BusinessData data)
         {
             if (data == null) return 0;
+            switch (data.businessId)
+            {
+                case "biz_fuel_station":
+                    if (World.FuelStationManager.Instance != null)
+                        return World.FuelStationManager.Instance.GetUpgradeCost();
+                    break;
+                case "biz_vehicle_gallery":
+                    if (Vehicles.FleetManager.Instance != null)
+                        return Vehicles.FleetManager.Instance.GetGalleryUpgradeCost();
+                    break;
+                case "biz_depot":
+                    if (Warehouse.WarehouseManager.Instance != null)
+                        return Warehouse.WarehouseManager.Instance.GetUpgradeCost();
+                    break;
+                case "biz_repair_shop":
+                    if (RepairShop.RepairShopManager.Instance != null)
+                    {
+                        var nextCfg = RepairShop.RepairShopManager.GetLevelConfig(RepairShop.RepairShopManager.Instance.ShopLevel + 1);
+                        return nextCfg.upgradeCost;
+                    }
+                    break;
+                case "biz_car_wash":
+                    if (CarWash.CarWashManager.Instance != null)
+                    {
+                        var cw = CarWash.CarWashManager.Instance;
+                        var nextCw = cw.Config.GetBuildingLevelConfig(cw.BuildingLevel + 1);
+                        return nextCw != null ? nextCw.upgradeCost : 0;
+                    }
+                    break;
+            }
             int lvl = Mathf.Max(1, GetBusinessLevel(data.businessId));
             return Math.Round(data.baseUpgradeCost * Math.Pow(Mathf.Max(1.1f, data.upgradeCostGrowth), lvl - 1));
         }
@@ -187,6 +217,51 @@ namespace CourierEmpire.Progression
         {
             label = "";
             if (data == null || !IsBusinessOwned(data.businessId)) return false;
+            if (data.businessId == "biz_vehicle_gallery" && Vehicles.FleetManager.Instance != null)
+            {
+                var fm = Vehicles.FleetManager.Instance;
+                bool ok = fm.CanUpgradeGallery(out string reason);
+                double gCost = fm.GetGalleryUpgradeCost();
+                label = ok ? $"YÜKSELT (₺{gCost:N0})" : (string.IsNullOrEmpty(reason) ? $"YÜKSELT (₺{gCost:N0})" : reason);
+                return ok;
+            }
+            if (data.businessId == "biz_repair_shop" && RepairShop.RepairShopManager.Instance != null)
+            {
+                var rm = RepairShop.RepairShopManager.Instance;
+                bool ok = rm.CanUpgradeShop(out string reason);
+                double rCost = GetUpgradeCost(data);
+                label = rm.ShopLevel >= rm.MaxShopLevel ? $"MAX (Sv.{rm.MaxShopLevel})" : (ok ? $"YÜKSELT (₺{rCost:N0})" : (string.IsNullOrEmpty(reason) ? $"YÜKSELT (₺{rCost:N0})" : reason));
+                return ok;
+            }
+            if (data.businessId == "biz_car_wash" && CarWash.CarWashManager.Instance != null)
+            {
+                var cm = CarWash.CarWashManager.Instance;
+                bool ok = cm.CanUpgradeBuilding(out string reason);
+                double cCost = GetUpgradeCost(data);
+                label = ok ? $"YÜKSELT (₺{cCost:N0})" : (string.IsNullOrEmpty(reason) ? $"YÜKSELT (₺{cCost:N0})" : reason);
+                return ok;
+            }
+            if (data.businessId == "biz_depot" && Warehouse.WarehouseManager.Instance != null)
+            {
+                var wm = Warehouse.WarehouseManager.Instance;
+                double wCost = wm.GetUpgradeCost();
+                bool ok = EconomyManager.Instance != null && EconomyManager.Instance.CanAfford(wCost);
+                label = $"YÜKSELT (₺{wCost:N0})";
+                return ok;
+            }
+            if (data.businessId == "biz_fuel_station")
+            {
+                var fm = World.FuelStationManager.EnsureInstance();
+                if (fm.IsMaxLevel)
+                {
+                    label = $"MAX (Sv.{World.FuelStationManager.MaxStationLevel})";
+                    return false;
+                }
+                double fmCost = fm.GetUpgradeCost();
+                bool ok = fm.CanUpgradeStation(out string fmReason);
+                label = ok || fmReason == "Yetersiz bakiye" ? $"YÜKSELT (₺{fmCost:N0})" : fmReason;
+                return ok;
+            }
 
             int lvl = GetBusinessLevel(data.businessId);
             if (lvl >= data.maxLevel)

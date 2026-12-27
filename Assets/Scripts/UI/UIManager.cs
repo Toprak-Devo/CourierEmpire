@@ -175,9 +175,13 @@ namespace CourierEmpire.UI
 
         private int _onboardingStep;
         private bool _wasModalOpen;
+        private bool _capturedModalBase;
+        private Vector2 _modalBaseAnchorMin;
+        private Vector2 _modalBaseAnchorMax;
         private bool _wasDashboardOpen;
         private const string PREF_ONBOARDING_DONE = "CE_OnboardingDone_V1";
         private const string PREF_COMPANY_NAME = "CE_CompanyName_V1";
+        private const string PREF_COMPANY_NAME_CHANGED_ONCE = "CE_CompanyNameChangedOnce_V1";
         private InputField _inputCompanyName;
 
         private static readonly Color ColNavActive = new Color(0.027f, 0.231f, 0.298f, 1f);       // #073B4C
@@ -698,7 +702,7 @@ namespace CourierEmpire.UI
 
             _btnOpenProgressionMap = CreateCompactSideIconButton(
                 "Btn_Progression_Map", "map", ModernPalette.UpgradeBlue,
-                new Vector2(0.878f, 0.112f), new Vector2(0.976f, 0.168f),
+                new Vector2(0.878f, 0.110f), new Vector2(0.976f, 0.161f),
                 out _badgeMapSide, out _txtBadgeMapSide);
             _txtOpenProgressionMap = null;
 
@@ -724,7 +728,7 @@ namespace CourierEmpire.UI
             {
                 _btnOpenCompanyHub = CreateCompactSideIconButton(
                     "Btn_Company_Hub", "company", ModernPalette.PrimaryTeal,
-                    new Vector2(0.878f, 0.178f), new Vector2(0.976f, 0.234f),
+                    new Vector2(0.878f, 0.172f), new Vector2(0.976f, 0.223f),
                     out _badgeCompanySide, out _txtBadgeCompanySide);
                 _txtOpenCompanyHub = null;
 
@@ -744,7 +748,7 @@ namespace CourierEmpire.UI
             {
                 _btnOpenQuests = CreateCompactSideIconButton(
                     "Btn_Quests_Screen", "quests", ModernPalette.WarningOrange,
-                    new Vector2(0.878f, 0.244f), new Vector2(0.976f, 0.300f),
+                    new Vector2(0.878f, 0.234f), new Vector2(0.976f, 0.285f),
                     out _badgeQuestsSide, out _txtBadgeQuestsSide);
                 _txtOpenQuests = null;
 
@@ -769,7 +773,7 @@ namespace CourierEmpire.UI
             {
                 _btnOpenRepairShop = CreateCompactSideIconButton(
                     "Btn_Repair_Shop", "repair", ModernPalette.SecondaryGray,
-                    new Vector2(0.878f, 0.310f), new Vector2(0.976f, 0.366f),
+                    new Vector2(0.878f, 0.296f), new Vector2(0.976f, 0.347f),
                     out _, out _);
                 _txtOpenRepairShop = null;
 
@@ -970,13 +974,13 @@ namespace CourierEmpire.UI
                 txtGems.text = $"{gems:N0}";
         }
 
-        public void SetReputation(float reputationPercent)
+        public void SetReputation(float reputationScore)
         {
-            float clamped = Mathf.Clamp(reputationPercent, 0f, 100f);
+            int points = Mathf.Max(0, Mathf.RoundToInt(reputationScore * 10f));
             if (_topHud != null && _topHud.ReputationText != null)
-                _topHud.ReputationText.text = $"{clamped:0.0}%";
+                _topHud.ReputationText.text = $"{points:N0}";
             else if (_txtTopReputation != null)
-                _txtTopReputation.text = $"İtibar  %{clamped:0}";
+                _txtTopReputation.text = $"İtibar  {points:N0}";
         }
 
         public void SetSatisfaction(float satisfactionPercent)
@@ -1035,7 +1039,7 @@ namespace CourierEmpire.UI
         {
             Sprite btnSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : (UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _sharedCardSprite);
             Image bg = UIStyleHelper.CreatePanel(transform, name, bgColor, btnSpr, anchorMin, anchorMax, true);
-            bg.pixelsPerUnitMultiplier = 2.0f;
+            bg.pixelsPerUnitMultiplier = 1.15f; // Daha yumusak kose radius'u
             ModernUIKit.AddSoftShadow(bg.gameObject, -2f);
 
             UIKenneyIcons.PlaceIcon(bg.transform, iconKey, new Color(1f, 1f, 0.941f, 1f),
@@ -1189,7 +1193,7 @@ namespace CourierEmpire.UI
 
             Transform root = panelVehicles.transform;
             ModernModalTheme.ApplyUniformShell(
-                root, "ARAÇ FİLOSU", "Galeri, filo kapasitesi, hız ve gelir", "truck", closeIconSprite,
+                root, "ARAÇ FİLOSU", "Galeri, filo kapasitesi, hız ve gelir", "fast", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
             Transform subTr = root.Find("Sub");
@@ -1279,8 +1283,17 @@ namespace CourierEmpire.UI
         {
             if (panelProfile == null) return;
             Transform root = panelProfile.transform;
+            RectTransform rootRt = root as RectTransform;
+            if (rootRt != null)
+            {
+                rootRt.anchorMin = new Vector2(0f, 0f);
+                rootRt.anchorMax = new Vector2(1f, 1f);
+                rootRt.offsetMin = Vector2.zero;
+                rootRt.offsetMax = Vector2.zero;
+            }
+
             ModernModalTheme.ApplyUniformShell(
-                root, "PROFİL & AYARLAR", "Şirket adı, istatistikler ve hesap", "users", closeIconSprite,
+                root, "PROFİL & AYARLAR", "Şirket adı, özet ve hesap", "users", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
             // Beyaz zemini mavi temayla degistir
@@ -1290,33 +1303,91 @@ namespace CourierEmpire.UI
             // Mobil klavye acilinca Sirket Adi giris kutusunun kapanmamasi icin hafif yukari kaydirma
             KeyboardShiftHelper kbShift = root.GetComponent<KeyboardShiftHelper>();
             if (kbShift == null) kbShift = root.gameObject.AddComponent<KeyboardShiftHelper>();
-            kbShift.Configure(root as RectTransform, 0.14f);
+            kbShift.Configure(rootRt, 0.10f);
 
-            // Altta kalan eski gereksiz metin/ipucu nesnelerini gizle
-            string[] oldBottomNames = { "Footer", "Hint", "BottomHint", "Version", "Note", "Sub" };
-            for (int i = 0; i < oldBottomNames.Length; i++)
+            // Bilinen yeni ogeler haric panelProfile icindeki TUM eski goruntuleri/ikonlari/yazilari gizle
+            for (int i = root.childCount - 1; i >= 0; i--)
             {
-                Transform old = root.Find(oldBottomNames[i]);
-                if (old != null) old.gameObject.SetActive(false);
+                Transform ch = root.GetChild(i);
+                if (ch == null) continue;
+                bool keep = ch.name == "Uniform_ModalHeader"
+                         || ch.name == "Profile_HeroCard"
+                         || ch.name == "CompanyName_Row"
+                         || ch.name == "Profile_StatsCard"
+                         || ch.name == "Profile_Shortcuts_Row"
+                         || (txtProfileTitleName != null && ch == txtProfileTitleName.transform)
+                         || (txtProfileStats != null && ch == txtProfileStats.transform)
+                         || (btnOpenSettingsSub != null && ch == btnOpenSettingsSub.transform)
+                         || (panelSettingsSub != null && ch == panelSettingsSub.transform);
+                if (!keep) ch.gameObject.SetActive(false);
+            }
+
+            // Header ince & net (10%)
+            Transform profileHdr = root.Find("Uniform_ModalHeader");
+            if (profileHdr != null)
+            {
+                RectTransform hdrRt = profileHdr.GetComponent<RectTransform>();
+                if (hdrRt != null)
+                {
+                    hdrRt.anchorMin = new Vector2(0.025f, 0.875f);
+                    hdrRt.anchorMax = new Vector2(0.975f, 0.980f);
+                    hdrRt.offsetMin = Vector2.zero;
+                    hdrRt.offsetMax = Vector2.zero;
+                }
+                profileHdr.SetAsLastSibling();
             }
 
             Color whiteText = new Color(1f, 1f, 0.941f, 1f);
             string savedName = PlayerPrefs.GetString(PREF_COMPANY_NAME, "CourierBoss");
 
+            // 1. Ferah Profil Karti (Avatar + Sirket Adi)
+            if (root.Find("Profile_HeroCard") == null)
+            {
+                Image hero = UIStyleHelper.CreatePanel(
+                    root, "Profile_HeroCard", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                    new Vector2(0.04f, 0.675f), new Vector2(0.96f, 0.845f), false);
+                hero.pixelsPerUnitMultiplier = 2.0f;
+
+                Sprite avatarSpr = null;
+                Transform legProf = transform.Find("Top_HUD/Btn_TopProfile");
+                if (legProf != null)
+                {
+                    Image legImg = legProf.GetComponent<Image>();
+                    if (legImg != null) avatarSpr = legImg.sprite;
+                }
+
+                Image avFrame = UIStyleHelper.CreatePanel(
+                    hero.transform, "AvatarFrame", ModernPalette.UpgradeBlue, UIKenneySkin.ButtonFlat,
+                    new Vector2(0.03f, 0.12f), new Vector2(0.20f, 0.88f), false);
+                avFrame.pixelsPerUnitMultiplier = 2.0f;
+                Image avImg = UIStyleHelper.CreatePanel(
+                    avFrame.transform, "AvatarImg", Color.white, avatarSpr != null ? avatarSpr : UIKenneySkin.ButtonFlat,
+                    new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.92f), false);
+                avImg.preserveAspect = true;
+                if (avatarSpr == null)
+                {
+                    avImg.color = ModernPalette.SurfaceBg;
+                    UIKenneyIcons.PlaceIcon(avImg.transform, "users", whiteText,
+                        new Vector2(0.20f, 0.20f), new Vector2(0.80f, 0.80f), "AvatarIco");
+                }
+            }
+
             if (txtProfileTitleName != null)
             {
                 txtProfileTitleName.color = whiteText;
                 txtProfileTitleName.fontStyle = FontStyle.Bold;
+                txtProfileTitleName.alignment = TextAnchor.MiddleLeft;
                 txtProfileTitleName.text = savedName;
-                UIStyleHelper.SetAnchors(txtProfileTitleName.rectTransform, new Vector2(0.06f, 0.79f), new Vector2(0.94f, 0.86f));
+                UIStyleHelper.SetAnchors(txtProfileTitleName.rectTransform, new Vector2(0.255f, 0.692f), new Vector2(0.935f, 0.828f));
+                txtProfileTitleName.transform.SetAsLastSibling();
             }
 
-            // Sirket Adi Duzenleme Kutusu + KAYDET butonu
+            // 2. Sirket Adi Duzenleme Kutusu (Dengeli aralik)
             if (root.Find("CompanyName_Row") == null)
             {
                 Image nameRow = UIStyleHelper.CreatePanel(
                     root, "CompanyName_Row", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
-                    new Vector2(0.05f, 0.695f), new Vector2(0.95f, 0.785f), false);
+                    new Vector2(0.04f, 0.535f), new Vector2(0.96f, 0.642f), false);
                 nameRow.pixelsPerUnitMultiplier = 2.0f;
 
                 Image inputBg = UIStyleHelper.CreatePanel(
@@ -1336,11 +1407,13 @@ namespace CourierEmpire.UI
                 _inputCompanyName.characterLimit = 22;
                 _inputCompanyName.text = savedName;
 
+                bool hasChangedOnce = PlayerPrefs.GetInt(PREF_COMPANY_NAME_CHANGED_ONCE, 0) == 1;
+                Text saveBtnLabel;
                 Button btnSaveName = ModernUIKit.CreateModernButton(
-                    nameRow.transform, "Btn_SaveCompanyName", "KAYDET",
-                    ModernButtonVariant.Repair,
-                    new Vector2(0.735f, 0.14f), new Vector2(0.975f, 0.86f),
-                    out _, null, true, 13, 17);
+                    nameRow.transform, "Btn_SaveCompanyName", hasChangedOnce ? "100 ELMAS" : "KAYDET",
+                    hasChangedOnce ? ModernButtonVariant.Upgrade : ModernButtonVariant.Repair,
+                    new Vector2(0.720f, 0.14f), new Vector2(0.975f, 0.86f),
+                    out saveBtnLabel, hasChangedOnce ? "gem" : null, true, 12, 16);
                 btnSaveName.onClick.AddListener(() =>
                 {
                     AudioManager.Instance?.PlayClick();
@@ -1350,30 +1423,45 @@ namespace CourierEmpire.UI
                         ShowToast("Lütfen geçerli bir şirket adı gir.", isWarning: true);
                         return;
                     }
+                    bool alreadyUsedFree = PlayerPrefs.GetInt(PREF_COMPANY_NAME_CHANGED_ONCE, 0) == 1;
+                    if (alreadyUsedFree)
+                    {
+                        if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendGems(100))
+                        {
+                            ShowToast("Şirket adını tekrar değiştirmek için 100 Elmas gerekli!", isWarning: true);
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        PlayerPrefs.SetInt(PREF_COMPANY_NAME_CHANGED_ONCE, 1);
+                        if (saveBtnLabel != null) saveBtnLabel.text = "100 ELMAS";
+                        Image btnBg = btnSaveName.GetComponent<Image>();
+                        if (btnBg != null) btnBg.color = ModernPalette.UpgradeBlue;
+                    }
                     PlayerPrefs.SetString(PREF_COMPANY_NAME, newName);
                     PlayerPrefs.Save();
                     if (txtProfileTitleName != null) txtProfileTitleName.text = newName;
                     SetPlayerDisplayName(newName);
-                    ShowToast($"Şirket adı güncellendi: {newName}", isWarning: false);
+                    ShowToast(alreadyUsedFree
+                        ? $"Şirket adı güncellendi (-100 Elmas): {newName}"
+                        : $"Şirket adı kaydedildi: {newName} (Sonraki: 100 Elmas)", isWarning: false);
                 });
             }
 
-            if (txtProfileStats != null)
-            {
-                txtProfileStats.color = new Color(0.89f, 0.95f, 0.99f, 1f);
-                if (root.Find("Profile_StatsCard") == null)
-                {
-                    Image card = UIStyleHelper.CreatePanel(
-                        root, "Profile_StatsCard", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
-                        new Vector2(0.05f, 0.305f), new Vector2(0.95f, 0.675f), false);
-                    card.pixelsPerUnitMultiplier = 2.0f;
-                    card.transform.SetSiblingIndex(Mathf.Max(0, txtProfileStats.transform.GetSiblingIndex()));
-                }
-                UIStyleHelper.SetAnchors(txtProfileStats.rectTransform, new Vector2(0.08f, 0.325f), new Vector2(0.92f, 0.655f));
-            }
+            // 3. Hesap Ozeti kaldirildi (temiz ve sade profil ekrani)
+            if (txtProfileStats != null) txtProfileStats.gameObject.SetActive(false);
+            Transform oldStatsCard = root.Find("Profile_StatsCard");
+            if (oldStatsCard != null) oldStatsCard.gameObject.SetActive(false);
+
+            // Kisayollar satirini (SIRALAMA / SERI / HESAP) dengeli ortala
+            Transform shortcutsRow = root.Find("Profile_Shortcuts_Row");
+            if (shortcutsRow != null)
+                UIStyleHelper.SetAnchors(shortcutsRow.GetComponent<RectTransform>(), new Vector2(0.04f, 0.365f), new Vector2(0.96f, 0.495f));
 
             if (btnOpenSettingsSub != null)
             {
+                UIStyleHelper.SetAnchors(btnOpenSettingsSub.GetComponent<RectTransform>(), new Vector2(0.04f, 0.195f), new Vector2(0.96f, 0.320f));
                 Image sBg = btnOpenSettingsSub.GetComponent<Image>();
                 if (sBg != null)
                 {
@@ -1389,7 +1477,7 @@ namespace CourierEmpire.UI
         {
             if (panelWarehouses == null) return;
             ModernModalTheme.ApplyUniformShell(
-                panelWarehouses.transform, "DEPOLAR & BÖLGELER", "Depo yükseltme, teslimat bölgeleri ve şehirler", "box", closeIconSprite,
+                panelWarehouses.transform, "DEPOLAR & BÖLGELER", "Depo yükseltme, teslimat bölgeleri ve şehirler", "company", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
             Transform headerTr = panelWarehouses.transform.Find("Header");
@@ -2089,6 +2177,29 @@ namespace CourierEmpire.UI
 
             if (modalBackdrop != null)
             {
+                RectTransform mbRt = modalBackdrop.GetComponent<RectTransform>();
+                if (mbRt != null)
+                {
+                    if (!_capturedModalBase)
+                    {
+                        _modalBaseAnchorMin = mbRt.anchorMin;
+                        _modalBaseAnchorMax = mbRt.anchorMax;
+                        _capturedModalBase = true;
+                    }
+                    if (tab == GameTab.Profile)
+                    {
+                        mbRt.anchorMin = new Vector2(0.015f, 0.092f);
+                        mbRt.anchorMax = new Vector2(0.985f, 0.820f);
+                        mbRt.offsetMin = Vector2.zero;
+                        mbRt.offsetMax = Vector2.zero;
+                    }
+                    else
+                    {
+                        mbRt.anchorMin = _modalBaseAnchorMin;
+                        mbRt.anchorMax = _modalBaseAnchorMax;
+                    }
+                }
+
                 if (!isHome)
                 {
                     if (!_wasModalOpen || !modalBackdrop.activeSelf)

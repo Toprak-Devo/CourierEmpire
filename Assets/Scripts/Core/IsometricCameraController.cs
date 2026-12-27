@@ -17,7 +17,7 @@ namespace CourierEmpire.Core
         [Header("Yakinlastirma (Zoom) Ayarlari")]
         [SerializeField] private float minZoom = 6f;
         [SerializeField] private float maxZoom = 42f;
-        [SerializeField] private float pinchZoomSensitivity = 32f;
+        [SerializeField] private float pinchZoomSensitivity = 65f;
         [SerializeField] private float mouseZoomStep = 2.5f;
 
         [Header("Harita Gezinme (Pan) Sinirlari")]
@@ -86,7 +86,7 @@ namespace CourierEmpire.Core
             minZoom = Mathf.Clamp(minZoom, 4f, 18f);
             maxZoom = Mathf.Clamp(maxZoom, minZoom + 10f, 55f);
             baseOrthographicSize = Mathf.Clamp(baseOrthographicSize, minZoom, maxZoom);
-            pinchZoomSensitivity = Mathf.Clamp(pinchZoomSensitivity, 8f, 80f);
+            pinchZoomSensitivity = Mathf.Clamp(pinchZoomSensitivity, 16f, 140f);
             mouseZoomStep = Mathf.Clamp(mouseZoomStep, 0.5f, 8f);
             if (_camera.farClipPlane < 250f) _camera.farClipPlane = 250f;
 
@@ -321,7 +321,7 @@ namespace CourierEmpire.Core
 
             if (Mathf.Abs(_camera.orthographicSize - _targetSize) > 0.01f)
             {
-                _camera.orthographicSize = Mathf.Lerp(_camera.orthographicSize, _targetSize, Time.unscaledDeltaTime * 10f);
+                _camera.orthographicSize = Mathf.Lerp(_camera.orthographicSize, _targetSize, Time.unscaledDeltaTime * 14f);
             }
         }
     }
