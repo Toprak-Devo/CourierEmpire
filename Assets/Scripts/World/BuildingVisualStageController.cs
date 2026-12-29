@@ -37,6 +37,9 @@ namespace CourierEmpire.World
         [SerializeField] private Vector3 groundCenter;
         [SerializeField] private BuildingStageEntry[] stages;
 
+        public BuildingStageSource SourceType => sourceType;
+        public Vector3 GroundCenter => groundCenter == Vector3.zero ? transform.position : groundCenter;
+
         private int _currentStageIndex = -1;
         private bool _subscribed;
 

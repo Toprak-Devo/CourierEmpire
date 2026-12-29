@@ -1,3 +1,4 @@
+@import url("../DesignTokens.uss");
 :root {
     --cream: rgb(247, 244, 236);
     --card-bg: rgba(255, 255, 255, 0.96);
@@ -625,26 +626,36 @@
 }
 
 .primary-cta--celebrate {
-    background-color: var(--green);
-    border-bottom-color: var(--green-dark);
-    margin: 18px 0 0 0;
+    height: 92px;
+    border-radius: 24px;
+    background-color: rgb(37, 172, 116);
+    border-bottom-width: 6px;
+    border-bottom-color: rgb(22, 128, 84);
+    color: rgb(255, 255, 240);
+    font-size: 34px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin: 24px 0 0 0;
     width: 100%;
+    flex-shrink: 0;
 }
 
-/* LEVEL-UP KUTLAMA KARTI (Mavi Tema) */
+/* LEVEL-UP & KARİYER UNVANI KUTLAMA KARTI (Genis & Belirgin) */
 .levelup-card {
-    width: 90%;
-    max-width: 640px;
+    width: 96%;
+    max-width: 960px;
+    max-height: 88%;
     background-color: rgb(27, 54, 93);
-    border-radius: 26px;
-    border-width: 3px;
+    border-radius: 34px;
+    border-width: 4px;
     border-color: rgb(96, 193, 229);
-    padding: 24px 20px 20px 20px;
+    padding: 36px 30px 32px 30px;
     align-items: center;
+    overflow: hidden;
     opacity: 1;
     scale: 1 1;
     transition-property: opacity, scale;
-    transition-duration: 0.24s;
+    transition-duration: 0.22s;
     transition-timing-function: ease-out;
 }
 
@@ -654,57 +665,64 @@
 }
 
 .levelup-kicker {
-    font-size: 26px;
+    font-size: 36px;
     color: rgb(245, 184, 46);
     -unity-font-style: bold;
-    margin-bottom: 12px;
-    letter-spacing: 1px;
+    -unity-text-align: middle-center;
+    margin-bottom: 18px;
+    letter-spacing: 0.8px;
+    white-space: normal;
 }
 
 .levelup-badge-wrap {
-    padding: 12px 28px;
-    border-radius: 18px;
+    padding: 18px 44px;
+    border-radius: 22px;
     background-color: rgb(33, 150, 243);
-    border-width: 3px;
+    border-width: 4px;
     border-color: rgb(245, 184, 46);
-    margin-bottom: 12px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
 }
 
 .levelup-transition {
-    font-size: 32px;
+    font-size: 48px;
     color: rgb(255, 255, 240);
-    -unity-font-style: bold;
+    -unity-font-style: normal;
+    -unity-text-align: middle-center;
 }
 
 .levelup-rank-pill {
-    padding: 9px 20px;
-    border-radius: 14px;
+    width: 100%;
+    padding: 16px 24px;
+    border-radius: 18px;
     background-color: rgba(96, 193, 229, 0.20);
     border-width: 2px;
     border-color: rgb(96, 193, 229);
     color: rgb(255, 255, 240);
-    font-size: 20px;
+    font-size: 28px;
     -unity-font-style: bold;
-    margin-bottom: 14px;
+    margin-bottom: 20px;
     white-space: normal;
     -unity-text-align: middle-center;
+    flex-shrink: 0;
 }
 
 .levelup-rewards-row {
     flex-direction: row;
     width: 100%;
-    margin-bottom: 14px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
 }
 
 .reward-chip {
     flex-grow: 1;
     flex-basis: 0;
     background-color: rgb(19, 27, 43);
-    border-radius: 18px;
-    border-width: 2px;
+    border-radius: 22px;
+    border-width: 3px;
     border-color: rgba(96, 193, 229, 0.45);
-    padding: 14px 10px;
-    margin: 0 6px;
+    padding: 22px 16px;
+    margin: 0 8px;
     align-items: center;
 }
 
@@ -717,33 +735,37 @@
 }
 
 .reward-chip-label {
-    font-size: 19px;
+    font-size: 24px;
     color: rgb(160, 224, 239);
     -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .reward-chip-value {
-    font-size: 30px;
+    font-size: 40px;
     color: rgb(255, 255, 240);
-    -unity-font-style: bold;
-    margin-top: 4px;
+    -unity-font-style: normal;
+    -unity-text-align: middle-center;
+    margin-top: 6px;
 }
 
 .levelup-unlocks-box {
     width: 100%;
     background-color: rgb(19, 27, 43);
-    border-radius: 18px;
-    border-width: 2px;
+    border-radius: 22px;
+    border-width: 3px;
     border-color: rgba(96, 193, 229, 0.45);
-    padding: 14px 16px;
-    margin-bottom: 6px;
+    padding: 20px 22px;
+    margin-bottom: 10px;
+    flex-shrink: 1;
 }
 
 .levelup-unlocks-title {
-    font-size: 21px;
+    font-size: 26px;
     color: rgb(245, 184, 46);
     -unity-font-style: bold;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 
 .levelup-unlocks-list {
@@ -751,9 +773,9 @@
 }
 
 .unlock-line {
-    font-size: 22px;
+    font-size: 27px;
     color: rgb(255, 255, 240);
     -unity-font-style: bold;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     white-space: normal;
 }

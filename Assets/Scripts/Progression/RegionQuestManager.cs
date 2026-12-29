@@ -115,6 +115,21 @@ namespace CourierEmpire.Progression
             return count;
         }
 
+        public int GetPendingQuestCount()
+        {
+            if (Config == null || Config.regionQuests == null) return 0;
+            int count = 0;
+            for (int i = 0; i < Config.regionQuests.Count; i++)
+            {
+                RegionQuestData q = Config.regionQuests[i];
+                if (q == null || IsClaimed(q.questId)) continue;
+                if (UnlockManager.Instance != null && !UnlockManager.Instance.IsRegionUnlocked(q.regionId))
+                    continue;
+                count++;
+            }
+            return count;
+        }
+
         public bool TryClaimQuest(string questId)
         {
             if (Config == null || Config.regionQuests == null) return false;

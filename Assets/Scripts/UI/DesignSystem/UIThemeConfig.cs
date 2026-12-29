@@ -192,40 +192,40 @@ namespace CourierEmpire.UI
         }
 
         /// <summary>
-        /// Inter Regular (400) — Aciklamalar ve govde metinleri (tam Turkce & ₺ destekli).
+        /// Nunito Regular (400) — Yumusak, yuvarlatilmis ve son derece okunakli mobil oyun fontu.
         /// </summary>
         public static Font FontRegular
         {
             get
             {
                 if (_cachedRegularFont == null)
-                    _cachedRegularFont = LoadLocalOrFallbackFont("Fonts/Inter-Regular", new[] { "Inter", "Segoe UI", "Roboto", "Arial" });
+                    _cachedRegularFont = LoadLocalOrFallbackFont("Fonts/Nunito-Regular", new[] { "Nunito", "Inter", "Segoe UI", "Roboto", "Arial" });
                 return _cachedRegularFont;
             }
         }
 
         /// <summary>
-        /// Inter SemiBold (600) — Alt basliklar ve butonlar (tam Turkce & ₺ destekli).
+        /// Nunito SemiBold (600) — Alt basliklar ve butonlar.
         /// </summary>
         public static Font FontSemiBold
         {
             get
             {
                 if (_cachedSemiBoldFont == null)
-                    _cachedSemiBoldFont = LoadLocalOrFallbackFont("Fonts/Inter-SemiBold", new[] { "Inter SemiBold", "Segoe UI Semibold", "Roboto Medium", "Arial" });
+                    _cachedSemiBoldFont = LoadLocalOrFallbackFont("Fonts/Nunito-SemiBold", new[] { "Nunito", "Inter SemiBold", "Segoe UI Semibold", "Roboto Medium", "Arial" });
                 return _cachedSemiBoldFont;
             }
         }
 
         /// <summary>
-        /// Inter Bold (700) — Basliklar ve istatistik/para degerleri (tam Turkce & ₺ destekli).
+        /// Nunito Bold (700) — Basliklar.
         /// </summary>
         public static Font FontBold
         {
             get
             {
                 if (_cachedBoldFont == null)
-                    _cachedBoldFont = LoadLocalOrFallbackFont("Fonts/Inter-Bold", new[] { "Inter Bold", "Segoe UI Bold", "Roboto Bold", "Arial Bold" });
+                    _cachedBoldFont = LoadLocalOrFallbackFont("Fonts/Nunito-Bold", new[] { "Nunito", "Inter Bold", "Segoe UI Bold", "Roboto Bold", "Arial Bold" });
                 return _cachedBoldFont;
             }
         }
@@ -250,11 +250,11 @@ namespace CourierEmpire.UI
         {
             if (root == null) return;
 
-            // Alt-piksel yazi bulanikligini engellemek icin Canvas pixelPerfect aktif edilir
+            // Mobil olcekli Canvas'ta pixelPerfect=false -> yumusak anti-aliased yazi ve yuvarlak koseler
             Canvas[] canvases = root.GetComponentsInChildren<Canvas>(true);
             for (int i = 0; i < canvases.Length; i++)
             {
-                if (canvases[i] != null) canvases[i].pixelPerfect = true;
+                if (canvases[i] != null) canvases[i].pixelPerfect = false;
             }
 
             Text[] allTexts = root.GetComponentsInChildren<Text>(true);
@@ -265,14 +265,20 @@ namespace CourierEmpire.UI
 
                 string n = t.gameObject.name.ToLowerInvariant();
                 bool isButtonChild = t.GetComponentInParent<UnityEngine.UI.Button>() != null;
-                bool isBoldTarget = n.Contains("title") || n.Contains("header") || n.Contains("money") ||
-                                    n.Contains("gem") || n.Contains("level") || n.Contains("lvl") ||
-                                    n.Contains("stat") || n.Contains("val") || n.Contains("earning") ||
-                                    n.Contains("hourly") || n.Contains("growth") || n.Contains("hero");
+                bool isNumericTarget = n.Contains("money") || n.Contains("gem") || n.Contains("level") ||
+                                       n.Contains("lvl") || n.Contains("stat") || n.Contains("val") ||
+                                       n.Contains("earning") || n.Contains("hourly") || n.Contains("growth") ||
+                                       n.Contains("score") || n.Contains("price") || n.Contains("cost") || n.Contains("xp");
+                bool isBoldTarget = n.Contains("title") || n.Contains("header") || n.Contains("hero");
                 bool isDescTarget = n.Contains("desc") || n.Contains("info") || n.Contains("note") ||
                                     n.Contains("body") || n.Contains("detail") || n.Contains("stats");
 
-                if (isButtonChild)
+                if (isNumericTarget)
+                {
+                    t.font = FontRegular;
+                    t.fontStyle = FontStyle.Normal;
+                }
+                else if (isButtonChild)
                 {
                     t.font = FontSemiBold;
                     t.fontStyle = FontStyle.Normal;

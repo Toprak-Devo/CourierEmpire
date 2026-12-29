@@ -26,8 +26,15 @@ namespace CourierEmpire.Vehicles
             HiredDriverUnit candidate = _availableCandidates[idx];
             if (GetCompanyLevel() < candidate.requiredPlayerLevel)
                 return false;
-            if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(candidate.hireCost))
+            if (candidate.hireGemCost > 0)
+            {
+                if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendGems(candidate.hireGemCost))
+                    return false;
+            }
+            else if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(candidate.hireCost))
+            {
                 return false;
+            }
 
             _availableCandidates.RemoveAt(idx);
             candidate.assignedVehicleSlot = -1;

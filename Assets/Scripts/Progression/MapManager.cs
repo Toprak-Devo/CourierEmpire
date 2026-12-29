@@ -123,6 +123,8 @@ namespace CourierEmpire.Progression
             }
         }
 
+        public bool IsMapOpen => _nativeModalRoot != null && _nativeModalRoot.activeSelf;
+
         public void OpenMap(int initialTab = 0)
         {
             if (ProgressionUIController.Instance != null && ProgressionUIController.Instance.IsAnyOverlayOpen)
@@ -138,6 +140,7 @@ namespace CourierEmpire.Progression
             RefreshNativeHub();
             _nativeModalRoot.transform.SetAsLastSibling();
             UISmoothAnimator.Open(_nativeModalRoot, 0.16f);
+            UIManager.Instance?.SetMapNavActive(true);
         }
 
         public void CloseMap()
@@ -153,6 +156,7 @@ namespace CourierEmpire.Progression
                 if (_regionDetailRoot != null) _regionDetailRoot.SetActive(false);
                 UISmoothAnimator.Close(_nativeModalRoot, 0.12f);
             }
+            UIManager.Instance?.SetMapNavActive(false);
         }
 
         private void RefreshIfOpen()
@@ -385,7 +389,7 @@ namespace CourierEmpire.Progression
             Sprite modalSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _cardSprite;
             Image card = UIStyleHelper.CreatePanel(
                 root.transform, "LvlCard", ModernPalette.SurfaceBg, modalSpr,
-                new Vector2(0.11f, 0.30f), new Vector2(0.89f, 0.70f), true);
+                new Vector2(0.08f, 0.27f), new Vector2(0.92f, 0.73f), true);
             card.type = Image.Type.Sliced;
             ModernUIKit.AddSoftShadow(card.gameObject, -4f);
             _lvlUpCardRt = card.GetComponent<RectTransform>();
@@ -434,18 +438,18 @@ namespace CourierEmpire.Progression
             rewardBox.pixelsPerUnitMultiplier = 2.0f;
             _lvlUpRank = UIStyleHelper.CreateLabel(
                 rewardBox.transform, "Rank", "", 13, 18, new Color(0.627f, 0.878f, 0.937f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.50f), new Vector2(0.96f, 0.94f), UIFontWeight.Bold);
+                new Vector2(0.04f, 0.52f), new Vector2(0.96f, 0.94f), UIFontWeight.Bold);
             _lvlUpRewards = UIStyleHelper.CreateLabel(
-                rewardBox.transform, "Rewards", "", 15, 21, ModernPalette.AmberGold, TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.52f), UIFontWeight.Bold);
+                rewardBox.transform, "Rewards", "", 14, 20, ModernPalette.AmberGold, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.50f), UIFontWeight.Bold);
 
             _lvlUpUnlocks = UIStyleHelper.CreateLabel(
                 rewardArea.transform, "Unlocks", "", 12, 16, new Color(0.89f, 0.95f, 0.99f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.40f), UIFontWeight.SemiBold);
 
             Button btnOk = ModernUIKit.CreateModernButton(
-                card.transform, "Btn_ClaimLvl", "HARİKA, DEVAM ET!", ModernButtonVariant.Repair,
-                new Vector2(0.14f, 0.045f), new Vector2(0.86f, 0.175f), out _, "trophy", true, 15, 20);
+                card.transform, "Btn_ClaimLvl", "HARİKA!", ModernButtonVariant.Repair,
+                new Vector2(0.12f, 0.040f), new Vector2(0.88f, 0.165f), out _, "trophy", true, 16, 22);
             btnOk.onClick.AddListener(CloseNativeLevelUpModal);
 
             _lvlUpRoot = root.gameObject;
@@ -620,7 +624,7 @@ namespace CourierEmpire.Progression
                     int totReg = unlockMgr != null ? unlockMgr.AllRegions.Count : 7;
                     float regMult = unlockMgr != null ? unlockMgr.TotalRegionIncomeMultiplier : 1f;
                     _txtSummaryLeft.text = $"Açık Bölge: {openReg} / {totReg}";
-                    _txtSummaryRight.text = $"Bölge Çarpanı: {regMult:0.00}x";
+                    _txtSummaryRight.text = "";
                 }
                 else if (_activeTab == 1)
                 {
@@ -672,28 +676,94 @@ namespace CourierEmpire.Progression
                 if (r == null) continue;
 
                 RegionLockVisualState st = unlockMgr.GetRegionVisualState(r);
-                bool isActive = unlockMgr.ActiveRegionId == r.regionId;
                 int rem = Mathf.Max(0, r.requiredLevel - curLvl);
+                var regMgr = Regions.RegionManager.Instance;
+                bool isStarter = r.requiredLevel <= 1;
+                double regionCost = isStarter ? 0 : System.Math.Round((45000 + r.requiredLevel * r.requiredLevel * 2200.0) / 5000.0) * 5000.0;
+                Regions.DeliveryRegionData regEntry = null;
+                if (regMgr != null)
+                {
+                    regEntry = regMgr.EnsureRegionEntry(
+                        r.regionId,
+                        r.regionNameTR,
+                        isStarter ? 1 : Mathf.Clamp(r.requiredLevel / 5 + 1, 2, 5),
+                        regionCost,
+                        Mathf.Max(1.05f, r.incomeBonusMultiplier),
+                        isStarter);
+                }
+                // Seviye dolunca OTOMATIK kurulmaz; yalnizca ucretini odeyip satin alininca acilir!
+                bool isPurchased = isStarter || (regEntry != null && regEntry.isUnlocked);
 
-                Color cardBg = st == RegionLockVisualState.Open
-                    ? (isActive ? new Color(0.080f, 0.360f, 0.335f, 0.98f) : ModernPalette.CardWhite)
-                    : (st == RegionLockVisualState.ComingSoon ? new Color(0.380f, 0.285f, 0.095f, 0.98f) : ModernPalette.HeaderNavy);
+                int companyVehCount = 0;
+                var fleet = Vehicles.FleetManager.Instance;
+                if (fleet != null && fleet.OwnedVehicles != null)
+                {
+                    for (int v = 0; v < fleet.OwnedVehicles.Count; v++)
+                    {
+                        var unit = fleet.OwnedVehicles[v];
+                        if (unit == null) continue;
+                        string cid = string.IsNullOrEmpty(unit.regionCompanyId) ? "reg_kucuk_mahalle" : unit.regionCompanyId;
+                        if (cid == r.regionId) companyVehCount++;
+                    }
+                }
 
-                string sub = st == RegionLockVisualState.Open
-                    ? $"{r.subtitleTR}  •  {r.incomeBonusMultiplier:0.00}x Gelir"
-                    : (st == RegionLockVisualState.ComingSoon
-                        ? $"Yakında Açılacak • Sv.{r.requiredLevel} ({rem} seviye kaldı)"
-                        : $"Kilitli (İnşaat Halinde) • Sv.{r.requiredLevel} Gerekli");
+                Color cardBg = isPurchased
+                    ? new Color(0.106f, 0.270f, 0.365f, 0.98f)
+                    : ModernPalette.HeaderNavy;
 
-                string btnText = isActive
-                    ? "AKTİF\nBÖLGE"
-                    : (st == RegionLockVisualState.Open ? "İNCELE\n& SEÇ" : $"🔒 Sv.{r.requiredLevel}\nDETAY");
-                Color btnCol = isActive
-                    ? UIPalette.Success
-                    : (st == RegionLockVisualState.Open ? UIPalette.Primary : (st == RegionLockVisualState.ComingSoon ? UIPalette.Secondary : UIPalette.SlateInactive));
+                string sub = isPurchased
+                    ? $"{r.subtitleTR}  •  {r.incomeBonusMultiplier:0.00}x Gelir  •  {companyVehCount} Araç"
+                    : $"{r.subtitleTR}  •  {r.incomeBonusMultiplier:0.00}x Gelir";
+
+                string btnText;
+                Color btnCol;
+                if (isPurchased)
+                {
+                    btnText = "KURULDU";
+                    btnCol = UIPalette.Success;
+                }
+                else if (regEntry != null && regMgr.CanUnlockRegion(regEntry, out string lockReason))
+                {
+                    btnText = $"SATIN AL\n₺{regEntry.unlockCost:N0}";
+                    btnCol = ModernPalette.AmberGold;
+                }
+                else if (regEntry != null)
+                {
+                    regMgr.CanUnlockRegion(regEntry, out string reason);
+                    btnText = string.IsNullOrEmpty(reason) ? $"🔒 Sv.{r.requiredLevel}" : reason;
+                    btnCol = UIPalette.SlateInactive;
+                }
+                else
+                {
+                    btnText = $"🔒 Sv.{r.requiredLevel}\n({rem} Lv)";
+                    btnCol = UIPalette.SlateInactive;
+                }
 
                 RegionData captured = r;
-                AddListCard(y, rowH, cardBg, $"{r.iconLabel}  {r.regionNameTR}", sub, btnText, btnCol, () => OpenRegionDetail(captured));
+                var capturedEntry = regEntry;
+                AddListCard(y, rowH, cardBg, $"{r.iconLabel}  {r.regionNameTR} Lojistik", sub, btnText, btnCol, () =>
+                {
+                    if (isPurchased)
+                    {
+                        UIManager.Instance?.ShowToast($"{captured.regionNameTR} Lojistik şirketi zaten kurulu.", isWarning: false);
+                        return;
+                    }
+                    if (regMgr != null && capturedEntry != null && regMgr.TryUnlockRegion(capturedEntry.regionId))
+                    {
+                        AudioManager.Instance?.PlayApplause();
+                        SaveManager.Instance?.SaveGame();
+                        RefreshNativeHub();
+                        UIManager.Instance?.RefreshAllUI();
+                        UIManager.Instance?.ShowToast($"{captured.regionNameTR} Lojistik şirketi kuruldu!", isWarning: false);
+                    }
+                    else
+                    {
+                        string msg = (regMgr != null && capturedEntry != null && !regMgr.CanUnlockRegion(capturedEntry, out string lr))
+                            ? lr
+                            : $"Sv.{captured.requiredLevel} gerekli.";
+                        UIManager.Instance?.ShowToast(msg, isWarning: true);
+                    }
+                });
                 y -= (rowH + gap);
             }
             return y;
@@ -759,31 +829,54 @@ namespace CourierEmpire.Progression
             return y;
         }
 
-        private static void FocusAndAnimateBusinessInWorld(string businessId)
+        public static void FocusAndAnimateBusinessInWorld(string businessId)
         {
-            string matchKey = businessId switch
+            CourierEmpire.World.BuildingStageSource? targetSource = businessId switch
             {
-                "biz_vehicle_gallery" => "gallery",
-                "biz_repair_shop" => "repair",
-                "biz_car_wash" => "wash",
-                "biz_depot" => "depot",
-                "biz_fuel_station" => "fuel",
-                "biz_city_hq" => "hq",
-                _ => string.Empty
+                "biz_vehicle_gallery" => CourierEmpire.World.BuildingStageSource.AutoGallery,
+                "biz_repair_shop"     => CourierEmpire.World.BuildingStageSource.Workshop,
+                "biz_car_wash"        => CourierEmpire.World.BuildingStageSource.CarWash,
+                "biz_depot"           => CourierEmpire.World.BuildingStageSource.Depot,
+                "biz_fuel_station"    => CourierEmpire.World.BuildingStageSource.FuelStation,
+                "biz_city_hq"         => CourierEmpire.World.BuildingStageSource.CityHQ,
+                _                     => null
             };
-            if (string.IsNullOrEmpty(matchKey)) return;
 
-            var plots = FindObjectsByType<CourierEmpire.World.ConstructionSitePlot>();
-            for (int i = 0; i < plots.Length; i++)
+            if (targetSource.HasValue)
             {
-                var p = plots[i];
-                if (p == null) continue;
-                string pName = p.name.ToLowerInvariant();
-                if (pName.Contains(matchKey) || (matchKey == "repair" && pName.Contains("workshop")) || (matchKey == "fuel" && pName.Contains("gas")) || (matchKey == "depot" && pName.Contains("warehouse")))
+                var controllers = FindObjectsByType<CourierEmpire.World.BuildingVisualStageController>();
+                for (int i = 0; i < controllers.Length; i++)
                 {
-                    Vector3 pos = p.transform.position;
+                    var ctrl = controllers[i];
+                    if (ctrl != null && ctrl.SourceType == targetSource.Value)
+                    {
+                        Vector3 pos = ctrl.GroundCenter;
+                        CourierEmpire.Core.IsometricCameraController.Instance?.FocusAndZoomOnWorldPoint(pos, 12.5f, 5.2f);
+                        CourierEmpire.World.BuildingConstructionFX.PlayUpgradeTransition(null, ctrl.gameObject, pos, 1f);
+                        return;
+                    }
+                }
+            }
+
+            string[] exactNames = businessId switch
+            {
+                "biz_vehicle_gallery" => new[] { "AutoGallery_CustomModel", "VehicleGallery" },
+                "biz_repair_shop"     => new[] { "Workshop_CustomModel", "RepairShop" },
+                "biz_car_wash"        => new[] { "CarWash_CustomModel", "CarWash" },
+                "biz_depot"           => new[] { "Main_Warehouse", "Warehouse_Building" },
+                "biz_fuel_station"    => new[] { "FuelStation_CustomModel", "FuelStation" },
+                "biz_city_hq"         => new[] { "CityHQ_CustomModel", "CityHQ" },
+                _                     => System.Array.Empty<string>()
+            };
+
+            for (int n = 0; n < exactNames.Length; n++)
+            {
+                GameObject found = GameObject.Find(exactNames[n]);
+                if (found != null)
+                {
+                    Vector3 pos = found.transform.position;
                     CourierEmpire.Core.IsometricCameraController.Instance?.FocusAndZoomOnWorldPoint(pos, 12.5f, 5.2f);
-                    CourierEmpire.World.BuildingConstructionFX.PlayUpgradeTransition(null, p.gameObject, pos, 1f);
+                    CourierEmpire.World.BuildingConstructionFX.PlayUpgradeTransition(null, found, pos, 1f);
                     return;
                 }
             }

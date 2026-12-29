@@ -269,7 +269,7 @@ namespace CourierEmpire.UI
                     new Vector2(0.16f, 0.10f), new Vector2(0.66f, 0.90f), e.isPlayer ? UIFontWeight.Bold : UIFontWeight.SemiBold);
                 UIStyleHelper.CreateLabel(
                     row.transform, "Score", e.metricLabel, 15, 19, scoreCol, TextAnchor.MiddleRight,
-                    new Vector2(0.67f, 0.10f), new Vector2(0.96f, 0.90f), UIFontWeight.Bold);
+                    new Vector2(0.67f, 0.10f), new Vector2(0.96f, 0.90f), UIFontWeight.Regular);
                 _rows.Add(row);
                 y -= (rowH + gap);
             }

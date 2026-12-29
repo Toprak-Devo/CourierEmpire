@@ -77,7 +77,7 @@ namespace CourierEmpire.UI
             tm.characterSize = 0.14f;
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
-            tm.fontStyle = FontStyle.Bold;
+            tm.fontStyle = FontStyle.Normal;
 
             return go.AddComponent<FloatingText>();
         }

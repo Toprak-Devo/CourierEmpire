@@ -96,18 +96,19 @@ namespace CourierEmpire.UI
 
             Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "ContractsCard", new Color(0.985f, 0.988f, 0.996f, 1f), cardSpr,
-                new Vector2(0.04f, 0.13f), new Vector2(0.96f, 0.87f), true);
+                scrim.transform, "ContractsCard", ModernPalette.SurfaceBg, cardSpr,
+                new Vector2(0.03f, 0.15f), new Vector2(0.97f, 0.85f), true);
+            card.pixelsPerUnitMultiplier = 0.92f;
             ModernUIKit.AddSoftShadow(card.gameObject, -4f);
 
             ModernUIKit.CreateModernHeader(
-                card.transform, "KURUMSAL İLANLAR", "10 araç • 7 gün • Toplu B2B ödül", "briefcase", closeSpr,
+                card.transform, "KURUMSAL İLANLAR", "Toplu B2B sözleşmeleri • 7 gün", "company", closeSpr,
                 () => { AudioManager.Instance?.PlayClick(); CloseContracts(); },
-                new Vector2(0f, 0.89f), new Vector2(1f, 1f));
+                new Vector2(0.02f, 0.875f), new Vector2(0.98f, 0.982f));
 
             _content = UIStyleHelper.CreateScrollView(
                 card.transform, "Contracts_Scroll",
-                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.87f),
+                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.855f),
                 new Color(0f, 0f, 0f, 0f));
 
             _root = scrim.gameObject;
@@ -127,44 +128,45 @@ namespace CourierEmpire.UI
         {
             ClearCards();
             var mgr = CorporateContractManager.EnsureInstance();
-            Sprite cardSpr = UIKenneySkin.CardOutline != null ? UIKenneySkin.CardOutline : UIKenneySkin.CardSurface;
+            Sprite cardSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : UIKenneySkin.CardSurface;
 
             float y = -8f;
-            float gap = 12f;
+            float gap = 14f;
 
-            // Aktif sozlesme karti (varsa en ustte)
+            // Aktif sozlesme karti (varsa en ustte, genis & okunakli)
             if (mgr.HasActiveContract)
             {
                 var act = mgr.ActiveContract;
                 bool completed = mgr.IsActiveContractCompleted();
-                float h = 198f;
+                float h = 290f;
 
-                Image box = CreateCardRect(_content, "ActiveContractCard", new Color(0.90f, 0.96f, 1f, 1f), cardSpr, ref y, h, gap);
+                Image box = CreateCardRect(_content, "ActiveContractCard", ModernPalette.HeaderNavy, cardSpr, ref y, h, gap);
+                box.pixelsPerUnitMultiplier = 0.92f;
                 UIStyleHelper.CreateLabel(
                     box.transform, "StatusBadge", completed ? "TAMAMLANDI • ÖDÜL HAZIR" : "AKTİF SÖZLEŞME",
-                    11, 14, completed ? ModernPalette.RepairGreen : ModernPalette.UpgradeBlue,
-                    TextAnchor.MiddleLeft, new Vector2(0.04f, 0.78f), new Vector2(0.65f, 0.94f), UIFontWeight.Bold);
+                    16, 21, DesignSystem.ColorTokens.Text.OnDark,
+                    TextAnchor.MiddleLeft, new Vector2(0.045f, 0.78f), new Vector2(0.62f, 0.94f), UIFontWeight.Bold);
                 UIStyleHelper.CreateLabel(
                     box.transform, "Timer", mgr.GetRemainingTimeLabel(),
-                    11, 14, ModernPalette.HeaderNavy,
-                    TextAnchor.MiddleRight, new Vector2(0.55f, 0.78f), new Vector2(0.96f, 0.94f), UIFontWeight.Bold);
+                    16, 21, ModernPalette.AmberGold,
+                    TextAnchor.MiddleRight, new Vector2(0.58f, 0.78f), new Vector2(0.955f, 0.94f), UIFontWeight.Regular);
 
                 UIStyleHelper.CreateLabel(
                     box.transform, "Title", $"{act.companyName} — {act.jobTitle}",
-                    14, 18, ModernPalette.HeaderNavy,
-                    TextAnchor.MiddleLeft, new Vector2(0.04f, 0.56f), new Vector2(0.96f, 0.76f), UIFontWeight.Bold);
+                    21, 27, new Color(1f, 1f, 0.941f, 1f),
+                    TextAnchor.MiddleLeft, new Vector2(0.045f, 0.56f), new Vector2(0.955f, 0.77f), UIFontWeight.Bold);
                 UIStyleHelper.CreateLabel(
-                    box.transform, "Req", $"{act.requiredVehicles}x Lv.{act.requiredVehicleLevel} Araç  •  7 Gün  •  Ödül: ₺{act.rewardCash:N0} + {act.rewardXp} XP",
-                    12, 15, ModernPalette.TextMuted,
-                    TextAnchor.MiddleLeft, new Vector2(0.04f, 0.36f), new Vector2(0.96f, 0.55f), UIFontWeight.SemiBold);
+                    box.transform, "Req", $"{act.requiredVehicles}x Lv.{act.requiredVehicleLevel} Araç  •  7 Gün  •  ₺{act.rewardCash:N0} + {act.rewardXp:N0} XP",
+                    17, 22, DesignSystem.ColorTokens.Text.OnDark,
+                    TextAnchor.MiddleLeft, new Vector2(0.045f, 0.34f), new Vector2(0.955f, 0.55f), UIFontWeight.Regular);
 
                 if (completed)
                 {
                     Button claimBtn = ModernUIKit.CreateModernButton(
                         box.transform, "Btn_ClaimContract", $"ÖDÜLÜ AL (₺{act.rewardCash:N0})",
                         ModernButtonVariant.Repair,
-                        new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.32f),
-                        out _, "coin", true, 13, 17);
+                        new Vector2(0.045f, 0.08f), new Vector2(0.955f, 0.30f),
+                        out _, "coin", true, 18, 24);
                     claimBtn.onClick.AddListener(() =>
                     {
                         if (mgr.TryClaimCompletedContract(out double cash, out int xp))
@@ -174,10 +176,10 @@ namespace CourierEmpire.UI
                 else
                 {
                     Button cancelBtn = ModernUIKit.CreateModernButton(
-                        box.transform, "Btn_CancelContract", "SÖZLEŞMEYİ İPTAL ET (Araçları Serbest Bırak)",
+                        box.transform, "Btn_CancelContract", "SÖZLEŞMEYİ İPTAL ET",
                         ModernButtonVariant.Danger,
-                        new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.32f),
-                        out _, null, true, 11, 14);
+                        new Vector2(0.045f, 0.08f), new Vector2(0.955f, 0.30f),
+                        out _, null, true, 16, 21);
                     cancelBtn.onClick.AddListener(() =>
                     {
                         mgr.CancelActiveContract();
@@ -186,34 +188,42 @@ namespace CourierEmpire.UI
                 }
             }
 
-            // Mevcut ilan havuzu
+            // Mevcut ilan havuzu (modern, ferah, buyuk yazili kartlar)
             var postings = mgr.Postings;
             for (int i = 0; i < postings.Count; i++)
             {
                 CorporateContractPosting p = postings[i];
                 string cid = p.contractId;
-                float h = 166f;
+                float h = 258f;
 
-                Image box = CreateCardRect(_content, $"Posting_{i}", Color.white, cardSpr, ref y, h, gap);
+                Image box = CreateCardRect(_content, $"Posting_{i}", DesignSystem.ColorTokens.Surface.Card, cardSpr, ref y, h, gap);
+                box.pixelsPerUnitMultiplier = 0.92f;
+
                 UIStyleHelper.CreateLabel(
                     box.transform, "Title", $"{p.companyName} — {p.jobTitle}",
-                    14, 18, ModernPalette.HeaderNavy,
-                    TextAnchor.MiddleLeft, new Vector2(0.04f, 0.70f), new Vector2(0.96f, 0.92f), UIFontWeight.Bold);
+                    21, 27, DesignSystem.ColorTokens.Text.Primary,
+                    TextAnchor.MiddleLeft, new Vector2(0.045f, 0.69f), new Vector2(0.955f, 0.93f), UIFontWeight.Bold);
+
+                // Acik mavi sart rozeti (10x Lv.X • 7 Gun)
+                Image reqPill = UIStyleHelper.CreatePanel(
+                    box.transform, "ReqPill", DesignSystem.ColorTokens.Background.Secondary, UIKenneySkin.ButtonFlat,
+                    new Vector2(0.045f, 0.44f), new Vector2(0.56f, 0.64f), false);
+                reqPill.pixelsPerUnitMultiplier = 1.25f;
                 UIStyleHelper.CreateLabel(
-                    box.transform, "Req", $"{p.requiredVehicles}x Lv.{p.requiredVehicleLevel} Araç  •  {p.durationDays} Gün",
-                    12, 15, ModernPalette.UpgradeBlue,
-                    TextAnchor.MiddleLeft, new Vector2(0.04f, 0.48f), new Vector2(0.96f, 0.68f), UIFontWeight.SemiBold);
+                    reqPill.transform, "Req", $"{p.requiredVehicles}x Lv.{p.requiredVehicleLevel} Araç  •  {p.durationDays} Gün",
+                    16, 21, DesignSystem.ColorTokens.Brand.Primary,
+                    TextAnchor.MiddleCenter, new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.94f), UIFontWeight.Regular);
+
                 UIStyleHelper.CreateLabel(
-                    box.transform, "Reward", $"Toplu Ödül: ₺{p.rewardCash:N0}  +  {p.rewardXp} XP",
-                    12, 16, ModernPalette.RepairGreen,
-                    TextAnchor.MiddleLeft, new Vector2(0.04f, 0.28f), new Vector2(0.62f, 0.48f), UIFontWeight.Bold);
+                    box.transform, "Reward", $"Ödül: ₺{p.rewardCash:N0}  +  {p.rewardXp:N0} XP",
+                    20, 26, ModernPalette.AmberGold,
+                    TextAnchor.MiddleLeft, new Vector2(0.045f, 0.10f), new Vector2(0.62f, 0.36f), UIFontWeight.Regular);
 
                 Button acceptBtn = ModernUIKit.CreateModernButton(
                     box.transform, "Btn_Accept", "KABUL ET",
-                    ModernButtonVariant.Upgrade,
-                    new Vector2(0.64f, 0.12f), new Vector2(0.96f, 0.46f),
-                    out _, null, true, 12, 16);
-                acceptBtn.interactable = !mgr.HasActiveContract;
+                    mgr.HasActiveContract ? ModernButtonVariant.Disabled : ModernButtonVariant.Repair,
+                    new Vector2(0.64f, 0.12f), new Vector2(0.955f, 0.42f),
+                    out _, null, !mgr.HasActiveContract, 18, 24);
                 acceptBtn.onClick.AddListener(() =>
                 {
                     if (mgr.TryAcceptContract(cid, out string title, out string msg))

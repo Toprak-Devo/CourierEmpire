@@ -75,6 +75,58 @@ namespace CourierEmpire.UI
                 AudioManager.Instance?.PlayClick();
                 AuthModalUI.EnsureInstance()?.OpenAuthModal();
             });
+
+            RefreshBadges(panelProfile);
+        }
+
+        public static void RefreshBadges(GameObject panelProfile)
+        {
+            if (panelProfile == null) return;
+            Transform row = panelProfile.transform.Find("Profile_Shortcuts_Row");
+            if (row == null) return;
+
+            bool streakReady = Progression.LoginStreakManager.Instance != null && Progression.LoginStreakManager.Instance.CanClaimToday;
+
+            Transform btnStreak = row.Find("Btn_Profile_LoginStreak");
+            if (btnStreak != null) SetMiniRedDot(btnStreak, "MiniRedDot", streakReady);
+        }
+
+        public static void SetMiniRedDot(Transform parent, string dotName, bool show)
+        {
+            if (parent == null) return;
+            Transform existing = parent.Find(dotName);
+            if (!show)
+            {
+                if (existing != null) existing.gameObject.SetActive(false);
+                return;
+            }
+
+            if (existing == null)
+            {
+                GameObject dotGo = new GameObject(dotName, typeof(RectTransform), typeof(Image));
+                dotGo.transform.SetParent(parent, false);
+                RectTransform rt = dotGo.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(1f, 1f);
+                rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(-4f, -4f);
+                rt.sizeDelta = new Vector2(16f, 16f);
+
+                Image img = dotGo.GetComponent<Image>();
+                Sprite flat = UIKenneySkin.ButtonFlat;
+                if (flat != null)
+                {
+                    img.sprite = flat;
+                    img.type = Image.Type.Sliced;
+                    img.pixelsPerUnitMultiplier = 2.6f;
+                }
+                img.color = new Color(0.92f, 0.20f, 0.22f, 1f);
+                img.raycastTarget = false;
+                existing = dotGo.transform;
+            }
+
+            existing.gameObject.SetActive(true);
+            existing.SetAsLastSibling();
         }
     }
 }

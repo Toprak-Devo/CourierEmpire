@@ -313,7 +313,14 @@ namespace CourierEmpire.RepairShop
             if (veh == null || veh.isInMaintenance) return;
 
             float tierDurability = 1f / (1f + Mathf.Max(0, veh.tierIndex) * 0.10f);
-            SetVehicleWear(veh, veh.wearLevel + WEAR_PER_DELIVERY * tierDurability);
+            // Yaslanmis arac (<%40 omur) biraz daha hizli yipranir
+            float ageWearMult = veh.lifespanPercent < 40f ? 1.25f : 1.0f;
+            SetVehicleWear(veh, veh.wearLevel + WEAR_PER_DELIVERY * tierDurability * ageWearMult);
+
+            // Uzun vadeli arac omru teslimat basina dengeli sekilde azalir (taban %5)
+            float lifeLoss = 0.80f * tierDurability;
+            veh.lifespanPercent = Mathf.Clamp(veh.lifespanPercent - lifeLoss, 5f, 100f);
+            veh.lifespanInitialized = true;
         }
 
         private void SetVehicleWear(OwnedVehicleUnit veh, float newWear)

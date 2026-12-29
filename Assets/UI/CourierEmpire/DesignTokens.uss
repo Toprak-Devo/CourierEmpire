@@ -1,0 +1,38 @@
+/* Courier Empire Official UI Toolkit Design Tokens */
+/* Mirrors Assets/Scripts/UI/DesignSystem/ColorTokens.cs */
+
+:root {
+    /* Brand */
+    --ce-brand-primary: #3282F6;
+    --ce-brand-secondary: #10B981;
+    --ce-brand-accent: #F59E0B;
+
+    /* States */
+    --ce-state-success: #22C55E;
+    --ce-state-warning: #F97316;
+    --ce-state-error: #EF4444;
+    --ce-state-info: #06B6D4;
+    --ce-state-locked: #9CA3AF;
+
+    /* Backgrounds & Surfaces */
+    --ce-bg-main: #F4F2EE;
+    --ce-bg-secondary: #EEF2FF;
+    --ce-bg-overlay: rgba(0, 0, 0, 0.25);
+    --ce-surface-primary: #FFFFFF;
+    --ce-surface-card: #FFFFFF;
+    --ce-border-default: #E2E8F0;
+
+    /* Typography */
+    --ce-text-primary: #1F2937;
+    --ce-text-secondary: #64748B;
+    --ce-text-disabled: #9CA3AF;
+    --ce-text-on-dark: #FFFFFF;
+
+    /* Buttons */
+    --ce-btn-primary: #3282F6;
+    --ce-btn-primary-pressed: #2563EB;
+    --ce-btn-success: #22C55E;
+    --ce-btn-warning: #F97316;
+    --ce-btn-danger: #EF4444;
+    --ce-btn-disabled: #CBD5E1;
+}

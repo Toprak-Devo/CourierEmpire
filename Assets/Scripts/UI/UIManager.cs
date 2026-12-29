@@ -419,7 +419,7 @@ namespace CourierEmpire.UI
             _rewardMainValueText = UIStyleHelper.CreateLabel(
                 card.transform, "RewardValue", "+₺0", 30, 42,
                 new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.52f), UIFontWeight.Bold);
+                new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.52f), UIFontWeight.SemiBold);
 
             // Alt aciklama (ek bonuslar)
             _rewardDetailText = UIStyleHelper.CreateLabel(
@@ -698,37 +698,12 @@ namespace CourierEmpire.UI
             // Yuzen (Floating) Koyu Mavi Alt Navigasyon Bari
             ApplyFloatingBottomDockStyle();
 
-            if (_btnOpenProgressionMap != null) return;
-
-            _btnOpenProgressionMap = CreateCompactSideIconButton(
-                "Btn_Progression_Map", "map", ModernPalette.UpgradeBlue,
-                new Vector2(0.878f, 0.110f), new Vector2(0.976f, 0.161f),
-                out _badgeMapSide, out _txtBadgeMapSide);
-            _txtOpenProgressionMap = null;
-
-            _btnOpenProgressionMap.onClick.AddListener(() =>
-            {
-                AudioManager.Instance?.PlayClick();
-                if (_isDashboardExpanded)
-                {
-                    _isDashboardExpanded = false;
-                    UpdateDashboardVisibility();
-                }
-                if (MapManager.Instance != null)
-                {
-                    MapManager.Instance.OpenMap(0);
-                }
-                else
-                {
-                    ProgressionUIController.Instance?.OpenHub(0);
-                }
-            });
-
+            // Harita artik alt menude 5. sekmede; sag tarafta sadece Sirket & Gorevler durur
             if (_btnOpenCompanyHub == null)
             {
                 _btnOpenCompanyHub = CreateCompactSideIconButton(
                     "Btn_Company_Hub", "company", ModernPalette.PrimaryTeal,
-                    new Vector2(0.878f, 0.172f), new Vector2(0.976f, 0.223f),
+                    new Vector2(0.878f, 0.110f), new Vector2(0.976f, 0.161f),
                     out _badgeCompanySide, out _txtBadgeCompanySide);
                 _txtOpenCompanyHub = null;
 
@@ -748,7 +723,7 @@ namespace CourierEmpire.UI
             {
                 _btnOpenQuests = CreateCompactSideIconButton(
                     "Btn_Quests_Screen", "quests", ModernPalette.WarningOrange,
-                    new Vector2(0.878f, 0.234f), new Vector2(0.976f, 0.285f),
+                    new Vector2(0.878f, 0.172f), new Vector2(0.976f, 0.223f),
                     out _badgeQuestsSide, out _txtBadgeQuestsSide);
                 _txtOpenQuests = null;
 
@@ -769,16 +744,9 @@ namespace CourierEmpire.UI
                 });
             }
 
-            if (_btnOpenRepairShop == null)
-            {
-                _btnOpenRepairShop = CreateCompactSideIconButton(
-                    "Btn_Repair_Shop", "repair", ModernPalette.SecondaryGray,
-                    new Vector2(0.878f, 0.296f), new Vector2(0.976f, 0.347f),
-                    out _, out _);
-                _txtOpenRepairShop = null;
-
-                _btnOpenRepairShop.onClick.AddListener(OpenRepairShop);
-            }
+            // Sadelestirilmis sag menu: yalnizca Harita, Sirket ve Gorevler (Tamir 3D binadan acilir)
+            if (_btnOpenRepairShop != null)
+                _btnOpenRepairShop.gameObject.SetActive(false);
 
             if (_unlockFeedbackUI == null)
             {
@@ -792,8 +760,7 @@ namespace CourierEmpire.UI
                     _unlockFeedbackUI.RegisterTarget("feat_vehicle_gallery", btnCardUpgradeVehicle.GetComponent<RectTransform>());
                 if (navButtons != null && navButtons.Count > 3 && navButtons[3] != null)
                     _unlockFeedbackUI.RegisterTarget("feat_first_depot", navButtons[3].GetComponent<RectTransform>());
-                if (navButtons != null && navButtons.Count > 4 && navButtons[4] != null)
-                    _unlockFeedbackUI.RegisterTarget("feat_car_wash", navButtons[4].GetComponent<RectTransform>());
+                // Alt menu 4. sekme artik 2. El Ticaret (kilitli degil); Yikama binadan acilir
                 if (_btnOpenQuests != null)
                     _unlockFeedbackUI.RegisterTarget("feat_daily_quests", _btnOpenQuests.GetComponent<RectTransform>());
             }
@@ -1039,7 +1006,7 @@ namespace CourierEmpire.UI
         {
             Sprite btnSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : (UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _sharedCardSprite);
             Image bg = UIStyleHelper.CreatePanel(transform, name, bgColor, btnSpr, anchorMin, anchorMax, true);
-            bg.pixelsPerUnitMultiplier = 1.15f; // Daha yumusak kose radius'u
+            bg.pixelsPerUnitMultiplier = 0.92f; // Daha yumusak kose radius'u
             ModernUIKit.AddSoftShadow(bg.gameObject, -2f);
 
             UIKenneyIcons.PlaceIcon(bg.transform, iconKey, new Color(1f, 1f, 0.941f, 1f),
@@ -1105,15 +1072,59 @@ namespace CourierEmpire.UI
                 if (navButtonIcons[i] != null) navButtonIcons[i].color = iconWhite;
             for (int i = 0; i < navButtonLabels.Count; i++)
                 if (navButtonLabels[i] != null) navButtonLabels[i].color = iconWhite;
+
+            // Alt menu 5. buton: Harita (sagdaki bosluk kapandi, tek duzende 5 buton)
+            if (navButtons != null && navButtons.Count > 4 && navButtons[4] != null)
+            {
+                navButtons[4].gameObject.SetActive(true);
+            }
+            if (navButtonIcons.Count > 4 && navButtonIcons[4] != null)
+            {
+                Sprite mapSpr = UIKenneyIcons.Get("map");
+                if (mapSpr != null)
+                {
+                    navButtonIcons[4].sprite = mapSpr;
+                    navButtonIcons[4].color = iconWhite;
+                    navButtonIcons[4].preserveAspect = true;
+                }
+            }
+            if (navButtonLabels.Count > 4 && navButtonLabels[4] != null)
+            {
+                navButtonLabels[4].text = "Haritalar";
+                navButtonLabels[4].color = iconWhite;
+            }
         }
 
-        private static void SetSideBadge(GameObject badgeGo, Text badgeTxt, int count)
+        private static void SetSideBadge(GameObject badgeGo, Text badgeTxt, int claimableCount, bool hasPending = false)
         {
             if (badgeGo == null) return;
-            bool show = count > 0;
+            bool showCount = claimableCount > 0;
+            bool showDot = !showCount && hasPending;
+            bool show = showCount || showDot;
             badgeGo.SetActive(show);
-            if (show && badgeTxt != null)
-                badgeTxt.text = count > 99 ? "99+" : count.ToString();
+            if (!show) return;
+
+            RectTransform rt = badgeGo.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                if (showDot)
+                {
+                    rt.anchorMin = new Vector2(0.72f, 0.72f);
+                    rt.anchorMax = new Vector2(1.04f, 1.04f);
+                }
+                else
+                {
+                    rt.anchorMin = new Vector2(0.58f, 0.60f);
+                    rt.anchorMax = new Vector2(1.06f, 1.06f);
+                }
+            }
+
+            if (badgeTxt != null)
+            {
+                badgeTxt.gameObject.SetActive(showCount);
+                if (showCount)
+                    badgeTxt.text = claimableCount > 99 ? "99+" : claimableCount.ToString();
+            }
         }
 
         private void BuildOnboardingBannerIfNeeded()
@@ -1193,24 +1204,24 @@ namespace CourierEmpire.UI
 
             Transform root = panelVehicles.transform;
             ModernModalTheme.ApplyUniformShell(
-                root, "ARAÇ FİLOSU", "Galeri, filo kapasitesi, hız ve gelir", "fast", closeIconSprite,
+                root, "ARAÇ FİLOSU", "Filo & Lojistik Şirketleri", "fast", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
             Transform subTr = root.Find("Sub");
             if (subTr != null)
             {
-                UIStyleHelper.SetAnchors(subTr.GetComponent<RectTransform>(), new Vector2(0.055f, 0.748f), new Vector2(0.945f, 0.832f));
+                UIStyleHelper.SetAnchors(subTr.GetComponent<RectTransform>(), new Vector2(0.055f, 0.808f), new Vector2(0.945f, 0.868f));
                 Text subTxt = subTr.GetComponent<Text>();
                 if (subTxt != null)
                 {
                     subTxt.color = new Color(1f, 1f, 0.941f, 1f); // #FFFFF0
-                    subTxt.fontStyle = FontStyle.Bold;
+                    subTxt.fontStyle = FontStyle.Normal;
                 }
                 if (root.Find("Vehicles_SummaryCard") == null)
                 {
                     Image sumCard = UIStyleHelper.CreatePanel(
                         root, "Vehicles_SummaryCard", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
-                        new Vector2(0.04f, 0.740f), new Vector2(0.96f, 0.838f), false);
+                        new Vector2(0.03f, 0.802f), new Vector2(0.97f, 0.872f), false);
                     sumCard.pixelsPerUnitMultiplier = 2.0f;
                     sumCard.transform.SetSiblingIndex(subTr.GetSiblingIndex());
                     ModernUIKit.AddSoftShadow(sumCard.gameObject, -2f);
@@ -1219,14 +1230,14 @@ namespace CourierEmpire.UI
             if (txtFleetHeader != null)
             {
                 txtFleetHeader.color = new Color(1f, 1f, 0.941f, 1f);
-                txtFleetHeader.fontStyle = FontStyle.Bold;
+                txtFleetHeader.fontStyle = FontStyle.Normal;
             }
 
             if (btnOpenVehicleGallery != null)
             {
-                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.04f, 0.555f), new Vector2(0.96f, 0.710f));
+                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.03f, 0.712f), new Vector2(0.97f, 0.790f));
                 ModernUIKit.AddSoftShadow(btnOpenVehicleGallery.gameObject, -2.5f);
-                BoostButtonLabel(txtOpenVehicleGallery, 18, 25);
+                BoostButtonLabel(txtOpenVehicleGallery, 16, 22);
             }
 
             // Dengeli 2x2 yukseltme izgarasi (dis kenar ve orta bosluklar simetrik)
@@ -1275,7 +1286,7 @@ namespace CourierEmpire.UI
         {
             if (panelDrivers == null) return;
             ModernModalTheme.ApplyUniformShell(
-                panelDrivers.transform, "ŞOFÖRLER & YÖNETİCİLER", "Ekip, işe alım ve araç atama", "users", closeIconSprite,
+                panelDrivers.transform, "ŞOFÖRLER", "Ekip & Atama", "users", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
         }
 
@@ -1293,7 +1304,7 @@ namespace CourierEmpire.UI
             }
 
             ModernModalTheme.ApplyUniformShell(
-                root, "PROFİL & AYARLAR", "Şirket adı, özet ve hesap", "users", closeIconSprite,
+                root, "PROFİL", "Şirket & Hesap", "users", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
             // Beyaz zemini mavi temayla degistir
@@ -1477,7 +1488,7 @@ namespace CourierEmpire.UI
         {
             if (panelWarehouses == null) return;
             ModernModalTheme.ApplyUniformShell(
-                panelWarehouses.transform, "DEPOLAR & BÖLGELER", "Depo yükseltme, teslimat bölgeleri ve şehirler", "company", closeIconSprite,
+                panelWarehouses.transform, "DEPOLAR", "Bölgeler & Kapasite", "company", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
             Transform headerTr = panelWarehouses.transform.Find("Header");
@@ -1743,6 +1754,19 @@ namespace CourierEmpire.UI
                     navButtons[i].onClick.AddListener(() =>
                     {
                         AudioManager.Instance?.PlayClick();
+                        if (index == 4)
+                        {
+                            if (_isDashboardExpanded)
+                            {
+                                _isDashboardExpanded = false;
+                                UpdateDashboardVisibility();
+                            }
+                            if (MapManager.Instance != null)
+                                MapManager.Instance.OpenMap(0);
+                            else
+                                ProgressionUIController.Instance?.OpenHub(0);
+                            return;
+                        }
                         GameTab clicked = (GameTab)index;
                         if (_activeTab == clicked && clicked != GameTab.Home)
                             SwitchTab(GameTab.Home);
@@ -1867,7 +1891,24 @@ namespace CourierEmpire.UI
             if (btnUpgradeWarehouse != null)
                 btnUpgradeWarehouse.onClick.AddListener(() =>
                 {
-                    OpenWarehouseUpgradeScreen();
+                    var wh = WarehouseManager.Instance;
+                    var eco = EconomyManager.Instance;
+                    if (wh == null || wh.IsMaxLevel) return;
+                    double cost = wh.GetUpgradeCost();
+                    if (eco == null || !eco.CanAfford(cost))
+                    {
+                        ShowToast($"Depo yükseltme için ₺{cost:N0} gerekli.", isWarning: true);
+                        return;
+                    }
+                    if (wh.TryUpgradeWarehouse())
+                    {
+                        AudioManager.Instance?.PlayUpgrade();
+                        SaveManager.Instance?.SaveGame();
+                        RefreshAllUI();
+                        ShowToast($"Depo Sv.{wh.WarehouseLevel} oldu! Kapasite: {wh.MaxCourierCapacity} Araç, {wh.MaxDriverCapacity} Şoför", isWarning: false);
+                        SwitchTab(GameTab.Home);
+                        MapManager.FocusAndAnimateBusinessInWorld("biz_depot");
+                    }
                 });
 
             if (RegionManager.Instance != null)
@@ -2095,29 +2136,14 @@ namespace CourierEmpire.UI
 
         private void UpdateDashboardVisibility()
         {
-            bool showDash = (_activeTab == GameTab.Home) && _isDashboardExpanded;
+            // Ekranin sol altindaki kucuk acilir menu kaldirildi
+            _isDashboardExpanded = false;
+            if (_dashboardOutsideCloser != null) _dashboardOutsideCloser.SetActive(false);
+            if (homeDashboardContainer != null) homeDashboardContainer.SetActive(false);
+            if (btnToggleDashboard != null) btnToggleDashboard.gameObject.SetActive(false);
+            _wasDashboardOpen = false;
 
-            if (_dashboardOutsideCloser != null)
-            {
-                if (showDash && homeDashboardContainer != null)
-                {
-                    PlaceDirectlyBehind(_dashboardOutsideCloser.transform, homeDashboardContainer.transform);
-                }
-                _dashboardOutsideCloser.SetActive(showDash);
-            }
-
-            if (homeDashboardContainer != null)
-            {
-                if (showDash && !_wasDashboardOpen) UISmoothAnimator.Open(homeDashboardContainer, 0.18f);
-                else if (!showDash && _wasDashboardOpen) UISmoothAnimator.Close(homeDashboardContainer, 0.12f);
-                else if (!showDash && homeDashboardContainer.activeSelf) homeDashboardContainer.SetActive(false);
-            }
-            _wasDashboardOpen = showDash;
-
-            bool showHomeQuickButtons = (_activeTab == GameTab.Home) && !_isDashboardExpanded;
-
-            if (btnToggleDashboard != null)
-                btnToggleDashboard.gameObject.SetActive(_activeTab == GameTab.Home);
+            bool showHomeQuickButtons = (_activeTab == GameTab.Home);
 
             if (_btnOpenProgressionMap != null)
                 _btnOpenProgressionMap.gameObject.SetActive(showHomeQuickButtons);
@@ -2186,18 +2212,13 @@ namespace CourierEmpire.UI
                         _modalBaseAnchorMax = mbRt.anchorMax;
                         _capturedModalBase = true;
                     }
-                    if (tab == GameTab.Profile)
-                    {
-                        mbRt.anchorMin = new Vector2(0.015f, 0.092f);
-                        mbRt.anchorMax = new Vector2(0.985f, 0.820f);
-                        mbRt.offsetMin = Vector2.zero;
-                        mbRt.offsetMax = Vector2.zero;
-                    }
-                    else
-                    {
-                        mbRt.anchorMin = _modalBaseAnchorMin;
-                        mbRt.anchorMax = _modalBaseAnchorMax;
-                    }
+                    // Tum alt menu ekranlari ust bilgi cubuguna kadar tam boy acilir
+                    mbRt.anchorMin = new Vector2(0.015f, 0.095f);
+                    mbRt.anchorMax = new Vector2(0.985f, 0.818f);
+                    mbRt.offsetMin = Vector2.zero;
+                    mbRt.offsetMax = Vector2.zero;
+                    Image mbImg = modalBackdrop.GetComponent<Image>();
+                    if (mbImg != null) mbImg.color = ModernModalTheme.SurfaceBg;
                 }
 
                 if (!isHome)
@@ -2238,9 +2259,10 @@ namespace CourierEmpire.UI
                 UISmoothAnimator.Open(activeSubPanel, 0.14f);
 
             Color activeWhite = new Color(1.000f, 1.000f, 0.941f, 1f); // #FFFFF0
+            bool mapOpen = MapManager.Instance != null && MapManager.Instance.IsMapOpen;
             for (int i = 0; i < navButtonBackgrounds.Count; i++)
             {
-                bool active = (i == (int)tab);
+                bool active = mapOpen ? (i == 4) : (i == (int)tab);
                 if (navButtonBackgrounds[i] != null)
                     navButtonBackgrounds[i].color = active ? ColNavActive : ColNavInactiveBg;
                 if (i < navButtonIcons.Count && navButtonIcons[i] != null)
@@ -2250,6 +2272,21 @@ namespace CourierEmpire.UI
             }
 
             RefreshAllUI();
+        }
+
+        public void SetMapNavActive(bool active)
+        {
+            Color activeWhite = new Color(1.000f, 1.000f, 0.941f, 1f);
+            for (int i = 0; i < navButtonBackgrounds.Count; i++)
+            {
+                bool isActive = active ? (i == 4) : (i == (int)_activeTab);
+                if (navButtonBackgrounds[i] != null)
+                    navButtonBackgrounds[i].color = isActive ? ColNavActive : ColNavInactiveBg;
+                if (i < navButtonIcons.Count && navButtonIcons[i] != null)
+                    navButtonIcons[i].color = isActive ? activeWhite : ColNavInactiveContent;
+                if (i < navButtonLabels.Count && navButtonLabels[i] != null)
+                    navButtonLabels[i].color = isActive ? activeWhite : ColNavInactiveContent;
+            }
         }
 
     }

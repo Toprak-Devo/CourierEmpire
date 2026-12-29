@@ -53,6 +53,9 @@ namespace CourierEmpire.Vehicles
         public bool wearInitialized = true;
         public float fuelLevel = 100f;
         public bool fuelInitialized = true;
+        public float lifespanPercent = 100f;
+        public bool lifespanInitialized = true;
+        public string regionCompanyId = "reg_kucuk_mahalle";
         public int insuranceTier;
         public int deliveriesCompleted;
         public bool isInCarWash;
@@ -74,6 +77,9 @@ namespace CourierEmpire.Vehicles
         public bool wearInitialized = true;
         public float fuelLevel = 100f;
         public bool fuelInitialized = true;
+        public float lifespanPercent = 100f;
+        public bool lifespanInitialized = true;
+        public string regionCompanyId = "reg_kucuk_mahalle";
         public int insuranceTier;
         public int deliveriesCompleted;
         public bool isInCarWash;
@@ -100,6 +106,7 @@ namespace CourierEmpire.Vehicles
         public float speedBonus = 1.0f;
         public float rewardBonus = 1.0f;
         public double hireCost;
+        public int hireGemCost;
         public int assignedVehicleSlot = -1;
         public int staffLevel = 1;
         public int driverXp = 0;
@@ -132,7 +139,9 @@ namespace CourierEmpire.Vehicles
         public static FleetManager Instance { get; private set; }
 
         public const float DRIVER_POOL_REFRESH_SECONDS = 1200f;
-        public const int INSTANT_REFRESH_GEM_COST = 5;
+        public const int INSTANT_REFRESH_GEM_COST = 4;
+        public const int MAX_DRIVER_GEM_REFRESHES = 10;
+        private const string PREF_GEM_REFRESH_USED = "CE_DriverGemRefreshUsed_V1";
         public const int MAX_VISIBLE_ROAD_COURIERS = 6;
 
         [Header("Arac Siniflari (Galeri Lv.1 -> Lv.5)")]
@@ -165,6 +174,7 @@ namespace CourierEmpire.Vehicles
 
         public IReadOnlyList<VehicleTierConfig> VehicleTiers => vehicleTiers;
         public IReadOnlyList<OwnedVehicleUnit> OwnedVehicles => _ownedVehicles;
+        public string ActivePurchaseCompanyId { get; set; } = "reg_kucuk_mahalle";
         public IReadOnlyList<HiredDriverUnit> HiredDrivers => _hiredDrivers;
         public IReadOnlyList<HiredDriverUnit> AvailableCandidates => _availableCandidates;
         public float TimeUntilNextDriverRefresh => Mathf.Max(0f, _poolRefreshTimer);
@@ -429,22 +439,28 @@ namespace CourierEmpire.Vehicles
         {
             if (vehicleTiers == null) vehicleTiers = new List<VehicleTierConfig>();
 
-            // Mevcut 0..4 slotlarin kategorilerini ve gercekci operasyon verilerini guncelle (prefab ve ikonlari koru!)
-            ApplyTierDefaults(0, VehicleCategory.Motorcycle, "Motosiklet", 1, 0, 1.0f, 1.0f, 14f, 0.35f, 25, 10, "Şehir içi hızlı paket");
-            ApplyTierDefaults(1, VehicleCategory.Bicycle, "E-Bisiklet", 2, 950, 0.96f, 1.18f, 0f, 0f, 15, 4, "Yakıtsız mahalle dağıtımı");
-            ApplyTierDefaults(2, VehicleCategory.PanelVan, "Panelvan", 4, 4500, 1.12f, 1.65f, 55f, 0.85f, 450, 18, "Esnaf & market teslimatı");
-            ApplyTierDefaults(3, VehicleCategory.Truck, "Kamyon", 11, 16500, 1.24f, 2.35f, 140f, 1.45f, 3500, 34, "Ağır sanayi & kurumsal yük");
-            ApplyTierDefaults(4, VehicleCategory.SemiTruck, "Tır", 16, 42000, 1.38f, 3.40f, 320f, 2.20f, 18000, 58, "Şehirlerarası mega lojistik");
+            // Mevcut 0..4 slotlarin isimlerini, kategorilerini ve operasyon verilerini guclendir (prefab/ikonlari koru!)
+            ApplyTierDefaults(0, VehicleCategory.Motorcycle, "Şehir Express 125cc", 1, 0, 1.0f, 1.0f, 14f, 0.35f, 30, 10, "Şehir içi hızlı paket");
+            ApplyTierDefaults(1, VehicleCategory.Bicycle, "EcoVolt E-Bisiklet", 2, 950, 1.02f, 1.22f, 0f, 0f, 20, 4, "Yakıtsız mahalle dağıtımı");
+            ApplyTierDefaults(2, VehicleCategory.PanelVan, "KargoVan Sprinter", 4, 4500, 1.14f, 1.70f, 55f, 0.82f, 520, 18, "Esnaf & market teslimatı");
+            ApplyTierDefaults(3, VehicleCategory.Truck, "Titan 12T Kamyon", 11, 16500, 1.26f, 2.45f, 140f, 1.40f, 3800, 34, "Ağır sanayi & kurumsal yük");
+            ApplyTierDefaults(4, VehicleCategory.SemiTruck, "Vanguard Mega Tır", 16, 42000, 1.40f, 3.55f, 320f, 2.15f, 19500, 58, "Şehirlerarası mega lojistik");
 
-            // Eksik 5 (Hafif Ticari) ve 6 (Hava Kargo) turlerini mevcut ikon/prefab referanslarini yeniden kullanarak ekle
-            EnsureExtraTierSlot(5, VehicleCategory.LightCommercial, "Hafif Ticari Araç", "Çoklu paket ve ticari bölge taşıyıcısı.", 7, 9200, 1.18f, 1.95f, 75f, 1.05f, 1200, 24, "Ticari bölge & çoklu paket", 2);
-            EnsureExtraTierSlot(6, VehicleCategory.AirCargo, "Hava Kargo", "Uluslararası ekspres hava kargo filosu.", 25, 125000, 1.65f, 5.20f, 600f, 3.60f, 45000, 110, "Uluslararası ekspres hava", 4);
+            // Eksik 5 (Hafif Ticari) ve 6 (Hava Kargo) turleri
+            EnsureExtraTierSlot(5, VehicleCategory.LightCommercial, "Cargo Pro Ticari", "Çoklu paket ve ticari bölge taşıyıcısı.", 7, 9200, 1.20f, 2.02f, 75f, 1.00f, 1400, 24, "Ticari bölge & çoklu paket", 2);
+            EnsureExtraTierSlot(6, VehicleCategory.AirCargo, "SkyJet Hava Kargo", "Uluslararası ekspres hava kargo filosu.", 25, 125000, 1.72f, 5.45f, 600f, 3.50f, 48000, 110, "Uluslararası ekspres hava", 4);
 
             // Elmas ile alinabilen Binek Arac ve Kamyon siniflari (Sv.5 / 10 / 15 / 20)
-            EnsureExtraTierSlot(7, VehicleCategory.PassengerCar, "Binek Araç (Elmas)", "Elmasla alınan hızlı şehir içi binek kurye aracı.", 5, 0, 1.32f, 2.05f, 48f, 0.70f, 220, 14, "Hızlı şehir içi binek teslimat", 2, gemCost: 25);
-            EnsureExtraTierSlot(8, VehicleCategory.Truck, "Elmas Kamyon", "Elmasla alınan yüksek kapasiteli kamyon.", 10, 0, 1.36f, 2.95f, 150f, 1.35f, 4800, 30, "Ağır yük & yüksek gelir", 3, gemCost: 55);
-            EnsureExtraTierSlot(9, VehicleCategory.PassengerCar, "Lüks Binek Araç (Elmas)", "Elmasla alınan VIP ekspres binek kurye aracı.", 15, 0, 1.54f, 3.85f, 55f, 0.78f, 350, 22, "VIP ekspres şehir içi teslimat", 2, gemCost: 95);
-            EnsureExtraTierSlot(10, VehicleCategory.SemiTruck, "Elmas Ağır Kamyon", "Elmasla alınan elit uzun yol ağır kamyonu.", 20, 0, 1.58f, 4.95f, 340f, 2.05f, 24000, 52, "Elit uzun yol ağır lojistik", 4, gemCost: 150);
+            EnsureExtraTierSlot(7, VehicleCategory.PassengerCar, "Turbo Binek VIP (Elmas)", "Elmasla alınan hızlı şehir içi VIP kurye aracı.", 5, 0, 1.35f, 2.15f, 48f, 0.68f, 260, 14, "Hızlı şehir içi VIP teslimat", 2, gemCost: 25);
+            EnsureExtraTierSlot(8, VehicleCategory.Truck, "Atlas Elmas Kamyon", "Elmasla alınan yüksek kapasiteli kamyon.", 10, 0, 1.38f, 3.05f, 150f, 1.30f, 5200, 30, "Ağır yük & yüksek gelir", 3, gemCost: 55);
+            EnsureExtraTierSlot(9, VehicleCategory.PassengerCar, "Aero Lüks Sedan (Elmas)", "Elmasla alınan elit ekspres binek araç.", 15, 0, 1.56f, 3.95f, 55f, 0.75f, 380, 22, "Elit ekspres şehir içi", 2, gemCost: 95);
+            EnsureExtraTierSlot(10, VehicleCategory.SemiTruck, "Kronos Elmas Tır", "Elmasla alınan üst seviye uzun yol tırı.", 20, 0, 1.62f, 5.15f, 340f, 2.00f, 26000, 52, "Elit uzun yol ağır lojistik", 4, gemCost: 150);
+
+            // Yeni eklenen 3 ekstra cesit + 1 Elmasli Ultra Arac (toplam 15 arac sinifi!)
+            EnsureExtraTierSlot(11, VehicleCategory.Bicycle, "Kurye Scooter Pro", "Yakıtsız, çevik ve sessiz şehir içi scooter.", 3, 2100, 1.09f, 1.38f, 0f, 0f, 35, 6, "Yakıtsız hızlı şehir içi", 1);
+            EnsureExtraTierSlot(12, VehicleCategory.PanelVan, "Soğuk Zincir Van", "Gıda ve ilaç taşımaya özel soğutmalı panelvan.", 9, 13500, 1.22f, 2.20f, 65f, 0.92f, 950, 26, "Soğuk zincir & gıda lojistiği", 2);
+            EnsureExtraTierSlot(13, VehicleCategory.SemiTruck, "Volt Mega E-Kamyon", "Yakıtsız yeni nesil elektrikli ağır kamyon.", 18, 58000, 1.46f, 3.90f, 0f, 0f, 22000, 46, "Yakıtsız ağır lojistik", 4);
+            EnsureExtraTierSlot(14, VehicleCategory.SemiTruck, "Hyper Volt Kargo (Elmas)", "Elmasla alınan ultra hızlı elektrikli süper filo aracı.", 12, 0, 2.05f, 4.95f, 0f, 0f, 28000, 40, "Elmas özel ultra lojistik", 4, gemCost: 180);
         }
 
         private void ApplyTierDefaults(
@@ -1053,6 +1069,24 @@ namespace CourierEmpire.Vehicles
             else if (companyLvl < 20)
                 _availableCandidates.Add(CreateDriverCandidateForTier(20, companyLvl));
 
+            // Elmas ile alinabilen garantili 1 VIP sofor adayi
+            string vfName = FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)];
+            string vlName = LastNames[UnityEngine.Random.Range(0, LastNames.Length)];
+            _availableCandidates.Add(new HiredDriverUnit
+            {
+                driverId = _nextDriverIdCounter++,
+                driverName = $"{vfName} {vlName} (VIP)",
+                specialtyLabel = "[VIP Elmas] Efsane Kurye (+%18 Hız, +%22 Gelir)",
+                speedBonus = 1.18f,
+                rewardBonus = 1.22f,
+                hireCost = 0,
+                hireGemCost = 45,
+                assignedVehicleSlot = -1,
+                staffLevel = 3,
+                specialization = (int)DriverSpecialization.ExpressSpecialist,
+                requiredPlayerLevel = 1
+            });
+
             if (notify) OnFleetChanged?.Invoke();
         }
 
@@ -1117,14 +1151,27 @@ namespace CourierEmpire.Vehicles
             };
         }
 
+        public int RemainingDriverGemRefreshes =>
+            Mathf.Max(0, MAX_DRIVER_GEM_REFRESHES - PlayerPrefs.GetInt(PREF_GEM_REFRESH_USED, 0));
+
         public bool TryInstantRefreshCandidatesWithGems(int gemCost = INSTANT_REFRESH_GEM_COST)
         {
+            int used = PlayerPrefs.GetInt(PREF_GEM_REFRESH_USED, 0);
+            if (used >= MAX_DRIVER_GEM_REFRESHES) return false;
             if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendGems(gemCost))
                 return false;
 
+            PlayerPrefs.SetInt(PREF_GEM_REFRESH_USED, used + 1);
+            PlayerPrefs.Save();
             RefreshCandidatePool(true);
             AudioManager.Instance?.PlayUpgrade();
             return true;
+        }
+
+        public void RefreshCandidatesWithRewardedAd()
+        {
+            RefreshCandidatePool(true);
+            AudioManager.Instance?.PlayUpgrade();
         }
 
         public int GetCompanyLevel()
@@ -1154,6 +1201,9 @@ namespace CourierEmpire.Vehicles
                     wearInitialized = true,
                     fuelLevel = v.fuelLevel,
                     fuelInitialized = true,
+                    lifespanPercent = v.lifespanInitialized ? Mathf.Clamp(v.lifespanPercent, 5f, 100f) : 100f,
+                    lifespanInitialized = true,
+                    regionCompanyId = string.IsNullOrEmpty(v.regionCompanyId) ? "reg_kucuk_mahalle" : v.regionCompanyId,
                     insuranceTier = v.insuranceTier,
                     deliveriesCompleted = v.deliveriesCompleted,
                     isInCarWash = v.isInCarWash,
@@ -1282,6 +1332,9 @@ namespace CourierEmpire.Vehicles
                         wearInitialized = true,
                         fuelLevel = rec.fuelInitialized ? Mathf.Clamp(rec.fuelLevel, 0f, 100f) : 100f,
                         fuelInitialized = true,
+                        lifespanPercent = rec.lifespanInitialized ? Mathf.Clamp(rec.lifespanPercent, 5f, 100f) : 100f,
+                        lifespanInitialized = true,
+                        regionCompanyId = string.IsNullOrEmpty(rec.regionCompanyId) ? "reg_kucuk_mahalle" : rec.regionCompanyId,
                         insuranceTier = Mathf.Clamp(rec.insuranceTier, 0, 3),
                         deliveriesCompleted = Mathf.Max(0, rec.deliveriesCompleted),
                         isInCarWash = false,
@@ -1574,6 +1627,7 @@ namespace CourierEmpire.Vehicles
                 fuelLevel = 100f,
                 fuelInitialized = true,
                 insuranceTier = 0,
+                regionCompanyId = string.IsNullOrEmpty(ActivePurchaseCompanyId) ? "reg_kucuk_mahalle" : ActivePurchaseCompanyId,
                 isInCarWash = false,
                 isInMaintenance = false,
                 isOutOfService = false,
@@ -1582,6 +1636,115 @@ namespace CourierEmpire.Vehicles
             _ownedVehicles.Add(newUnit);
 
             // Arac satin alindiginda hicbir sofor otomatik atanmaz; arac garajda "Musait" olarak bekler.
+            RefreshVisualRoadCap();
+            OnFleetChanged?.Invoke();
+            return true;
+        }
+
+        public double GetVehicleResaleValue(OwnedVehicleUnit veh)
+        {
+            if (veh == null) return 0;
+            VehicleTierConfig tier = GetTierConfig(veh.tierIndex);
+            double basePrice = tier != null ? (tier.gemCost > 0 ? tier.gemCost * 220.0 : Math.Max(1200.0, tier.unlockCost)) : 1500.0;
+            float lifeFactor = Mathf.Lerp(0.28f, 0.78f, Mathf.Clamp01(veh.lifespanPercent / 100f));
+            float condFactor = Mathf.Lerp(0.75f, 1.0f, 1f - Mathf.Clamp01(veh.wearLevel / 100f));
+            return Math.Max(300.0, Math.Round((basePrice * lifeFactor * condFactor) / 50.0) * 50.0);
+        }
+
+        public bool TrySellVehicleForTrade(string unitId, out double payout, out string err)
+        {
+            payout = 0;
+            err = "";
+            if (_ownedVehicles.Count <= 1)
+            {
+                err = "Filoda en az 1 araç kalmalı.";
+                return false;
+            }
+            OwnedVehicleUnit veh = GetVehicleByUnitId(unitId);
+            if (veh == null)
+            {
+                err = "Araç bulunamadı.";
+                return false;
+            }
+            if (veh.isOnCorporateContract)
+            {
+                err = "Kurumsal görevdeki araç satılamaz.";
+                return false;
+            }
+            if (veh.isInCarWash || veh.isInMaintenance)
+            {
+                err = "Bakım veya yıkamadaki araç satılamaz.";
+                return false;
+            }
+
+            payout = GetVehicleResaleValue(veh);
+            if (veh.assignedDriverId >= 0)
+            {
+                HiredDriverUnit d = GetDriverById(veh.assignedDriverId);
+                if (d != null) d.assignedVehicleSlot = -1;
+                veh.assignedDriverId = -1;
+            }
+
+            if (veh.worldController != null)
+            {
+                Destroy(veh.worldController.gameObject);
+                veh.worldController = null;
+            }
+
+            _ownedVehicles.Remove(veh);
+            EconomyManager.Instance?.AddMoney(payout);
+            RefreshVisualRoadCap();
+            OnFleetChanged?.Invoke();
+            return true;
+        }
+
+        public bool TryBuyUsedVehicleFromTrade(int tierIndex, float lifespanPercent, float wearPercent, double buyPrice, out string err)
+        {
+            err = "";
+            if (_ownedVehicles.Count >= MaxVehicleSlots)
+            {
+                err = $"Garaj dolu ({_ownedVehicles.Count}/{MaxVehicleSlots}). Önce filo yükselt veya araç sat.";
+                return false;
+            }
+            VehicleTierConfig tier = GetTierConfig(tierIndex);
+            if (tier == null)
+            {
+                err = "Geçersiz araç ilanı.";
+                return false;
+            }
+            if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(buyPrice))
+            {
+                err = $"Yetersiz bakiye (₺{buyPrice:N0} gerekli).";
+                return false;
+            }
+
+            int newSlotIndex = _ownedVehicles.Count;
+            string newUnitId = $"VEH_{Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant()}";
+            CourierController ctrl = SpawnVehicleObject(tierIndex, newSlotIndex, $"Fleet_Used_{newSlotIndex + 1:00}_{tier.tierName}", GetDepotParkPosition(newSlotIndex), newUnitId);
+            if (ctrl == null)
+            {
+                EconomyManager.Instance.AddMoney(buyPrice);
+                err = "Araç oluşturulamadı.";
+                return false;
+            }
+
+            var usedUnit = new OwnedVehicleUnit
+            {
+                unitId = newUnitId,
+                tierIndex = tierIndex,
+                displayName = $"{tier.tierName} (2.El) #{newSlotIndex + 1}",
+                assignedDriverId = -1,
+                dirtiness = UnityEngine.Random.Range(10f, 35f),
+                wearLevel = Mathf.Clamp(wearPercent, 5f, 60f),
+                wearInitialized = true,
+                fuelLevel = UnityEngine.Random.Range(45f, 90f),
+                fuelInitialized = true,
+                lifespanPercent = Mathf.Clamp(lifespanPercent, 35f, 92f),
+                lifespanInitialized = true,
+                insuranceTier = 0,
+                worldController = ctrl
+            };
+            _ownedVehicles.Add(usedUnit);
             RefreshVisualRoadCap();
             OnFleetChanged?.Invoke();
             return true;

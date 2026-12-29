@@ -20,9 +20,9 @@ namespace CourierEmpire.UI
         private Coroutine _bounceCoroutine;
         private bool _built;
 
-        private static readonly Color ColPastelBg = new Color(0.992f, 0.980f, 0.960f, 1f);
-        private static readonly Color ColPastelAmber = new Color(0.960f, 0.620f, 0.160f, 1f);
-        private static readonly Color ColScrim = new Color(0.05f, 0.08f, 0.14f, 0.62f);
+        private static readonly Color ColPastelBg = new Color(0.106f, 0.212f, 0.365f, 1f); // #1B365D Mavi Tema
+        private static readonly Color ColPastelAmber = new Color(0.851f, 0.467f, 0.024f, 1f);
+        private static readonly Color ColScrim = new Color(0.04f, 0.07f, 0.13f, 0.72f);
 
         public static WarningPopupUI EnsureInstance()
         {
@@ -136,7 +136,7 @@ namespace CourierEmpire.UI
 
             _txtMessage = UIStyleHelper.CreateLabel(
                 card.transform, "WarnMsg", string.Empty,
-                15, 20, ModernPalette.TextInk, TextAnchor.MiddleCenter,
+                15, 20, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.07f, 0.32f), new Vector2(0.93f, 0.70f), UIFontWeight.SemiBold);
 
             Button okBtn = ModernUIKit.CreateModernButton(

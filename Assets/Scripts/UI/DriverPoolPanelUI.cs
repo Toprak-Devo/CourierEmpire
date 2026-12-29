@@ -82,12 +82,12 @@ namespace CourierEmpire.UI
         private Text _txtUnassignMessage;
         private int _unassignTargetDriverId = -1;
 
-        private static readonly Color ColTabActive = UIPalette.Primary;
-        private static readonly Color ColTabInactive = UIPalette.SlateInactive;
-        private static readonly Color ColBtnBuy = UIPalette.Secondary;
-        private static readonly Color ColBtnAssign = UIPalette.Primary;
-        private static readonly Color ColBtnDone = UIPalette.Success;
-        private static readonly Color ColBtnDisabled = UIPalette.Disabled;
+        private static readonly Color ColTabActive = new Color(0.129f, 0.588f, 0.953f, 1f);    // #2196F3
+        private static readonly Color ColTabInactive = new Color(0.106f, 0.212f, 0.365f, 0.95f); // #1B365D
+        private static readonly Color ColBtnBuy = new Color(0.145f, 0.675f, 0.455f, 1f);       // #25AC74
+        private static readonly Color ColBtnAssign = new Color(0.129f, 0.588f, 0.953f, 1f);    // #2196F3
+        private static readonly Color ColBtnDone = new Color(0.145f, 0.675f, 0.455f, 1f);      // #25AC74
+        private static readonly Color ColBtnDisabled = new Color(0.184f, 0.290f, 0.388f, 0.72f); // #2F4A63
 
         public void Bind(Text timerTxt, RectTransform contentRoot, Sprite pillSprite)
         {
@@ -175,33 +175,52 @@ namespace CourierEmpire.UI
 
             if (timerHeaderText != null)
             {
-                UIStyleHelper.SetAnchors(timerHeaderText.GetComponent<RectTransform>(), new Vector2(0.03f, 0.69f), new Vector2(0.64f, 0.79f));
+                UIStyleHelper.SetAnchors(timerHeaderText.GetComponent<RectTransform>(), new Vector2(0.03f, 0.785f), new Vector2(0.49f, 0.860f));
                 timerHeaderText.alignment = TextAnchor.MiddleLeft;
+                timerHeaderText.color = DesignSystem.ColorTokens.Text.Primary; // #1F2937 on Pampas #F4F2EE
+                timerHeaderText.fontStyle = FontStyle.Normal;
+                timerHeaderText.resizeTextMinSize = 11;
+                timerHeaderText.resizeTextMaxSize = 16;
                 timerHeaderText.raycastTarget = false;
             }
 
             _btnInstantRefresh = UIStyleHelper.CreateButton(
-                transform, "Btn_Gem_Refresh_Pool", $"YENİLE ({FleetManager.INSTANT_REFRESH_GEM_COST} Elmas)",
+                transform, "Btn_Gem_Refresh_Pool", $"YENİLE\n({FleetManager.INSTANT_REFRESH_GEM_COST} Elmas)",
                 UIPalette.Gem, rowSprite,
-                new Vector2(0.66f, 0.69f), new Vector2(0.97f, 0.79f), out _, 14, 20);
+                new Vector2(0.50f, 0.785f), new Vector2(0.735f, 0.860f), out _, 11, 15);
             _btnInstantRefresh.onClick.AddListener(HandleInstantRefreshClicked);
+
+            Button btnAdRefresh = UIStyleHelper.CreateButton(
+                transform, "Btn_Ad_Refresh_Pool", "REKLAM\nİZLE",
+                new Color(0.145f, 0.675f, 0.455f, 1f), rowSprite,
+                new Vector2(0.750f, 0.785f), new Vector2(0.97f, 0.860f), out _, 11, 15);
+            btnAdRefresh.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                if (FleetManager.Instance != null)
+                {
+                    FleetManager.Instance.RefreshCandidatesWithRewardedAd();
+                    UIManager.Instance?.ShowToast("Reklam tamamlandı! Şoför listesi yenilendi.", isWarning: false);
+                    RebuildList();
+                }
+            });
 
             _btnTabDrivers = UIStyleHelper.CreateButton(
                 transform, "SubTab_Drivers", "ŞOFÖRLER", ColTabActive, rowSprite,
-                new Vector2(0.03f, 0.58f), new Vector2(0.49f, 0.67f), out _, 15, 22);
+                new Vector2(0.03f, 0.695f), new Vector2(0.49f, 0.770f), out _, 14, 20);
             _imgTabDrivers = _btnTabDrivers.GetComponent<Image>();
             _btnTabDrivers.onClick.AddListener(() => SetSubTab(false));
 
             _btnTabManagers = UIStyleHelper.CreateButton(
                 transform, "SubTab_Managers", "YÖNETİCİLER", ColTabInactive, rowSprite,
-                new Vector2(0.51f, 0.58f), new Vector2(0.97f, 0.67f), out _, 15, 22);
+                new Vector2(0.51f, 0.695f), new Vector2(0.97f, 0.770f), out _, 14, 20);
             _imgTabManagers = _btnTabManagers.GetComponent<Image>();
             _btnTabManagers.onClick.AddListener(() => SetSubTab(true));
 
             Transform scrollTr = transform.Find("Driver_ScrollView");
             if (scrollTr != null)
             {
-                UIStyleHelper.SetAnchors(scrollTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.56f));
+                UIStyleHelper.SetAnchors(scrollTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.680f));
             }
 
             UpdateSubTabVisuals();
@@ -400,29 +419,12 @@ namespace CourierEmpire.UI
                 DriverWorkState drvState = fleet.GetDriverState(drv);
                 string drvStateLabel = FleetManager.GetDriverStateLabel(drvState);
 
-                // Sofor alt aciklamasinda arac adi gosterilmez; arac bilgisi Arac Degistir penceresindedir
-                string status;
-                if (onVehicle)
-                {
-                    status = $"Durum: {drvStateLabel}  •  Görev Başında";
-                }
-                else
-                {
-                    status = hasAvailableVehicle
-                        ? $"Durum: {drvStateLabel}  •  {availableVehicleCount} Müsait Araç Hazır"
-                        : $"Durum: {drvStateLabel}  •  Müsait Araç Yok";
-                }
-
-                string specLabel = drv.specialization != 0
-                    ? FleetManager.GetDriverSpecializationLabel(drv.specialization)
-                    : drv.specialtyLabel;
-                string perfLine = $"Sv.{drv.staffLevel} (XP {drv.driverXp}/{drv.XpToNextLevel}) • {drv.deliveriesCompleted} Tes. • {specLabel}";
-
+                // Soforlerde yalnizca isim soyisim ve kisa durum gosterilir (hiz/gelir/aciklama kaldirildi)
                 if (onVehicle)
                 {
                     BindPooledRow(
                         _activeRowCount++, yCursor, driverRowH,
-                        $"{drv.driverName} • Hız {drv.EffectiveSpeedBonus:0.00}x", status, perfLine,
+                        drv.driverName, "", "",
                         "ARAÇ\nDEĞİŞTİR", UIPalette.Info, true,
                         new Color(0.87f, 0.96f, 0.92f, 0.97f), false, 0,
                         () => OpenVehiclePicker(capturedDriverId, isSwap: true),
@@ -434,7 +436,7 @@ namespace CourierEmpire.UI
                     Color btnColor = hasAvailableVehicle ? ColBtnAssign : UIPalette.Secondary;
                     BindPooledRow(
                         _activeRowCount++, yCursor, driverRowH,
-                        $"{drv.driverName} • Hız {drv.EffectiveSpeedBonus:0.00}x", status, perfLine,
+                        drv.driverName, "", "",
                         "ARAÇ ATA", btnColor, true,
                         new Color(0.96f, 0.97f, 0.99f, 0.97f), false, 0,
                         () => OpenVehiclePicker(capturedDriverId, isSwap: false));
@@ -452,19 +454,26 @@ namespace CourierEmpire.UI
                 HiredDriverUnit cand = fleet.AvailableCandidates[i];
                 int capturedCandId = cand.driverId;
                 bool levelLocked = curPlayerLvl < cand.requiredPlayerLevel;
-                bool canAffordAndSlot = !levelLocked && fleet.CanHireDriver(cand.hireCost, out _);
-                string btnLabel = levelLocked ? $"Sv.{cand.requiredPlayerLevel}\nGEREKLİ" : $"İŞE AL\n₺{cand.hireCost:N0}";
+                bool isGemHire = cand.hireGemCost > 0;
+                bool canAffordAndSlot = !levelLocked && (isGemHire
+                    ? (fleet.HasFreeDriverSlot && EconomyManager.Instance != null && EconomyManager.Instance.CanAffordGems(cand.hireGemCost))
+                    : fleet.CanHireDriver(cand.hireCost, out _));
+                string btnLabel = levelLocked
+                    ? $"Sv.{cand.requiredPlayerLevel}\nGEREKLİ"
+                    : (isGemHire ? $"İŞE AL\n{cand.hireGemCost} Elmas" : $"İŞE AL\n₺{cand.hireCost:N0}");
                 string subLine = levelLocked
                     ? $"Oyuncu Sv.{cand.requiredPlayerLevel} gerekli (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)"
-                    : $"İşe Alınabilir Şoför Adayı (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)";
+                    : (isGemHire
+                        ? $"VIP Elmaslı Şoför (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)"
+                        : $"İşe Alınabilir Şoför Adayı (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)");
 
                 BindPooledRow(
                     _activeRowCount++, yCursor, candRowH,
-                    $"{cand.driverName} • {cand.specialtyLabel}",
-                    subLine,
+                    cand.driverName,
                     "",
-                    btnLabel, canAffordAndSlot ? ColBtnBuy : ColBtnDisabled,
-                    true, new Color(1f, 1f, 1f, 0.96f), true, cand.hireCost,
+                    "",
+                    btnLabel, isGemHire ? (canAffordAndSlot ? new Color(0.129f, 0.588f, 0.953f, 1f) : ColBtnDisabled) : (canAffordAndSlot ? ColBtnBuy : ColBtnDisabled),
+                    true, isGemHire ? new Color(0.88f, 0.95f, 1f, 0.98f) : new Color(1f, 1f, 1f, 0.96f), true, cand.hireCost,
                     () =>
                     {
                         if (levelLocked)
@@ -472,11 +481,27 @@ namespace CourierEmpire.UI
                             WarningPopupUI.ShowWarning("Kilitli Şoför", $"Bu şoförü işe almak için Seviye {cand.requiredPlayerLevel} gerekli.");
                             return;
                         }
-                        ActionCheckResult check = ActionRequirementChecker.CheckHireDriver(cand.hireCost);
-                        if (!check.Allowed)
+                        if (isGemHire)
                         {
-                            ActionFeedbackManager.ShowBlockedFeedback(check);
-                            return;
+                            if (!fleet.HasFreeDriverSlot)
+                            {
+                                WarningPopupUI.ShowWarning("Kadro Dolu", "Yeni şoför almak için önce Depo yükselt.");
+                                return;
+                            }
+                            if (EconomyManager.Instance == null || !EconomyManager.Instance.CanAffordGems(cand.hireGemCost))
+                            {
+                                WarningPopupUI.ShowWarning("Yetersiz Elmas", $"Bu VIP şoför için {cand.hireGemCost} Elmas gerekli.");
+                                return;
+                            }
+                        }
+                        else
+                        {
+                            ActionCheckResult check = ActionRequirementChecker.CheckHireDriver(cand.hireCost);
+                            if (!check.Allowed)
+                            {
+                                ActionFeedbackManager.ShowBlockedFeedback(check);
+                                return;
+                            }
                         }
                         if (FleetManager.Instance != null && FleetManager.Instance.TryHireCandidateById(capturedCandId))
                         {

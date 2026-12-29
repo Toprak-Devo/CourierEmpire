@@ -92,21 +92,21 @@ namespace CourierEmpire.UI
             // Ortak modern mavi baslik (diger ekranlarla ayni)
             Sprite closeSpr = UIManager.Instance != null ? UIManager.Instance.closeIconSprite : null;
             ModernModalTheme.ApplyUniformShell(
-                originalParent, "ARAÇ GALERİSİ & SATIN AL", "Yeni araç sınıfları ve yükseltme", "fast", closeSpr, CloseGallery);
+                originalParent, "ARAÇ SATIN AL", "Yeni araç sınıfları ve şirket seçimi", "fast", closeSpr, CloseGallery);
 
             // Ust ozet bandi + sagda yesil "BINA Lv.X" butonu (Oto Yikama & Atolye ile ayni tasarim)
             if (originalParent.Find("Gallery_SummaryUpgradeBar") == null)
             {
                 Image sumBar = UIStyleHelper.CreatePanel(
                     originalParent, "Gallery_SummaryUpgradeBar", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
-                    new Vector2(0.02f, 0.770f), new Vector2(0.98f, 0.862f), false);
+                    new Vector2(0.02f, 0.785f), new Vector2(0.98f, 0.870f), false);
                 sumBar.pixelsPerUnitMultiplier = 2.0f;
                 ModernUIKit.AddSoftShadow(sumBar.gameObject, -2.5f);
 
                 _txtHeaderSummary = UIStyleHelper.CreateLabel(
                     sumBar.transform, "SummaryTxt", "Bina Sv.1 • Filo: 1/1",
                     14, 18, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
-                    new Vector2(0.025f, 0.08f), new Vector2(0.665f, 0.92f), UIFontWeight.SemiBold);
+                    new Vector2(0.025f, 0.08f), new Vector2(0.665f, 0.92f), UIFontWeight.Regular);
 
                 _btnHeaderUpgrade = ModernUIKit.CreateModernButton(
                     sumBar.transform, "BtnHeaderGalleryUpgrade", "BİNA Lv.2\n(₺2.200)",
@@ -117,10 +117,13 @@ namespace CourierEmpire.UI
                 _btnHeaderUpgrade.onClick.AddListener(HandleUpgradeGalleryClicked);
             }
 
-            // Mevcut 5 karti kaydirilabilir bir ScrollView icerisine al ve 6. ile 7. tasimacilik turlerini olustur
+            // Satin alinan aracin eklenecegi Lojistik Sirket secici satiri
+            BuildGalleryCompanySelector(originalParent);
+
+            // Mevcut 5 karti kaydirilabilir bir ScrollView icerisine al ve ekstra kademeleri olustur
             _galleryScrollContent = UIStyleHelper.CreateScrollView(
                 originalParent, "Gallery_TierScroll",
-                new Vector2(0.02f, 0.025f), new Vector2(0.98f, 0.758f),
+                new Vector2(0.02f, 0.020f), new Vector2(0.98f, 0.708f),
                 new Color(0f, 0f, 0f, 0f));
 
             GameObject templateObj = firstCard.gameObject;
@@ -172,11 +175,12 @@ namespace CourierEmpire.UI
                 });
             }
 
-            // Tum 11 karti (7 normal + 4 elmas arac) seviye sirasinda tek sutunda dikey diz
-            int[] displayOrder = { 0, 1, 2, 7, 5, 8, 3, 9, 4, 10, 6 };
-            float y = -8f;
-            float rowH = 164f;
-            float gap = 12f;
+            // Tum 14 karti (10 normal + 4 elmas arac) seviye sirasinda modern yuvarlatilmis kartlarla diz
+            int[] displayOrder = { 0, 1, 11, 2, 7, 5, 12, 8, 3, 9, 4, 13, 10, 6 };
+            float y = -10f;
+            float rowH = 236f;
+            float gap = 14f;
+            Sprite smoothSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : UIKenneySkin.CardSurface;
 
             for (int ord = 0; ord < displayOrder.Length; ord++)
             {
@@ -194,12 +198,83 @@ namespace CourierEmpire.UI
                 rt.sizeDelta = new Vector2(0f, rowH);
                 y -= (rowH + gap);
 
+                // Yumusak kose yuvarlama + modern mavi kart
+                if (smoothSpr != null) { s.cardBackground.sprite = smoothSpr; s.cardBackground.type = Image.Type.Sliced; }
+                s.cardBackground.pixelsPerUnitMultiplier = 0.85f;
+                s.cardBackground.color = ModernPalette.CardWhite;
+                ModernUIKit.AddSoftShadow(s.cardBackground.gameObject, -2.5f);
+
+                // Modern arac fotograf cercevesi (tum kartlarda tek tip sabit olcu)
+                if (s.vehiclePhoto != null)
+                {
+                    s.vehiclePhoto.preserveAspect = true;
+                    RectTransform prt = s.vehiclePhoto.rectTransform;
+                    Transform existingFrame = s.cardBackground.transform.Find("PhotoFrame");
+                    if (existingFrame == null)
+                    {
+                        Image frame = UIStyleHelper.CreatePanel(
+                            s.cardBackground.transform, "PhotoFrame", ModernPalette.HeaderNavy, smoothSpr,
+                            new Vector2(0.025f, 0.12f), new Vector2(0.245f, 0.88f), false);
+                        frame.pixelsPerUnitMultiplier = 1.0f;
+                        frame.transform.SetSiblingIndex(0);
+                        existingFrame = frame.transform;
+                    }
+                    else
+                    {
+                        UIStyleHelper.SetAnchors(existingFrame.GetComponent<RectTransform>(),
+                            new Vector2(0.025f, 0.12f), new Vector2(0.245f, 0.88f));
+                    }
+                    if (prt.parent != existingFrame) prt.SetParent(existingFrame, false);
+                    UIStyleHelper.SetAnchors(prt, new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f));
+                }
+
+                if (s.titleText != null)
+                {
+                    UIStyleHelper.SetAnchors(s.titleText.GetComponent<RectTransform>(),
+                        new Vector2(0.275f, 0.54f), new Vector2(0.665f, 0.90f));
+                    s.titleText.alignment = TextAnchor.MiddleLeft;
+                    s.titleText.color = DesignSystem.ColorTokens.Text.Primary; // #1F2937
+                    s.titleText.font = UITheme.FontSemiBold;
+                    s.titleText.resizeTextForBestFit = true;
+                    s.titleText.resizeTextMinSize = 16;
+                    s.titleText.resizeTextMaxSize = 24;
+                }
+
                 if (s.statsText != null)
                 {
+                    UIStyleHelper.SetAnchors(s.statsText.GetComponent<RectTransform>(),
+                        new Vector2(0.275f, 0.12f), new Vector2(0.665f, 0.52f));
+                    s.statsText.alignment = TextAnchor.MiddleLeft;
+                    s.statsText.color = DesignSystem.ColorTokens.Text.Secondary; // #64748B
+                    s.statsText.font = UITheme.FontRegular; // Rakamlarda sade okunakli Regular
                     s.statsText.resizeTextForBestFit = true;
-                    s.statsText.resizeTextMinSize = 14;
-                    s.statsText.resizeTextMaxSize = 19;
+                    s.statsText.resizeTextMinSize = 13;
+                    s.statsText.resizeTextMaxSize = 18;
                     s.statsText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                }
+
+                if (s.actionButton != null)
+                {
+                    UIStyleHelper.SetAnchors(s.actionButton.GetComponent<RectTransform>(),
+                        new Vector2(0.685f, 0.20f), new Vector2(0.970f, 0.80f));
+                    Image bImg = s.actionButton.GetComponent<Image>();
+                    if (bImg != null && smoothSpr != null)
+                    {
+                        bImg.sprite = smoothSpr;
+                        bImg.type = Image.Type.Sliced;
+                        bImg.pixelsPerUnitMultiplier = 0.95f;
+                    }
+                }
+                if (s.actionButtonText != null)
+                {
+                    UIStyleHelper.SetAnchors(s.actionButtonText.GetComponent<RectTransform>(),
+                        new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f));
+                    s.actionButtonText.alignment = TextAnchor.MiddleCenter;
+                    s.actionButtonText.font = UITheme.FontRegular;
+                    s.actionButtonText.resizeTextForBestFit = true;
+                    s.actionButtonText.resizeTextMinSize = 13;
+                    s.actionButtonText.resizeTextMaxSize = 18;
+                    s.actionButtonText.color = new Color(1f, 1f, 0.941f, 1f);
                 }
             }
 
@@ -236,6 +311,8 @@ namespace CourierEmpire.UI
                 AudioManager.Instance?.PlayUpgrade();
                 SaveManager.Instance?.SaveGame();
                 UIManager.Instance?.ShowInfoToast($"Oto Galeri Sv.{fleet.GalleryLevel} oldu!");
+                CloseGallery();
+                CourierEmpire.Progression.MapManager.FocusAndAnimateBusinessInWorld("biz_vehicle_gallery");
                 RefreshGallery();
             }
         }
@@ -315,6 +392,7 @@ namespace CourierEmpire.UI
         {
             var fleet = FleetManager.Instance;
             if (fleet == null) return;
+            RefreshGalleryCompanySelector();
 
             if (txtHeaderLevelInfo != null)
             {
@@ -384,12 +462,13 @@ namespace CourierEmpire.UI
 
                 if (slot.statsText != null)
                 {
+                    string idealCargo = Delivery.DeliveryManager.GetIdealCargoLabelForTier(i);
                     string fuelInfo = cfg.fuelTankLitres <= 0.1f
-                        ? "Yakıt: Yok (Elektrikli/Pedal)"
-                        : $"Depo: {cfg.fuelTankLitres:0}L ({cfg.fuelConsumptionPerKm:0.0}L/km)";
+                        ? "Elektrikli"
+                        : $"{cfg.fuelTankLitres:0}L";
                     slot.statsText.text =
-                        $"Hız: {cfg.speedMultiplier:0.00}x  •  Kazanç: {cfg.rewardMultiplier:0.00}x  •  Kapasite: {cfg.cargoCapacityKg:N0} kg\n" +
-                        $"{fuelInfo}  •  Bakım: ₺{cfg.maintenanceCostPerMinute:N0}/dk  •  {cfg.usageAreaTR}";
+                        $"İdeal: {idealCargo}  •  Hız: {cfg.speedMultiplier:0.00}x  •  Kazanç: {cfg.rewardMultiplier:0.00}x\n" +
+                        $"Yakıt: {fuelInfo}";
                 }
 
                 bool isFleetFull = unlocked && fleet.TotalOwnedVehicles >= fleet.MaxVehicleSlots;
@@ -418,6 +497,65 @@ namespace CourierEmpire.UI
                         ? UIPalette.SlateDark
                         : new Color(0.16f, 0.21f, 0.29f, 0.92f);
                 }
+            }
+        }
+
+        private Transform _companySelectorRow;
+
+        private void BuildGalleryCompanySelector(Transform parent)
+        {
+            if (parent == null || parent.Find("Gallery_CompanySelector") != null) return;
+            GameObject row = new GameObject("Gallery_CompanySelector", typeof(RectTransform));
+            row.transform.SetParent(parent, false);
+            RectTransform rt = row.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.02f, 0.720f);
+            rt.anchorMax = new Vector2(0.98f, 0.774f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            HorizontalLayoutGroup hl = row.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 6f;
+            hl.childControlWidth = true;
+            hl.childControlHeight = true;
+            hl.childForceExpandWidth = true;
+            hl.childForceExpandHeight = true;
+            _companySelectorRow = row.transform;
+            RefreshGalleryCompanySelector();
+        }
+
+        private void RefreshGalleryCompanySelector()
+        {
+            if (_companySelectorRow == null) return;
+            for (int i = _companySelectorRow.childCount - 1; i >= 0; i--)
+                Destroy(_companySelectorRow.GetChild(i).gameObject);
+
+            var fleet = FleetManager.Instance;
+            var regMgr = Regions.RegionManager.Instance;
+            if (fleet == null || regMgr == null || regMgr.Regions == null) return;
+
+            string activeCompId = string.IsNullOrEmpty(fleet.ActivePurchaseCompanyId) ? "reg_kucuk_mahalle" : fleet.ActivePurchaseCompanyId;
+            for (int i = 0; i < regMgr.Regions.Count; i++)
+            {
+                var r = regMgr.Regions[i];
+                if (r == null || !r.isUnlocked) continue;
+                string compId = r.regionId;
+                bool selected = compId == activeCompId;
+                string shortName = string.IsNullOrEmpty(r.regionName) ? $"Şirket {i + 1}" : r.regionName.Split(' ')[0];
+
+                Color bg = selected ? new Color(0.129f, 0.588f, 0.953f, 1f) : new Color(0.106f, 0.212f, 0.365f, 0.95f);
+                Image chip = UIStyleHelper.CreatePanel(_companySelectorRow, $"Comp_{compId}", bg, UIKenneySkin.ButtonFlat, Vector2.zero, Vector2.one, true);
+                chip.pixelsPerUnitMultiplier = 1.2f;
+                UIStyleHelper.CreateLabel(chip.transform, "Lbl", $"{shortName} Lojistik", 17, 22, new Color(1f, 1f, 0.941f, 1f),
+                    TextAnchor.MiddleCenter, new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f), UIFontWeight.Regular);
+
+                Button btn = chip.gameObject.AddComponent<Button>();
+                btn.targetGraphic = chip;
+                btn.onClick.AddListener(() =>
+                {
+                    Audio.AudioManager.Instance?.PlayClick();
+                    if (FleetManager.Instance != null)
+                        FleetManager.Instance.ActivePurchaseCompanyId = compId;
+                    RefreshGalleryCompanySelector();
+                });
             }
         }
     }

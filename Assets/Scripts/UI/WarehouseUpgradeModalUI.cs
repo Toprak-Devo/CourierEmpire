@@ -339,7 +339,9 @@ namespace CourierEmpire.UI
                 SaveManager.Instance?.SaveGame();
                 UIManager.Instance?.RefreshAllUI();
                 UIManager.Instance?.ShowToast($"Depo Sv.{wh.WarehouseLevel} oldu! Kapasite: {wh.MaxCourierCapacity} Araç, {wh.MaxDriverCapacity} Şoför", isWarning: false);
-                Refresh();
+                Close();
+                UIManager.Instance?.SwitchTab(GameTab.Home);
+                CourierEmpire.Progression.MapManager.FocusAndAnimateBusinessInWorld("biz_depot");
             }
         }
     }

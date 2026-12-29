@@ -24,9 +24,9 @@ namespace CourierEmpire.Regions
         [SerializeField] private List<DeliveryRegionData> regions = new List<DeliveryRegionData>()
         {
             new DeliveryRegionData { regionId = "reg_center", regionName = "Merkez Mahallesi", requiredWarehouseLevel = 1, unlockCost = 0, incomeBonusMultiplier = 1.00f, isUnlocked = true },
-            new DeliveryRegionData { regionId = "reg_sanayi", regionName = "Sanayi Bolgesi", requiredWarehouseLevel = 2, unlockCost = 2200, incomeBonusMultiplier = 1.25f, isUnlocked = false },
-            new DeliveryRegionData { regionId = "reg_liman", regionName = "Liman Terminali", requiredWarehouseLevel = 3, unlockCost = 5500, incomeBonusMultiplier = 1.40f, isUnlocked = false },
-            new DeliveryRegionData { regionId = "reg_havalimani", regionName = "Kargo Havalimani", requiredWarehouseLevel = 4, unlockCost = 14000, incomeBonusMultiplier = 1.65f, isUnlocked = false }
+            new DeliveryRegionData { regionId = "reg_sanayi", regionName = "Sanayi Bolgesi", requiredWarehouseLevel = 2, unlockCost = 75000, incomeBonusMultiplier = 1.25f, isUnlocked = false },
+            new DeliveryRegionData { regionId = "reg_liman", regionName = "Liman Terminali", requiredWarehouseLevel = 3, unlockCost = 220000, incomeBonusMultiplier = 1.40f, isUnlocked = false },
+            new DeliveryRegionData { regionId = "reg_havalimani", regionName = "Kargo Havalimani", requiredWarehouseLevel = 4, unlockCost = 550000, incomeBonusMultiplier = 1.65f, isUnlocked = false }
         };
 
         public IReadOnlyList<DeliveryRegionData> Regions => regions;
@@ -118,6 +118,31 @@ namespace CourierEmpire.Regions
                 if (r != null && r.isUnlocked) ids.Add(r.regionId);
             }
             return ids;
+        }
+
+        public DeliveryRegionData EnsureRegionEntry(string regionId, string regionName, int reqWarehouseLevel, double unlockCost, float incomeMult, bool starterUnlocked)
+        {
+            if (regions == null) regions = new List<DeliveryRegionData>();
+            for (int i = 0; i < regions.Count; i++)
+            {
+                if (regions[i] != null && regions[i].regionId == regionId)
+                {
+                    if (!starterUnlocked && regions[i].unlockCost < unlockCost)
+                        regions[i].unlockCost = unlockCost;
+                    return regions[i];
+                }
+            }
+            var created = new DeliveryRegionData
+            {
+                regionId = regionId,
+                regionName = regionName,
+                requiredWarehouseLevel = Mathf.Max(1, reqWarehouseLevel),
+                unlockCost = starterUnlocked ? 0 : System.Math.Max(5000, unlockCost),
+                incomeBonusMultiplier = Mathf.Max(1f, incomeMult),
+                isUnlocked = starterUnlocked
+            };
+            regions.Add(created);
+            return created;
         }
 
         public bool CanUnlockRegion(DeliveryRegionData target, out string lockReason)

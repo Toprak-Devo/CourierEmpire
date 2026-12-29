@@ -161,7 +161,7 @@ namespace CourierEmpire.CarWash
             return true;
         }
 
-        public bool AssignWorkerToBay(int workerId, int bayId, bool notify = true)
+        public bool AssignWorkerToBay(int workerId, int bayId, bool notify = true, bool allowReassign = false)
         {
             CarWashBayData targetBay = GetBay(bayId);
             CarWashWorkerUnit worker = GetWorkerById(workerId);
@@ -172,6 +172,8 @@ namespace CourierEmpire.CarWash
 
             if (worker.assignedBayId >= 0 && worker.assignedBayId != bayId)
             {
+                if (!allowReassign)
+                    return false;
                 UnassignWorkerFromBay(worker.assignedBayId, notify: false);
             }
 

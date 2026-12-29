@@ -63,13 +63,13 @@ namespace CourierEmpire.UI
             anim.PlayPulse(duration);
         }
 
-        public void PlayOpen(float duration = 0.18f)
+        public void PlayOpen(float duration = 0.20f)
         {
             EnsureSetup();
-            _duration = Mathf.Max(0.06f, duration);
+            _duration = Mathf.Max(0.08f, duration);
             _elapsed = 0f;
             _state = AnimState.Opening;
-            transform.localScale = _baseScale * 0.92f;
+            transform.localScale = _baseScale * 0.90f;
             if (_group != null)
             {
                 _group.alpha = 0f;
@@ -78,10 +78,10 @@ namespace CourierEmpire.UI
             }
         }
 
-        public void PlayClose(float duration = 0.12f)
+        public void PlayClose(float duration = 0.14f)
         {
             EnsureSetup();
-            _duration = Mathf.Max(0.05f, duration);
+            _duration = Mathf.Max(0.06f, duration);
             _elapsed = 0f;
             _state = AnimState.Closing;
             if (_group != null)
@@ -108,14 +108,14 @@ namespace CourierEmpire.UI
 
             if (_state == AnimState.Opening)
             {
-                // Yumusak EaseOutBack (hafif esnek acilis)
-                float c1 = 1.35f;
+                // Yumusak spring EaseOutBack (dengeli yaylanma + net gorunurluk)
+                float c1 = 1.65f;
                 float c3 = c1 + 1f;
                 float tm1 = t - 1f;
                 float scaleEase = 1f + c3 * tm1 * tm1 * tm1 + c1 * tm1 * tm1;
                 float alphaEase = 1f - Mathf.Pow(1f - t, 3f);
 
-                transform.localScale = _baseScale * Mathf.LerpUnclamped(0.92f, 1.0f, scaleEase);
+                transform.localScale = _baseScale * Mathf.LerpUnclamped(0.90f, 1.0f, scaleEase);
                 if (_group != null) _group.alpha = alphaEase;
 
                 if (t >= 1f)
@@ -128,7 +128,7 @@ namespace CourierEmpire.UI
             else if (_state == AnimState.Closing)
             {
                 float eased = t * t;
-                transform.localScale = _baseScale * Mathf.Lerp(1.0f, 0.94f, eased);
+                transform.localScale = _baseScale * Mathf.Lerp(1.0f, 0.92f, eased);
                 if (_group != null) _group.alpha = 1f - eased;
 
                 if (t >= 1f)

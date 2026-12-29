@@ -29,9 +29,9 @@ namespace CourierEmpire.UI
         private ModernStatCardHandle _statSatisfaction;
         private ModernStatCardHandle _statFuelPrice;
 
-        private readonly Button[] _tabButtons = new Button[4];
-        private readonly Image[] _tabBgs = new Image[4];
-        private readonly Text[] _tabLabels = new Text[4];
+        private readonly Button[] _tabButtons = new Button[3];
+        private readonly Image[] _tabBgs = new Image[3];
+        private readonly Text[] _tabLabels = new Text[3];
         private int _activeTab;
         private float _liveRefreshTimer;
 
@@ -58,7 +58,7 @@ namespace CourierEmpire.UI
         private Text _offlineValStaffMaint;
         private Text _offlineValInsurance;
 
-        private static readonly string[] TabTitles = { "OPERASYON", "SÖZLEŞME", "REKABET", "HEDEFLER" };
+        private static readonly string[] TabTitles = { "OPERASYON", "SÖZLEŞME", "HEDEFLER" };
 
         private void Awake()
         {
@@ -196,15 +196,16 @@ namespace CourierEmpire.UI
 
             Sprite sheetSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _cardSprite;
             Image card = UIStyleHelper.CreatePanel(
-                rootOverlay.transform, "HubCard", new Color(0.141f, 0.271f, 0.431f, 1f), sheetSpr,
+                rootOverlay.transform, "HubCard", DesignSystem.ColorTokens.Background.Main, sheetSpr,
                 new Vector2(0.025f, 0.045f), new Vector2(0.975f, 0.955f), true);
-            UIKenneySkin.AddModalBorderOverlay(card.transform, new Color(0.627f, 0.878f, 0.937f, 0.35f));
+            card.pixelsPerUnitMultiplier = 1.15f;
+            // Sikisik cerceve kaldirildi — Pampas uzerinde ferah tam genislik gorunum
 
             // 1. Modern Koyu Lacivert Baslik
             ModernUIKit.CreateModernHeader(
                 card.transform,
-                "ŞİRKET YÖNETİMİ",
-                "Operasyon, Sözleşme ve Filo Merkezi",
+                "ŞİRKET",
+                "Operasyon • Sözleşme • Hedefler",
                 "company",
                 _closeSprite,
                 () => { AudioManager.Instance?.PlayClick(); CloseHub(); },
@@ -247,9 +248,9 @@ namespace CourierEmpire.UI
                 });
             }
 
-            // 3b. Kurumsal Ilanlar (B2B) Hizli Erisim Butonu (Profil'den tasindi)
+            // 3b. Kurumsal Ilanlar (B2B) — 2. El Ticaret artik alt menude
             Button btnCorporate = ModernUIKit.CreateModernButton(
-                card.transform, "Btn_Company_Corporate", "KURUMSAL İLANLAR (B2B SÖZLEŞMELER)",
+                card.transform, "Btn_Company_Corporate", "KURUMSAL İLANLAR",
                 ModernButtonVariant.Upgrade,
                 new Vector2(0.02f, 0.676f), new Vector2(0.98f, 0.732f),
                 out _, "company", true, 13, 18);
@@ -311,8 +312,7 @@ namespace CourierEmpire.UI
             {
                 case 0: y = BuildOperationsTab(y); break;
                 case 1: y = BuildContractsTab(y); break;
-                case 2: y = BuildCompetitionTab(y); break;
-                case 3: y = BuildGoalsTab(y); break;
+                case 2: y = BuildGoalsTab(y); break;
             }
 
             if (_scrollContent != null)
@@ -343,7 +343,7 @@ namespace CourierEmpire.UI
 
             UIStyleHelper.CreateLabel(
                 go.transform, "Txt", title,
-                18, 23, ModernPalette.HeaderNavy,
+                18, 23, DesignSystem.ColorTokens.Text.Primary,
                 TextAnchor.MiddleLeft, new Vector2(0.032f, 0.04f), new Vector2(0.98f, 0.96f));
 
             _dynamicObjects.Add(go);
@@ -568,7 +568,7 @@ namespace CourierEmpire.UI
 
                     UIStyleHelper.CreateLabel(
                         vCard.transform, "Sub",
-                        $"{fuelTxt}  •  Sigorta: {CompanySimulationManager.GetInsuranceLabel(curIns)} (₺{CompanySimulationManager.GetInsurancePremiumPerMinute(curIns):0}/dk)",
+                        $"{fuelTxt}  •  Ömür: %{v.lifespanPercent:0}  •  Sigorta: {CompanySimulationManager.GetInsuranceLabel(curIns)}",
                         15, 19, ModernPalette.TextMuted,
                         TextAnchor.MiddleLeft, new Vector2(0.03f, 0.48f), new Vector2(0.97f, 0.67f));
 

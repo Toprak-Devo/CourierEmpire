@@ -1,18 +1,18 @@
 fileFormatVersion: 2
-guid: c18e6afbc1233a444ab7f73ce0651851
+guid: 6f5fcf924b0ccfb42bfd476e77f09c38
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
-  fontSize: 48
+  fontSize: 64
   forceTextureCase: -2
   characterSpacing: 0
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Inter
+  - Nunito
   fallbackFontReferences: []
   customCharacters: 
-  fontRenderingMode: 0
+  fontRenderingMode: 1
   ascentCalculationMode: 1
   useLegacyBoundsCalculation: 0
   shouldRoundAdvanceValue: 1

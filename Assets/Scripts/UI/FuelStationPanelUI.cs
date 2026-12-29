@@ -236,7 +236,9 @@ namespace CourierEmpire.UI
             {
                 SaveManager.Instance?.SaveGame();
                 UIManager.Instance?.ShowInfoToast($"Benzin İstasyonu Sv.{fs.StationLevel} oldu! (Yakıt -%{fs.FuelDiscountPercent:0.#})");
-                RefreshView();
+                CloseFuelStation();
+                MapManager.FocusAndAnimateBusinessInWorld("biz_fuel_station");
+                return;
             }
             else
             {

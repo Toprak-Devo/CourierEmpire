@@ -291,6 +291,43 @@ namespace CourierEmpire.UI
             // Tamamlananlar (once odulu hazir olanlar, sonra tamamlanip alinanlar) en ustte gosterilir
             _sortedTabGoals.Sort(CompareGoalsCompletedFirst);
 
+            // Birden fazla odulu hazir gorev varsa en uste toplu "TUMUNU AL" butonu ekle
+            int readyInTab = targetPeriod == GoalPeriod.Daily ? dailyReady : weeklyReady;
+            if (readyInTab >= 2 && _scrollContent != null)
+            {
+                Button btnClaimAll = ModernUIKit.CreateModernButton(
+                    _scrollContent, "Btn_ClaimAll_Goals", $"TÜMÜNÜ AL ({readyInTab})",
+                    ModernButtonVariant.Repair,
+                    new Vector2(0.02f, 1f), new Vector2(0.98f, 1f),
+                    out _, "gift", true, 15, 20);
+                RectTransform caRt = btnClaimAll.GetComponent<RectTransform>();
+                caRt.pivot = new Vector2(0.5f, 1f);
+                caRt.anchoredPosition = new Vector2(0f, y);
+                caRt.sizeDelta = new Vector2(0f, 64f);
+                _dynamicObjects.Add(btnClaimAll.gameObject);
+                btnClaimAll.onClick.AddListener(() =>
+                {
+                    int claimed = 0;
+                    for (int k = 0; k < _sortedTabGoals.Count; k++)
+                    {
+                        var goal = _sortedTabGoals[k];
+                        if (goal != null && !goal.isClaimed && goal.currentValue >= goal.targetValue)
+                        {
+                            if (ret.TryClaimGoal(goal.goalId, out _)) claimed++;
+                        }
+                    }
+                    if (claimed > 0)
+                    {
+                        AudioManager.Instance?.PlayApplause();
+                        SaveManager.Instance?.SaveGame();
+                        UIManager.Instance?.RefreshAllUI();
+                        UIManager.Instance?.ShowToast($"{claimed} görevin ödülü topluca alındı!", isWarning: false);
+                        RefreshContent();
+                    }
+                });
+                y -= 76f;
+            }
+
             for (int i = 0; i < _sortedTabGoals.Count; i++)
             {
                 var g = _sortedTabGoals[i];

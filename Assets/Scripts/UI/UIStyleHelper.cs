@@ -52,29 +52,29 @@ namespace CourierEmpire.UI
     /// </summary>
     public static class UIPalette
     {
-        public static readonly Color Primary        = new Color(0.051f, 0.580f, 0.533f, 1f);  // #0D9488 Petrol Turkuaz
-        public static readonly Color PrimaryDark    = new Color(0.043f, 0.420f, 0.392f, 1f);  // #0B6B64 Koyu Petrol
-        public static readonly Color PrimaryLight   = new Color(0.078f, 0.722f, 0.651f, 1f);  // #14B8A6 Canli Turkuaz
-        public static readonly Color Secondary      = new Color(0.961f, 0.520f, 0.043f, 1f);  // #F5850B Sicak Turuncu
-        public static readonly Color SecondaryDark  = new Color(0.761f, 0.376f, 0.031f, 1f);  // #C26008 Koyu Turuncu
-        public static readonly Color Success        = new Color(0.086f, 0.639f, 0.290f, 1f);  // #16A34A Yumusak Yesil
-        public static readonly Color Info           = new Color(0.008f, 0.518f, 0.780f, 1f);  // #0284C7 Temiz Mavi
-        public static readonly Color Gem            = new Color(0.486f, 0.227f, 0.929f, 1f);  // #7C3AED Elmas Mor
-        public static readonly Color Danger         = new Color(0.863f, 0.149f, 0.149f, 1f);  // #DC2626 Kontrollu Kirmizi
-        public static readonly Color SlateDark      = new Color(0.118f, 0.161f, 0.231f, 1f);  // #1E293B Koyu Lacivert
-        public static readonly Color SlateInactive  = new Color(0.200f, 0.255f, 0.333f, 1f);  // #334155 Pasif Sekme
-        public static readonly Color NavInactiveTxt = new Color(0.278f, 0.333f, 0.412f, 1f);  // #475569 Alt Bar Pasif
-        public static readonly Color Disabled       = new Color(0.580f, 0.639f, 0.722f, 1f);  // #94A3B8 Devre Disi
-        public static readonly Color SurfaceCream   = new Color(0.953f, 0.961f, 0.976f, 0.84f); // Yari Seffaf Buzlu Panel (%84)
-        public static readonly Color NavBarGlass    = new Color(0.973f, 0.980f, 0.988f, 0.88f); // Alt Bar Yari Seffaf (%88)
-        public static readonly Color HudPillGlass   = new Color(0.973f, 0.980f, 0.988f, 0.86f); // Ust HUD Yari Seffaf (%86)
-        public static readonly Color CardWhite      = new Color(1.000f, 1.000f, 1.000f, 0.90f); // Ferah Beyaz Kart (%90)
-        public static readonly Color CardMint       = new Color(0.910f, 0.992f, 0.953f, 0.90f); // Aktif Yesil Kart (%90)
-        public static readonly Color CardWarm       = new Color(1.000f, 0.976f, 0.906f, 0.90f); // Sicak Kart (%90)
-        public static readonly Color ScrollSoftBg   = new Color(0.059f, 0.090f, 0.165f, 0.06f); // Hafif Liste Alani
-        public static readonly Color ModalScrim     = new Color(0.059f, 0.090f, 0.165f, 0.62f); // Karartma
-        public static readonly Color TextDark       = new Color(0.059f, 0.090f, 0.165f, 1f);  // #0F172A Baslik
-        public static readonly Color TextBody       = new Color(0.200f, 0.255f, 0.333f, 1f);  // #334155 Govde
+        public static readonly Color Primary        = CourierEmpire.UI.DesignSystem.ColorTokens.Brand.Primary;         // #3282F6
+        public static readonly Color PrimaryDark    = CourierEmpire.UI.DesignSystem.ColorTokens.Button.PrimaryPressed; // #2563EB
+        public static readonly Color PrimaryLight   = CourierEmpire.UI.DesignSystem.ColorTokens.State.Info;            // #06B6D4
+        public static readonly Color Secondary      = CourierEmpire.UI.DesignSystem.ColorTokens.Brand.Accent;          // #F59E0B
+        public static readonly Color SecondaryDark  = CourierEmpire.UI.DesignSystem.ColorTokens.State.Warning;         // #F97316
+        public static readonly Color Success        = CourierEmpire.UI.DesignSystem.ColorTokens.State.Success;         // #22C55E
+        public static readonly Color Info           = CourierEmpire.UI.DesignSystem.ColorTokens.State.Info;            // #06B6D4
+        public static readonly Color Gem            = CourierEmpire.UI.DesignSystem.ColorTokens.Brand.Primary;         // #3282F6
+        public static readonly Color Danger         = CourierEmpire.UI.DesignSystem.ColorTokens.State.Error;           // #EF4444
+        public static readonly Color SlateDark      = CourierEmpire.UI.DesignSystem.ColorTokens.Text.Primary;          // #1F2937
+        public static readonly Color SlateInactive  = CourierEmpire.UI.DesignSystem.ColorTokens.Text.Secondary;        // #64748B
+        public static readonly Color NavInactiveTxt = CourierEmpire.UI.DesignSystem.ColorTokens.Text.Secondary;        // #64748B
+        public static readonly Color Disabled       = CourierEmpire.UI.DesignSystem.ColorTokens.Text.Disabled;         // #9CA3AF
+        public static readonly Color SurfaceCream   = CourierEmpire.UI.DesignSystem.ColorTokens.Background.Main;       // #F5F7FA
+        public static readonly Color NavBarGlass    = CourierEmpire.UI.DesignSystem.ColorTokens.Surface.Primary;       // #FFFFFF
+        public static readonly Color HudPillGlass   = CourierEmpire.UI.DesignSystem.ColorTokens.Surface.Primary;       // #FFFFFF
+        public static readonly Color CardWhite      = CourierEmpire.UI.DesignSystem.ColorTokens.Surface.Card;          // #FFFFFF
+        public static readonly Color CardMint       = CourierEmpire.UI.DesignSystem.ColorTokens.Hex("#ECFDF5");
+        public static readonly Color CardWarm       = CourierEmpire.UI.DesignSystem.ColorTokens.Hex("#FFFBEB");
+        public static readonly Color ScrollSoftBg   = CourierEmpire.UI.DesignSystem.ColorTokens.Background.Main;       // #F5F7FA
+        public static readonly Color ModalScrim     = CourierEmpire.UI.DesignSystem.ColorTokens.Background.Overlay;    // #00000040
+        public static readonly Color TextDark       = CourierEmpire.UI.DesignSystem.ColorTokens.Text.Primary;          // #1F2937
+        public static readonly Color TextBody       = CourierEmpire.UI.DesignSystem.ColorTokens.Text.Secondary;        // #64748B
     }
 
     /// <summary>

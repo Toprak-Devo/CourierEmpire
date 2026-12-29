@@ -1,47 +1,47 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using CourierEmpire.UI.DesignSystem;
 
 namespace CourierEmpire.UI
 {
     public enum ModernButtonVariant
     {
-        Primary = 0,   // Turkuaz / Ana islem
+        Primary = 0,   // Mavi / Ana islem
         Upgrade = 1,   // Mavi / Yukseltme
-        Repair = 2,    // Yesil / Tamir & Onay
-        Secondary = 3, // Acik gri / Ikincil islem
+        Repair = 2,    // Yesil / Onay & Satin alma
+        Secondary = 3, // Acik yuzey / Ikincil islem
         Danger = 4,    // Kirmizi / Tehlikeli islem
         Disabled = 5   // Pasif
     }
 
     /// <summary>
-    /// Sirket Yonetimi ve Tamir Atolyesi icin ortak modern mobil tycoon renk paleti.
+    /// Tum ekranlar icin merkezi renk koprusu (ColorTokens tek dogru kaynak).
     /// </summary>
     public static class ModernPalette
     {
-        // Classic Material Blue + Deep Ocean + Cyber Cyan + Muted Slate birlesik mavi tema
-        public static readonly Color HeaderNavy = new Color(0.075f, 0.106f, 0.169f, 1f);      // #131B2B Deep Ocean
-        public static readonly Color HeaderNavyMid = new Color(0.051f, 0.278f, 0.631f, 1f);   // #0D47A1 Classic Material Blue
-        public static readonly Color PrimaryTeal = new Color(0.000f, 0.353f, 0.612f, 1f);     // #005A9C Cyber Blue
-        public static readonly Color UpgradeBlue = new Color(0.129f, 0.588f, 0.953f, 1f);     // #2196F3 Material Blue
-        public static readonly Color RepairGreen = new Color(0.145f, 0.675f, 0.455f, 1f);     // #25AC74 Uyumlu Yesil
-        public static readonly Color WarningOrange = new Color(0.949f, 0.463f, 0.369f, 1f);   // #F2765E Warm Accent CTA
-        public static readonly Color AmberGold = new Color(0.961f, 0.722f, 0.180f, 1f);       // #F5B82E Itibar Altin
-        public static readonly Color DangerRed = new Color(0.890f, 0.235f, 0.265f, 1f);       // #E33C44 Kirmizi
-        public static readonly Color SecondaryGray = new Color(0.192f, 0.357f, 0.549f, 1f);   // #315B8C Muted Slate
-        public static readonly Color DisabledGray = new Color(0.184f, 0.290f, 0.388f, 0.85f); // #2F4A63 Pasif Mavi
+        public static readonly Color HeaderNavy    = ColorTokens.Brand.Primary;        // #3282F6 Primary Blue
+        public static readonly Color HeaderNavyMid = ColorTokens.Button.PrimaryPressed;// #2563EB Pressed Blue
+        public static readonly Color PrimaryTeal   = ColorTokens.Brand.Primary;        // #3282F6
+        public static readonly Color UpgradeBlue   = ColorTokens.Brand.Primary;        // #3282F6
+        public static readonly Color RepairGreen   = ColorTokens.Brand.Secondary;      // #10B981 Secondary Green
+        public static readonly Color WarningOrange = ColorTokens.State.Warning;        // #F97316 Warning Orange
+        public static readonly Color AmberGold     = ColorTokens.Brand.Accent;         // #F59E0B Accent Orange
+        public static readonly Color DangerRed     = ColorTokens.State.Error;          // #EF4444 Danger Red
+        public static readonly Color SecondaryGray = ColorTokens.Text.Secondary;       // #64748B Secondary Text
+        public static readonly Color DisabledGray  = ColorTokens.Button.Disabled;      // #CBD5E1 Disabled
 
-        public static readonly Color SurfaceBg = new Color(0.106f, 0.212f, 0.365f, 1f);       // #1B365D Ana Menu Mavi Zemin
-        public static readonly Color CardWhite = new Color(0.184f, 0.290f, 0.388f, 1f);       // #2F4A63 Kart Yuzeyi
-        public static readonly Color CardSoft = new Color(0.192f, 0.357f, 0.549f, 1f);        // #315B8C Muted Slate Kart
-        public static readonly Color CardMint = new Color(0.125f, 0.360f, 0.440f, 1f);        // Koyu Cyan/Ocean Kart
-        public static readonly Color CardWarm = new Color(0.245f, 0.290f, 0.420f, 1f);        // Slate Vurgu Kart
-        public static readonly Color TrackNeutral = new Color(0.075f, 0.106f, 0.169f, 0.92f); // #131B2B Bar Izi
-        public static readonly Color BorderSubtle = new Color(0.376f, 0.757f, 0.898f, 0.35f); // #60C1E5 Ince Cyan Kenarlik
-        public static readonly Color ShadowSoft = new Color(0.039f, 0.067f, 0.118f, 0.38f);   // Yumusak Koyu Golge
+        public static readonly Color SurfaceBg     = ColorTokens.Background.Main;      // #F5F7FA Main Background
+        public static readonly Color CardWhite     = ColorTokens.Surface.Card;         // #FFFFFF Card
+        public static readonly Color CardSoft      = ColorTokens.Background.Secondary; // #EEF2FF Secondary Surface
+        public static readonly Color CardMint      = ColorTokens.Hex("#ECFDF5");       // Soft Success Tint
+        public static readonly Color CardWarm      = ColorTokens.Hex("#FFFBEB");       // Soft Warning Tint
+        public static readonly Color TrackNeutral  = ColorTokens.Border.Default;       // #E2E8F0
+        public static readonly Color BorderSubtle  = ColorTokens.Border.Default;       // #E2E8F0
+        public static readonly Color ShadowSoft    = new Color(0.06f, 0.09f, 0.16f, 0.10f);
 
-        public static readonly Color TextInk = new Color(1.000f, 1.000f, 1.000f, 1f);         // #FFFFFF Beyaz Yazi
-        public static readonly Color TextMuted = new Color(0.812f, 0.918f, 0.878f, 1f);       // #CFEAE0 Acik Fog/Mavi
+        public static readonly Color TextInk       = ColorTokens.Text.Primary;         // #1F2937 Primary Text
+        public static readonly Color TextMuted     = ColorTokens.Text.Secondary;       // #64748B Secondary Text
     }
 
     public struct ModernProgressBarHandle
@@ -88,6 +88,7 @@ namespace CourierEmpire.UI
         {
             Sprite hdrSpr = UIKenneySkin.ButtonFlat;
             Image hdr = UIStyleHelper.CreatePanel(parent, "ModernHeader", ModernPalette.HeaderNavy, hdrSpr, anchorMin, anchorMax, false);
+            hdr.pixelsPerUnitMultiplier = 0.92f;
             AddSoftShadow(hdr.gameObject, -3f);
 
             Image iconChip = UIStyleHelper.CreatePanel(
@@ -98,20 +99,22 @@ namespace CourierEmpire.UI
             bool hasSub = !string.IsNullOrEmpty(subtitle);
             UIStyleHelper.CreateLabel(
                 hdr.transform, "Title", title,
-                22, 29, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.145f, hasSub ? 0.44f : 0.08f), new Vector2(0.84f, 0.92f));
+                19, 25, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.15f, hasSub ? 0.50f : 0.08f), new Vector2(0.84f, 0.93f), UIFontWeight.Bold);
 
             if (hasSub)
             {
                 UIStyleHelper.CreateLabel(
                     hdr.transform, "Sub", subtitle,
-                    14, 18, new Color(0.76f, 0.85f, 0.95f, 1f), TextAnchor.MiddleLeft,
-                    new Vector2(0.145f, 0.08f), new Vector2(0.84f, 0.45f));
+                    11, 15, new Color(0.627f, 0.878f, 0.937f, 1f), TextAnchor.MiddleLeft,
+                    new Vector2(0.15f, 0.08f), new Vector2(0.84f, 0.44f), UIFontWeight.Regular);
             }
 
             Button closeBtn = UIStyleHelper.CreateIconButton(
-                hdr.transform, "BtnClose", ModernPalette.DangerRed, UIKenneySkin.ButtonSquare, closeIconSprite,
+                hdr.transform, "BtnClose", ModernPalette.DangerRed, UIKenneySkin.ButtonFlat, closeIconSprite,
                 new Vector2(0.86f, 0.15f), new Vector2(0.975f, 0.85f), 0.24f);
+            Image closeImg = closeBtn.GetComponent<Image>();
+            if (closeImg != null) closeImg.pixelsPerUnitMultiplier = 1.25f;
             if (onClose != null) closeBtn.onClick.AddListener(onClose);
 
             return hdr;

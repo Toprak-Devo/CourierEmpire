@@ -157,7 +157,7 @@ namespace CourierEmpire.UI
             // Panel basligi (diger tum alt panellerle birebir ayni hizada)
             UIStyleHelper.CreateLabel(
                 transform, "Header", "OTO YIKAMA İŞLETMESİ", 24, 34,
-                UIPalette.TextDark, TextAnchor.MiddleCenter,
+                DesignSystem.ColorTokens.Text.Primary, TextAnchor.MiddleCenter,
                 new Vector2(0.10f, 0.87f), new Vector2(0.86f, 0.97f));
 
             Image topBand = UIStyleHelper.CreatePanel(
@@ -286,7 +286,8 @@ namespace CourierEmpire.UI
             if (cw.TryUpgradeBuilding())
             {
                 SaveManager.Instance?.SaveGame();
-                RefreshAll();
+                UIManager.Instance?.SwitchTab(GameTab.Home);
+                CourierEmpire.Progression.MapManager.FocusAndAnimateBusinessInWorld("biz_car_wash");
                 return;
             }
 
@@ -675,19 +676,97 @@ namespace CourierEmpire.UI
                 CarWashWorkerUnit w = cw.Workers[i];
                 int capturedWId = w.workerId;
                 bool alreadyHere = w.assignedBayId == _pickerTargetBayId;
+                bool workingElsewhere = w.IsWorking && !alreadyHere;
+                int oldBayId = w.assignedBayId;
+                string wName = w.workerName;
 
                 BindCard(_pickerPool, _staffPickerContent, count++, rowH, gap,
-                    alreadyHere ? new Color(0.84f, 0.96f, 0.89f, 0.97f) : new Color(0.96f, 0.97f, 0.99f, 0.97f), null,
+                    alreadyHere ? new Color(0.84f, 0.96f, 0.89f, 0.97f) : (workingElsewhere ? new Color(1f, 0.97f, 0.90f, 0.98f) : new Color(0.96f, 0.97f, 0.99f, 0.97f)), null,
                     $"{w.workerName} • Sv.{w.level} (Hız {w.baseSpeedBonus:0.00}x)",
-                    alreadyHere ? "Bu peronda çalışıyor" : (w.IsWorking ? $"Peron #{w.assignedBayId}'de Çalışıyor" : "Boşta Yıkama İşçisi"),
+                    alreadyHere ? "Bu peronda çalışıyor" : (workingElsewhere ? $"Peron #{oldBayId}'de Çalışıyor (Onay Gerekir)" : "Boşta Yıkama İşçisi"),
                     false, 0f, "",
-                    alreadyHere ? "SEÇİLİ" : "PERONA\nATA", alreadyHere ? ColGreen : ColBlue, !alreadyHere,
-                    () => { if (CarWashManager.Instance.AssignWorkerToBay(capturedWId, _pickerTargetBayId)) { AudioManager.Instance?.PlayClick(); SaveManager.Instance?.SaveGame(); _staffPickerOverlay.SetActive(false); } },
+                    alreadyHere ? "SEÇİLİ" : (workingElsewhere ? "TAŞI\n(ONAY)" : "PERONA\nATA"),
+                    alreadyHere ? ColGreen : (workingElsewhere ? ColOrange : ColBlue),
+                    !alreadyHere,
+                    () =>
+                    {
+                        if (workingElsewhere)
+                        {
+                            ShowReassignWorkerConfirm(capturedWId, wName, oldBayId, _pickerTargetBayId);
+                            return;
+                        }
+                        if (CarWashManager.Instance.AssignWorkerToBay(capturedWId, _pickerTargetBayId, notify: true, allowReassign: false))
+                        {
+                            AudioManager.Instance?.PlayClick();
+                            SaveManager.Instance?.SaveGame();
+                            _staffPickerOverlay.SetActive(false);
+                        }
+                    },
                     "", ColDisabled, false, null);
             }
 
             for (int i = count; i < _pickerPool.Count; i++) _pickerPool[i].Root.SetActive(false);
             _staffPickerContent.sizeDelta = new Vector2(0f, Mathf.Max(220f, count * (rowH + gap) + 12f));
+        }
+
+        private GameObject _reassignConfirmOverlay;
+
+        private void ShowReassignWorkerConfirm(int workerId, string workerName, int oldBayId, int targetBayId)
+        {
+            if (_reassignConfirmOverlay != null)
+            {
+                Destroy(_reassignConfirmOverlay);
+                _reassignConfirmOverlay = null;
+            }
+
+            Image scrim = UIStyleHelper.CreatePanel(
+                transform, "Reassign_Worker_Confirm", new Color(0f, 0f, 0f, 0.45f), null,
+                Vector2.zero, Vector2.one, true);
+            Image card = UIStyleHelper.CreatePanel(
+                scrim.transform, "ConfirmCard", DesignSystem.ColorTokens.Surface.Card, _cardSprite,
+                new Vector2(0.08f, 0.36f), new Vector2(0.92f, 0.64f), true);
+
+            UIStyleHelper.CreateLabel(
+                card.transform, "Title", "İŞÇİ DEĞİŞİKLİĞİ ONAYI", 18, 24,
+                DesignSystem.ColorTokens.Text.Primary, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.94f), UIFontWeight.SemiBold);
+
+            UIStyleHelper.CreateLabel(
+                card.transform, "Msg",
+                $"{workerName} şu an Peron #{oldBayId}'de çalışıyor.\nPeron #{targetBayId}'ye taşımak istiyor musun?",
+                14, 18, DesignSystem.ColorTokens.Text.Secondary, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.70f), UIFontWeight.Regular);
+
+            Button btnCancel = UIStyleHelper.CreateButton(
+                card.transform, "Btn_Cancel", "İPTAL",
+                ColDisabled, _cardSprite,
+                new Vector2(0.06f, 0.08f), new Vector2(0.47f, 0.28f), out _, 15, 19);
+            btnCancel.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                if (_reassignConfirmOverlay != null) Destroy(_reassignConfirmOverlay);
+                _reassignConfirmOverlay = null;
+            });
+
+            Button btnOk = UIStyleHelper.CreateButton(
+                card.transform, "Btn_ConfirmMove", "EVET, TAŞI",
+                ColOrange, _cardSprite,
+                new Vector2(0.53f, 0.08f), new Vector2(0.94f, 0.28f), out _, 15, 19);
+            btnOk.onClick.AddListener(() =>
+            {
+                if (CarWashManager.Instance != null &&
+                    CarWashManager.Instance.AssignWorkerToBay(workerId, targetBayId, notify: true, allowReassign: true))
+                {
+                    AudioManager.Instance?.PlayClick();
+                    SaveManager.Instance?.SaveGame();
+                    if (_staffPickerOverlay != null) _staffPickerOverlay.SetActive(false);
+                }
+                if (_reassignConfirmOverlay != null) Destroy(_reassignConfirmOverlay);
+                _reassignConfirmOverlay = null;
+            });
+
+            _reassignConfirmOverlay = scrim.gameObject;
+            _reassignConfirmOverlay.transform.SetAsLastSibling();
         }
 
         private void BindCard(

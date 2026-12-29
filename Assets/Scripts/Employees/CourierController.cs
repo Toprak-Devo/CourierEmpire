@@ -884,34 +884,41 @@ namespace CourierEmpire.Employees
         {
             FlushDirtAccumulation();
 
-            if (_currentOrder != null)
+            DeliveryOrder order = _currentOrder;
+            if (order != null)
             {
                 bool isLateFromTraffic = _trafficDelaySeconds >= TRAFFIC_PENALTY_THRESHOLD_SECONDS;
-                bool isUrgent = _currentOrder.isUrgent;
-                bool urgentExpired = isUrgent && _orderElapsedSeconds > _currentOrder.urgentTimeLimit;
+                bool isUrgent = order.isUrgent;
+                bool urgentExpired = isUrgent && _orderElapsedSeconds > order.urgentTimeLimit;
                 bool urgentOnTime = isUrgent && !urgentExpired && !isLateFromTraffic;
 
                 bool isDamaged = false;
                 double rewardEarned = 0;
 
-                if (CompanySimulationManager.Instance != null && FleetManager.Instance != null && !string.IsNullOrEmpty(_boundVehicleUnitId))
+                int vehicleTierIdx = 0;
+                if (FleetManager.Instance != null && !string.IsNullOrEmpty(_boundVehicleUnitId))
                 {
                     var veh = FleetManager.Instance.GetVehicleByUnitId(_boundVehicleUnitId);
-                    var drv = _boundDriverId >= 0 ? FleetManager.Instance.GetDriverById(_boundDriverId) : null;
-                    if (CompanySimulationManager.Instance.EvaluateTripIncident(veh, drv, out isDamaged, out double _, out string incidentSummary) &&
-                        _isVisualVisible && !string.IsNullOrEmpty(incidentSummary))
+                    if (veh != null) vehicleTierIdx = veh.tierIndex;
+
+                    if (CompanySimulationManager.Instance != null)
                     {
-                        FloatingTextManager.Instance?.SpawnInfoPopup(
-                            transform.position + Vector3.up * 2.6f,
-                            incidentSummary,
-                            new Color(0.95f, 0.35f, 0.15f, 1f));
+                        var drv = _boundDriverId >= 0 ? FleetManager.Instance.GetDriverById(_boundDriverId) : null;
+                        if (CompanySimulationManager.Instance.EvaluateTripIncident(veh, drv, out isDamaged, out double _, out string incidentSummary) &&
+                            _isVisualVisible && !string.IsNullOrEmpty(incidentSummary))
+                        {
+                            FloatingTextManager.Instance?.SpawnInfoPopup(
+                                transform.position + Vector3.up * 2.6f,
+                                incidentSummary,
+                                new Color(0.95f, 0.35f, 0.15f, 1f));
+                        }
                     }
                 }
 
                 if (isLateFromTraffic)
                 {
                     // Musteri memnuniyetsizligi: kazanc yok + paket bedeli tazminati bizden kesilir!
-                    double penalty = System.Math.Max(25, System.Math.Round(_currentOrder.reward * 0.45));
+                    double penalty = System.Math.Max(25, System.Math.Round(order.reward * 0.45));
                     double charged = EconomyManager.Instance != null
                         ? EconomyManager.Instance.ChargePackagePenalty(penalty)
                         : penalty;
@@ -929,15 +936,41 @@ namespace CourierEmpire.Employees
                 {
                     if (urgentExpired)
                     {
-                        _currentOrder.reward = System.Math.Max(25, System.Math.Round(_currentOrder.reward * 0.45));
+                        order.reward = System.Math.Max(25, System.Math.Round(order.reward * 0.45));
                     }
                     else if (isDamaged)
                     {
-                        _currentOrder.reward = System.Math.Max(20, System.Math.Round(_currentOrder.reward * 0.70));
+                        order.reward = System.Math.Max(20, System.Math.Round(order.reward * 0.70));
                     }
 
-                    rewardEarned = _currentOrder.reward;
-                    DeliveryManager.Instance.CompleteOrder(_currentOrder);
+                    // Anlamli Kargo <-> Arac eslesme carpani
+                    float matchMult = DeliveryManager.GetVehicleMatchMultiplier(
+                        order.cargoType, vehicleTierIdx, out bool isPerfectMatch, out bool isMismatch);
+                    if (matchMult != 1.0f)
+                    {
+                        order.reward = System.Math.Max(20, System.Math.Round(order.reward * matchMult));
+                        if (_isVisualVisible)
+                        {
+                            string cargoLbl = DeliveryManager.GetCargoLabel(order.cargoType);
+                            if (isPerfectMatch)
+                            {
+                                FloatingTextManager.Instance?.SpawnInfoPopup(
+                                    transform.position + Vector3.up * 2.85f,
+                                    $"Uyumlu • {cargoLbl} (+%{Mathf.RoundToInt((matchMult - 1f) * 100f)})",
+                                    new Color(0.20f, 0.85f, 0.52f, 1f));
+                            }
+                            else if (isMismatch)
+                            {
+                                FloatingTextManager.Instance?.SpawnInfoPopup(
+                                    transform.position + Vector3.up * 2.85f,
+                                    $"Uygunsuz • {cargoLbl}",
+                                    new Color(0.95f, 0.55f, 0.20f, 1f));
+                            }
+                        }
+                    }
+
+                    rewardEarned = order.reward;
+                    DeliveryManager.Instance.CompleteOrder(order);
                     if (_isVisualVisible)
                     {
                         FloatingTextManager.Instance?.SpawnMoneyPopup(
@@ -949,7 +982,7 @@ namespace CourierEmpire.Employees
                 CompanySimulationManager.Instance?.RecordDeliveryOutcome(
                     _boundVehicleUnitId,
                     _boundDriverId,
-                    _currentOrder.regionId,
+                    order.regionId,
                     rewardEarned,
                     isLateFromTraffic || urgentExpired,
                     isDamaged,

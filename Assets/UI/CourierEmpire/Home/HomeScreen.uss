@@ -1,3 +1,4 @@
+@import url("../DesignTokens.uss");
 :root {
     --cream: rgb(255, 247, 232);
     --teal: rgb(32, 178, 170);

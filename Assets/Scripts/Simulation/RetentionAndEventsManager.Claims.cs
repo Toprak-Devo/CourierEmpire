@@ -65,6 +65,19 @@ namespace CourierEmpire.Simulation
             return count;
         }
 
+        public int GetPendingGoalsCount(GoalPeriod? periodFilter = null)
+        {
+            int count = 0;
+            for (int i = 0; i < _goals.Count; i++)
+            {
+                var g = _goals[i];
+                if (periodFilter.HasValue && g.period != (int)periodFilter.Value) continue;
+                if (!g.isClaimed && !_claimedGoalHistoryIds.Contains(g.goalId))
+                    count++;
+            }
+            return count;
+        }
+
         public bool TryClaimAchievement(string achievementId, out ClaimedRewardInfo rewardInfo)
         {
             rewardInfo = default;

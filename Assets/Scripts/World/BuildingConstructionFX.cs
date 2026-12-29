@@ -92,7 +92,7 @@ namespace CourierEmpire.World
                 newTr.localScale = Vector3.zero;
                 newModel.SetActive(true);
 
-                const float growDur = 1.60f;
+                const float growDur = 2.25f; // Toplam animasyon: 0.25s + 2.25s = 2.50s
                 float t = 0f;
                 bool midDustPlayed = false;
                 bool settleDustPlayed = false;

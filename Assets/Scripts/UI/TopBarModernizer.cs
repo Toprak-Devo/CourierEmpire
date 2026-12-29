@@ -197,7 +197,7 @@ namespace CourierEmpire.UI
             h.LevelText = UIStyleHelper.CreateLabel(
                 lvlBadge.transform, "Txt_Level", "Lv.1",
                 11, 16, new Color(0.08f, 0.10f, 0.16f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), UIFontWeight.Bold);
+                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), UIFontWeight.Regular);
 
             // Sirket Adi (XP barinin hemen uzerinde, genis)
             h.PlayerNameText = UIStyleHelper.CreateLabel(
@@ -241,7 +241,7 @@ namespace CourierEmpire.UI
             h.XpText = UIStyleHelper.CreateLabel(
                 xpTrack.transform, "Txt_XP", "0 / 100",
                 12, 16, ColTextWhite, TextAnchor.MiddleCenter,
-                new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.96f), UIFontWeight.Bold);
+                new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.96f), UIFontWeight.Regular);
 
             // Sag: Tek hizli aksiyon butonu (Sozlesmeler; Gorevler ve Ayarlar kaldirildi)
             h.ContractsButton = CreateActionSquare(
@@ -270,7 +270,7 @@ namespace CourierEmpire.UI
             h.MoneyText = UIStyleHelper.CreateLabel(
                 moneyPill.transform, "Txt_Money", "₺0",
                 14, 21, ColTextWhite, TextAnchor.MiddleCenter,
-                new Vector2(0.21f, 0.08f), new Vector2(0.79f, 0.92f), UIFontWeight.Bold);
+                new Vector2(0.21f, 0.08f), new Vector2(0.79f, 0.92f), UIFontWeight.Regular);
             h.AddMoneyButton = CreatePlusButton(moneyPill.transform, "Btn_AddMoney", btnSpr, onAddMoneyClick);
 
             // Genis Elmas Kapsulu
@@ -279,7 +279,7 @@ namespace CourierEmpire.UI
             h.GemsText = UIStyleHelper.CreateLabel(
                 gemPill.transform, "Txt_Gems", "0",
                 14, 21, ColTextWhite, TextAnchor.MiddleCenter,
-                new Vector2(0.21f, 0.08f), new Vector2(0.79f, 0.92f), UIFontWeight.Bold);
+                new Vector2(0.21f, 0.08f), new Vector2(0.79f, 0.92f), UIFontWeight.Regular);
             h.AddGemsButton = CreatePlusButton(gemPill.transform, "Btn_AddGems", btnSpr, onAddGemsClick);
         }
 
@@ -305,7 +305,7 @@ namespace CourierEmpire.UI
             h.ReputationText = UIStyleHelper.CreateLabel(
                 repPill.transform, "Txt_Rep", "60.0%",
                 12, 17, ColTextWhite, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.06f), new Vector2(0.82f, 0.54f), UIFontWeight.Bold);
+                new Vector2(0.28f, 0.06f), new Vector2(0.82f, 0.54f), UIFontWeight.Regular);
             h.ReputationArrow = UIKenneyIcons.PlaceIcon(repPill.transform, "up", ColAddGreen,
                 new Vector2(0.82f, 0.24f), new Vector2(0.96f, 0.76f), "ArrowUp");
             Button repBtn = repPill.gameObject.AddComponent<Button>();
@@ -325,7 +325,7 @@ namespace CourierEmpire.UI
             h.SatisfactionText = UIStyleHelper.CreateLabel(
                 satPill.transform, "Txt_Sat", "68.0%",
                 12, 17, ColTextWhite, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.06f), new Vector2(0.82f, 0.54f), UIFontWeight.Bold);
+                new Vector2(0.28f, 0.06f), new Vector2(0.82f, 0.54f), UIFontWeight.Regular);
             h.SatisfactionArrow = UIKenneyIcons.PlaceIcon(satPill.transform, "up", ColAddGreen,
                 new Vector2(0.82f, 0.24f), new Vector2(0.96f, 0.76f), "ArrowUp");
             Button satBtn = satPill.gameObject.AddComponent<Button>();
@@ -345,7 +345,7 @@ namespace CourierEmpire.UI
             h.NextRewardText = UIStyleHelper.CreateLabel(
                 rewPill.transform, "Val", "00:00:00",
                 11, 16, ColAmber, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.06f), new Vector2(0.96f, 0.54f), UIFontWeight.Bold);
+                new Vector2(0.28f, 0.06f), new Vector2(0.96f, 0.54f), UIFontWeight.Regular);
             Button rewBtn = rewPill.gameObject.AddComponent<Button>();
             rewBtn.targetGraphic = rewPill;
             rewPill.gameObject.AddComponent<UIButtonFeedback>();

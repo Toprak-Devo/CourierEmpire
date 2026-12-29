@@ -614,7 +614,8 @@ namespace CourierEmpire.UI
             {
                 UIManager.Instance?.ShowToast(msg, isWarning: false);
                 UIManager.Instance?.RefreshAllUI();
-                RefreshAll();
+                CloseRepairShop();
+                CourierEmpire.Progression.MapManager.FocusAndAnimateBusinessInWorld("biz_repair_shop");
                 return;
             }
 

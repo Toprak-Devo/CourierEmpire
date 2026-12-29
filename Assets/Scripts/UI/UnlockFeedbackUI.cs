@@ -214,9 +214,10 @@ namespace CourierEmpire.UI
         private void BuildNextGoalPill()
         {
             Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
+            // Ust barin (y >= 0.825) hemen altina al -> Itibar kapsulunu kapatmasin
             Image pill = UIStyleHelper.CreatePanel(
-                transform, "Next_Unlock_Goal_Pill", new Color(0.10f, 0.15f, 0.24f, 0.92f), cardSpr,
-                new Vector2(0.03f, 0.806f), new Vector2(0.62f, 0.854f), true);
+                transform, "Next_Unlock_Goal_Pill", new Color(0.075f, 0.130f, 0.220f, 0.90f), cardSpr,
+                new Vector2(0.03f, 0.760f), new Vector2(0.62f, 0.812f), true);
             ModernUIKit.AddSoftShadow(pill.gameObject, -2.5f);
 
             Button btn = pill.gameObject.AddComponent<Button>();

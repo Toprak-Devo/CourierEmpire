@@ -1,24 +1,25 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using CourierEmpire.UI.DesignSystem;
 
 namespace CourierEmpire.UI
 {
     /// <summary>
     /// Alt menu ve yan menu acilir ekranlarinin TAMAMI icin tek merkezli tema & baslik standardi.
-    /// Bir renk degistiginde tum paneller bu sinif uzerinden otomatik guncellenir.
+    /// Tum renkler ColorTokens uzerinden beslenir.
     /// </summary>
     public static class ModernModalTheme
     {
-        public static Color HeaderBg => ModernPalette.HeaderNavy;
-        public static Color SurfaceBg => ModernPalette.SurfaceBg;
-        public static Color CardBg => ModernPalette.CardSoft;
-        public static Color AccentPrimary => ModernPalette.PrimaryTeal;
-        public static Color AccentUpgrade => ModernPalette.UpgradeBlue;
-        public static Color AccentSuccess => ModernPalette.RepairGreen;
-        public static Color AccentGold => ModernPalette.AmberGold;
-        public static Color TextHeading => ModernPalette.TextInk;
-        public static Color TextMuted => ModernPalette.TextMuted;
+        public static Color HeaderBg => ColorTokens.Brand.Primary;
+        public static Color SurfaceBg => ColorTokens.Background.Main;
+        public static Color CardBg => ColorTokens.Surface.Card;
+        public static Color AccentPrimary => ColorTokens.Brand.Primary;
+        public static Color AccentUpgrade => ColorTokens.Brand.Secondary;
+        public static Color AccentSuccess => ColorTokens.State.Success;
+        public static Color AccentGold => ColorTokens.Brand.Accent;
+        public static Color TextHeading => ColorTokens.Text.Primary;
+        public static Color TextMuted => ColorTokens.Text.Secondary;
 
         public static void ApplyUniformShell(Transform panelRoot, string title, string subtitle, string iconKey, Sprite closeSprite, UnityAction onClose)
         {
@@ -44,7 +45,7 @@ namespace CourierEmpire.UI
 
             Transform hdrObj = ModernUIKit.CreateModernHeader(
                 panelRoot, title, subtitle, iconKey, closeSprite, onClose,
-                new Vector2(0.02f, 0.875f), new Vector2(0.98f, 0.982f)).transform;
+                new Vector2(0.02f, 0.885f), new Vector2(0.98f, 0.986f)).transform;
             hdrObj.name = "Uniform_ModalHeader";
         }
     }
