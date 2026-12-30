@@ -419,12 +419,18 @@ namespace CourierEmpire.UI
                 DriverWorkState drvState = fleet.GetDriverState(drv);
                 string drvStateLabel = FleetManager.GetDriverStateLabel(drvState);
 
-                // Soforlerde yalnizca isim soyisim ve kisa durum gosterilir (hiz/gelir/aciklama kaldirildi)
+                // Sofor ismi + uzmanlik rozeti + arac sinerjisi gostergesi
+                string drvSpec = FleetManager.GetDriverSpecialtyLabel(capturedDriverId);
                 if (onVehicle)
                 {
+                    int tierIdx = fleet.OwnedVehicles[assignedSlot].tierIndex;
+                    bool hasSynergy = FleetManager.HasDriverVehicleSynergy(capturedDriverId, tierIdx);
+                    string specSub = hasSynergy
+                        ? $"{drvSpec} • ★ Sinerji (+%10 kazanç)"
+                        : $"{drvSpec} • {drvStateLabel}";
                     BindPooledRow(
                         _activeRowCount++, yCursor, driverRowH,
-                        drv.driverName, "", "",
+                        drv.driverName, specSub, "",
                         "ARAÇ\nDEĞİŞTİR", UIPalette.Info, true,
                         new Color(0.87f, 0.96f, 0.92f, 0.97f), false, 0,
                         () => OpenVehiclePicker(capturedDriverId, isSwap: true),
@@ -436,7 +442,7 @@ namespace CourierEmpire.UI
                     Color btnColor = hasAvailableVehicle ? ColBtnAssign : UIPalette.Secondary;
                     BindPooledRow(
                         _activeRowCount++, yCursor, driverRowH,
-                        drv.driverName, "", "",
+                        drv.driverName, $"{drvSpec} • {drvStateLabel}", "",
                         "ARAÇ ATA", btnColor, true,
                         new Color(0.96f, 0.97f, 0.99f, 0.97f), false, 0,
                         () => OpenVehiclePicker(capturedDriverId, isSwap: false));
@@ -467,10 +473,11 @@ namespace CourierEmpire.UI
                         ? $"VIP Elmaslı Şoför (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)"
                         : $"İşe Alınabilir Şoför Adayı (Hız {cand.speedBonus:0.00}x, Gelir {cand.rewardBonus:0.00}x)");
 
+                string candSpec = FleetManager.GetDriverSpecialtyLabel(capturedCandId);
                 BindPooledRow(
                     _activeRowCount++, yCursor, candRowH,
                     cand.driverName,
-                    "",
+                    levelLocked ? $"Uzmanlık: {candSpec} • Sv.{cand.requiredPlayerLevel} gerekli" : $"Uzmanlık: {candSpec}",
                     "",
                     btnLabel, isGemHire ? (canAffordAndSlot ? new Color(0.129f, 0.588f, 0.953f, 1f) : ColBtnDisabled) : (canAffordAndSlot ? ColBtnBuy : ColBtnDisabled),
                     true, isGemHire ? new Color(0.88f, 0.95f, 1f, 0.98f) : new Color(1f, 1f, 1f, 0.96f), true, cand.hireCost,

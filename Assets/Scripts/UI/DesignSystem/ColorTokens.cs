@@ -10,7 +10,7 @@ namespace CourierEmpire.UI.DesignSystem
     {
         public static class Brand
         {
-            public static readonly Color Primary   = Hex("#3282F6"); // Primary Blue
+            public static readonly Color Primary   = Hex("#3D6699"); // Deep Pastel Blue (daha koyu, tok ve okunakli)
             public static readonly Color Secondary = Hex("#10B981"); // Secondary Green
             public static readonly Color Accent    = Hex("#F59E0B"); // Accent Orange
         }
@@ -44,7 +44,7 @@ namespace CourierEmpire.UI.DesignSystem
         public static class Button
         {
             public static readonly Color Primary         = Brand.Primary;
-            public static readonly Color PrimaryPressed  = Hex("#2563EB");
+            public static readonly Color PrimaryPressed  = Hex("#2F527D");
             public static readonly Color Success         = Hex("#22C55E");
             public static readonly Color SuccessPressed  = Hex("#16A34A");
             public static readonly Color Warning         = Hex("#F97316");

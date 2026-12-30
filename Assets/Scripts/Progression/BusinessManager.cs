@@ -107,6 +107,9 @@ namespace CourierEmpire.Progression
 
         public bool IsBusinessOwned(string businessId)
         {
+            if (businessId == "biz_repair_shop" && RepairShop.RepairShopManager.Instance != null)
+                return RepairShop.RepairShopManager.Instance.IsOwned;
+
             if (World.BuildingConstructionManager.Instance != null
                 && World.BuildingConstructionManager.Instance.IsConstructedByQuestKey(businessId))
                 return true;

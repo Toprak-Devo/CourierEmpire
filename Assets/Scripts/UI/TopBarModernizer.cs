@@ -245,7 +245,7 @@ namespace CourierEmpire.UI
 
             // Sag: Tek hizli aksiyon butonu (Sozlesmeler; Gorevler ve Ayarlar kaldirildi)
             h.ContractsButton = CreateActionSquare(
-                parent, "Btn_QuickContracts", "quests", btnSpr,
+                parent, "Btn_QuickMarket", "cart", btnSpr,
                 0.856f, 0.982f, yMin + 0.015f, yMax - 0.015f, onContractsClick,
                 out GameObject cBadge, out Text cBadgeTxt);
             h.ContractsBadge = cBadge;

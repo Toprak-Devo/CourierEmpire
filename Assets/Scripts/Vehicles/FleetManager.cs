@@ -58,6 +58,7 @@ namespace CourierEmpire.Vehicles
         public string regionCompanyId = "reg_kucuk_mahalle";
         public int insuranceTier;
         public int deliveriesCompleted;
+        public double totalEarned;
         public bool isInCarWash;
         public bool isInMaintenance;
         public bool isOutOfService;
@@ -82,6 +83,7 @@ namespace CourierEmpire.Vehicles
         public string regionCompanyId = "reg_kucuk_mahalle";
         public int insuranceTier;
         public int deliveriesCompleted;
+        public double totalEarned;
         public bool isInCarWash;
         public bool isInMaintenance;
         public bool isOutOfService;
@@ -439,28 +441,28 @@ namespace CourierEmpire.Vehicles
         {
             if (vehicleTiers == null) vehicleTiers = new List<VehicleTierConfig>();
 
-            // Mevcut 0..4 slotlarin isimlerini, kategorilerini ve operasyon verilerini guclendir (prefab/ikonlari koru!)
-            ApplyTierDefaults(0, VehicleCategory.Motorcycle, "Şehir Express 125cc", 1, 0, 1.0f, 1.0f, 14f, 0.35f, 30, 10, "Şehir içi hızlı paket");
-            ApplyTierDefaults(1, VehicleCategory.Bicycle, "EcoVolt E-Bisiklet", 2, 950, 1.02f, 1.22f, 0f, 0f, 20, 4, "Yakıtsız mahalle dağıtımı");
-            ApplyTierDefaults(2, VehicleCategory.PanelVan, "KargoVan Sprinter", 4, 4500, 1.14f, 1.70f, 55f, 0.82f, 520, 18, "Esnaf & market teslimatı");
-            ApplyTierDefaults(3, VehicleCategory.Truck, "Titan 12T Kamyon", 11, 16500, 1.26f, 2.45f, 140f, 1.40f, 3800, 34, "Ağır sanayi & kurumsal yük");
-            ApplyTierDefaults(4, VehicleCategory.SemiTruck, "Vanguard Mega Tır", 16, 42000, 1.40f, 3.55f, 320f, 2.15f, 19500, 58, "Şehirlerarası mega lojistik");
+            // Telifsiz parodi marka/model isimleri (gercek markalardan esinlenilmis, ozgun)
+            ApplyTierDefaults(0, VehicleCategory.Motorcycle, "Hondo City 125", 1, 0, 1.0f, 1.0f, 14f, 0.35f, 30, 10, "Şehir içi hızlı paket");
+            ApplyTierDefaults(1, VehicleCategory.Bicycle, "Vespera E-Ride", 2, 950, 1.02f, 1.22f, 0f, 0f, 20, 4, "Yakıtsız mahalle dağıtımı");
+            ApplyTierDefaults(2, VehicleCategory.PanelVan, "Mercedo Sprinto", 4, 4500, 1.14f, 1.70f, 55f, 0.82f, 520, 18, "Esnaf & market teslimatı");
+            ApplyTierDefaults(3, VehicleCategory.Truck, "Isuzo N-Haul 12T", 11, 16500, 1.26f, 2.45f, 140f, 1.40f, 3800, 34, "Ağır sanayi & kurumsal yük");
+            ApplyTierDefaults(4, VehicleCategory.SemiTruck, "Skanor FH Mega", 16, 42000, 1.40f, 3.55f, 320f, 2.15f, 19500, 58, "Şehirlerarası mega lojistik");
 
             // Eksik 5 (Hafif Ticari) ve 6 (Hava Kargo) turleri
-            EnsureExtraTierSlot(5, VehicleCategory.LightCommercial, "Cargo Pro Ticari", "Çoklu paket ve ticari bölge taşıyıcısı.", 7, 9200, 1.20f, 2.02f, 75f, 1.00f, 1400, 24, "Ticari bölge & çoklu paket", 2);
-            EnsureExtraTierSlot(6, VehicleCategory.AirCargo, "SkyJet Hava Kargo", "Uluslararası ekspres hava kargo filosu.", 25, 125000, 1.72f, 5.45f, 600f, 3.50f, 48000, 110, "Uluslararası ekspres hava", 4);
+            EnsureExtraTierSlot(5, VehicleCategory.LightCommercial, "Fjord Transito Pro", "Çoklu paket ve ticari bölge taşıyıcısı.", 7, 9200, 1.20f, 2.02f, 75f, 1.00f, 1400, 24, "Ticari bölge & çoklu paket", 2);
+            EnsureExtraTierSlot(6, VehicleCategory.AirCargo, "BoeJet Aero 740", "Uluslararası ekspres hava kargo filosu.", 25, 125000, 1.72f, 5.45f, 600f, 3.50f, 48000, 110, "Uluslararası ekspres hava", 4);
 
             // Elmas ile alinabilen Binek Arac ve Kamyon siniflari (Sv.5 / 10 / 15 / 20)
-            EnsureExtraTierSlot(7, VehicleCategory.PassengerCar, "Turbo Binek VIP (Elmas)", "Elmasla alınan hızlı şehir içi VIP kurye aracı.", 5, 0, 1.35f, 2.15f, 48f, 0.68f, 260, 14, "Hızlı şehir içi VIP teslimat", 2, gemCost: 25);
-            EnsureExtraTierSlot(8, VehicleCategory.Truck, "Atlas Elmas Kamyon", "Elmasla alınan yüksek kapasiteli kamyon.", 10, 0, 1.38f, 3.05f, 150f, 1.30f, 5200, 30, "Ağır yük & yüksek gelir", 3, gemCost: 55);
-            EnsureExtraTierSlot(9, VehicleCategory.PassengerCar, "Aero Lüks Sedan (Elmas)", "Elmasla alınan elit ekspres binek araç.", 15, 0, 1.56f, 3.95f, 55f, 0.75f, 380, 22, "Elit ekspres şehir içi", 2, gemCost: 95);
-            EnsureExtraTierSlot(10, VehicleCategory.SemiTruck, "Kronos Elmas Tır", "Elmasla alınan üst seviye uzun yol tırı.", 20, 0, 1.62f, 5.15f, 340f, 2.00f, 26000, 52, "Elit uzun yol ağır lojistik", 4, gemCost: 150);
+            EnsureExtraTierSlot(7, VehicleCategory.PassengerCar, "Bavero M-Line (Elmas)", "Elmasla alınan hızlı şehir içi VIP kurye aracı.", 5, 0, 1.35f, 2.15f, 48f, 0.68f, 260, 14, "Hızlı şehir içi VIP teslimat", 2, gemCost: 25);
+            EnsureExtraTierSlot(8, VehicleCategory.Truck, "Volvoron FHX (Elmas)", "Elmasla alınan yüksek kapasiteli kamyon.", 10, 0, 1.38f, 3.05f, 150f, 1.30f, 5200, 30, "Ağır yük & yüksek gelir", 3, gemCost: 55);
+            EnsureExtraTierSlot(9, VehicleCategory.PassengerCar, "Auden S-Aero (Elmas)", "Elmasla alınan elit ekspres binek araç.", 15, 0, 1.56f, 3.95f, 55f, 0.75f, 380, 22, "Elit ekspres şehir içi", 2, gemCost: 95);
+            EnsureExtraTierSlot(10, VehicleCategory.SemiTruck, "Manox TG-Ultra (Elmas)", "Elmasla alınan üst seviye uzun yol tırı.", 20, 0, 1.62f, 5.15f, 340f, 2.00f, 26000, 52, "Elit uzun yol ağır lojistik", 4, gemCost: 150);
 
             // Yeni eklenen 3 ekstra cesit + 1 Elmasli Ultra Arac (toplam 15 arac sinifi!)
-            EnsureExtraTierSlot(11, VehicleCategory.Bicycle, "Kurye Scooter Pro", "Yakıtsız, çevik ve sessiz şehir içi scooter.", 3, 2100, 1.09f, 1.38f, 0f, 0f, 35, 6, "Yakıtsız hızlı şehir içi", 1);
-            EnsureExtraTierSlot(12, VehicleCategory.PanelVan, "Soğuk Zincir Van", "Gıda ve ilaç taşımaya özel soğutmalı panelvan.", 9, 13500, 1.22f, 2.20f, 65f, 0.92f, 950, 26, "Soğuk zincir & gıda lojistiği", 2);
-            EnsureExtraTierSlot(13, VehicleCategory.SemiTruck, "Volt Mega E-Kamyon", "Yakıtsız yeni nesil elektrikli ağır kamyon.", 18, 58000, 1.46f, 3.90f, 0f, 0f, 22000, 46, "Yakıtsız ağır lojistik", 4);
-            EnsureExtraTierSlot(14, VehicleCategory.SemiTruck, "Hyper Volt Kargo (Elmas)", "Elmasla alınan ultra hızlı elektrikli süper filo aracı.", 12, 0, 2.05f, 4.95f, 0f, 0f, 28000, 40, "Elmas özel ultra lojistik", 4, gemCost: 180);
+            EnsureExtraTierSlot(11, VehicleCategory.Bicycle, "Yamaho N-Scoot Pro", "Yakıtsız, çevik ve sessiz şehir içi scooter.", 3, 2100, 1.09f, 1.38f, 0f, 0f, 35, 6, "Yakıtsız hızlı şehir içi", 1);
+            EnsureExtraTierSlot(12, VehicleCategory.PanelVan, "Fiot Doblon Frigo", "Gıda ve ilaç taşımaya özel soğutmalı panelvan.", 9, 13500, 1.22f, 2.20f, 65f, 0.92f, 950, 26, "Soğuk zincir & gıda lojistiği", 2);
+            EnsureExtraTierSlot(13, VehicleCategory.SemiTruck, "Teslor Semi-Volt", "Yakıtsız yeni nesil elektrikli ağır kamyon.", 18, 58000, 1.46f, 3.90f, 0f, 0f, 22000, 46, "Yakıtsız ağır lojistik", 4);
+            EnsureExtraTierSlot(14, VehicleCategory.SemiTruck, "Teslor Hyper-X (Elmas)", "Elmasla alınan ultra hızlı elektrikli süper filo aracı.", 12, 0, 2.05f, 4.95f, 0f, 0f, 28000, 40, "Elmas özel ultra lojistik", 4, gemCost: 180);
         }
 
         private void ApplyTierDefaults(
@@ -470,7 +472,7 @@ namespace CourierEmpire.Vehicles
             if (idx >= vehicleTiers.Count || vehicleTiers[idx] == null) return;
             var t = vehicleTiers[idx];
             t.category = cat;
-            if (idx == 1) t.tierName = defaultName; // Scooter slotu E-Bisiklet yakitsiz kategori olarak islenir
+            t.tierName = defaultName;
             t.fuelTankLitres = tankL;
             t.fuelConsumptionPerKm = consPerKm;
             t.cargoCapacityKg = capKg;
@@ -1206,6 +1208,7 @@ namespace CourierEmpire.Vehicles
                     regionCompanyId = string.IsNullOrEmpty(v.regionCompanyId) ? "reg_kucuk_mahalle" : v.regionCompanyId,
                     insuranceTier = v.insuranceTier,
                     deliveriesCompleted = v.deliveriesCompleted,
+                    totalEarned = v.totalEarned,
                     isInCarWash = v.isInCarWash,
                     isInMaintenance = v.isInMaintenance,
                     isOutOfService = v.isOutOfService
@@ -1337,6 +1340,7 @@ namespace CourierEmpire.Vehicles
                         regionCompanyId = string.IsNullOrEmpty(rec.regionCompanyId) ? "reg_kucuk_mahalle" : rec.regionCompanyId,
                         insuranceTier = Mathf.Clamp(rec.insuranceTier, 0, 3),
                         deliveriesCompleted = Mathf.Max(0, rec.deliveriesCompleted),
+                        totalEarned = rec.totalEarned > 0 ? rec.totalEarned : 0,
                         isInCarWash = false,
                         isInMaintenance = rec.isInMaintenance,
                         isOutOfService = rec.isOutOfService,

@@ -149,23 +149,24 @@ namespace CourierEmpire.UI
                 new Vector2(0.03f, 0.055f), new Vector2(0.97f, 0.945f), true);
             UIKenneySkin.AddModalBorderOverlay(card.transform);
 
-            // 1. Baslik Seridi
+            // 1. Baslik Seridi (Arac Satin Al ile ayni koyu lacivert #1C3D68)
             Image hdr = UIStyleHelper.CreatePanel(
-                card.transform, "HeaderBand", UIPalette.SlateDark, rectSpr,
-                new Vector2(0.025f, 0.89f), new Vector2(0.975f, 0.98f), false);
+                card.transform, "HeaderBand", new Color(0.110f, 0.239f, 0.408f, 1f), rectSpr,
+                new Vector2(0.020f, 0.890f), new Vector2(0.980f, 0.982f), false);
             hdr.type = Image.Type.Sliced;
 
             UIKenneyIcons.PlaceIcon(
                 hdr.transform, "quests", Color.white,
                 new Vector2(0.025f, 0.18f), new Vector2(0.110f, 0.82f), "HdrIcon");
 
-            UIStyleHelper.CreateLabel(
+            Text hdrTitle = UIStyleHelper.CreateLabel(
                 hdr.transform, "Title", "GÖREVLER MERKEZİ",
-                24, 31, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.125f, 0.08f), new Vector2(0.84f, 0.92f));
+                26, 34, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.125f, 0.08f), new Vector2(0.84f, 0.92f), UIFontWeight.Bold);
+            hdrTitle.fontStyle = FontStyle.Bold;
 
             Button closeBtn = UIStyleHelper.CreateIconButton(
-                hdr.transform, "BtnClose", UIPalette.Danger, rectSpr, _closeSprite,
+                hdr.transform, "BtnClose", new Color(0.871f, 0.259f, 0.259f, 1f), rectSpr, _closeSprite,
                 new Vector2(0.86f, 0.14f), new Vector2(0.97f, 0.86f), 0.24f);
             closeBtn.onClick.AddListener(() =>
             {
@@ -185,7 +186,7 @@ namespace CourierEmpire.UI
                     card.transform, $"QuestTab_{i}", initialTitle,
                     UIPalette.CardWhite, rectSpr,
                     new Vector2(xMin, 0.810f), new Vector2(xMax, 0.878f),
-                    out _tabLabels[i], 17, 22);
+                    out _tabLabels[i], 18, 24);
                 _tabBgs[i] = _tabButtons[i].GetComponent<Image>();
                 if (_tabBgs[i] != null) _tabBgs[i].type = Image.Type.Sliced;
 
@@ -197,21 +198,21 @@ namespace CourierEmpire.UI
                 });
             }
 
-            // 3. Yenilenme Zamani ve Ilerleme Ozeti Seridi
+            // 3. Yenilenme Zamani ve Ilerleme Ozeti Seridi (yuksek kontrastli #2B496E koyu bar)
             Image infoStrip = UIStyleHelper.CreatePanel(
-                card.transform, "InfoStrip", UIPalette.CardMint, rectSpr,
+                card.transform, "InfoStrip", new Color(0.169f, 0.286f, 0.431f, 1f), rectSpr,
                 new Vector2(0.025f, 0.742f), new Vector2(0.975f, 0.798f), false);
             infoStrip.type = Image.Type.Sliced;
 
             _txtSummaryBanner = UIStyleHelper.CreateLabel(
                 infoStrip.transform, "SumTxt", "Tamamlanan: 0/0",
-                16, 20, UIPalette.PrimaryDark, TextAnchor.MiddleLeft,
-                new Vector2(0.03f, 0.08f), new Vector2(0.49f, 0.92f));
+                17, 22, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.03f, 0.08f), new Vector2(0.49f, 0.92f), UIFontWeight.Bold);
 
             _txtTimerBanner = UIStyleHelper.CreateLabel(
                 infoStrip.transform, "TimerTxt", "Yenilenmeye: 00:00",
-                16, 20, UIPalette.SecondaryDark, TextAnchor.MiddleRight,
-                new Vector2(0.49f, 0.08f), new Vector2(0.97f, 0.92f));
+                17, 22, new Color(0.886f, 0.933f, 0.969f, 1f), TextAnchor.MiddleRight,
+                new Vector2(0.49f, 0.08f), new Vector2(0.97f, 0.92f), UIFontWeight.SemiBold);
 
             // 4. Kaydirilabilir Gorev Listesi
             _scrollContent = UIStyleHelper.CreateScrollView(
@@ -339,12 +340,18 @@ namespace CourierEmpire.UI
                 if (isCompleted || isClaimed) doneInTab++;
 
                 Color cardBg = isClaimed
-                    ? UIPalette.CardMint
-                    : (canClaim ? UIPalette.CardWarm : UIPalette.CardWhite);
+                    ? new Color(0.914f, 0.973f, 0.941f, 1f) // #E9F8F0 temiz mint
+                    : (canClaim ? new Color(0.996f, 0.969f, 0.898f, 1f) : new Color(0.953f, 0.965f, 0.980f, 1f));
 
                 Image cardImg = UIStyleHelper.CreatePanel(
-                    _scrollContent, $"QuestCard_{i}", cardBg, _cardSprite,
+                    _scrollContent, $"QuestCard_{i}", cardBg, rectSpr,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), false);
+                Outline qOut = cardImg.gameObject.AddComponent<Outline>();
+                qOut.effectColor = canClaim
+                    ? new Color(0.902f, 0.608f, 0.118f, 0.75f)
+                    : (isClaimed ? new Color(0.149f, 0.729f, 0.424f, 0.55f) : new Color(0.620f, 0.698f, 0.776f, 0.60f));
+                qOut.effectDistance = new Vector2(1.25f, -1.25f);
+
                 RectTransform rt = cardImg.rectTransform;
                 rt.anchorMin = new Vector2(0.015f, 1f);
                 rt.anchorMax = new Vector2(0.985f, 1f);
@@ -353,17 +360,18 @@ namespace CourierEmpire.UI
                 rt.sizeDelta = new Vector2(0f, 240f);
                 _dynamicObjects.Add(cardImg.gameObject);
 
-                // Ust Satir: Gorev Basligi (tam genislik)
-                UIStyleHelper.CreateLabel(
+                // Ust Satir: Gorev Basligi (kalin koyu lacivert #14273E)
+                Text qTitle = UIStyleHelper.CreateLabel(
                     cardImg.transform, "Title", g.titleTR,
-                    20, 26, UIPalette.TextDark, TextAnchor.MiddleLeft,
-                    new Vector2(0.03f, 0.75f), new Vector2(0.97f, 0.95f));
+                    22, 29, new Color(0.078f, 0.153f, 0.243f, 1f), TextAnchor.MiddleLeft,
+                    new Vector2(0.03f, 0.74f), new Vector2(0.97f, 0.95f), UIFontWeight.Bold);
+                qTitle.fontStyle = FontStyle.Bold;
 
                 // Sol Alan: Aciklama + Kisaltilmis Progress Bar + Odul Ozeti
                 UIStyleHelper.CreateLabel(
                     cardImg.transform, "Desc", g.descriptionTR,
-                    17, 21, UIPalette.TextBody, TextAnchor.MiddleLeft,
-                    new Vector2(0.03f, 0.53f), new Vector2(0.63f, 0.73f));
+                    18, 23, new Color(0.200f, 0.255f, 0.333f, 1f), TextAnchor.MiddleLeft,
+                    new Vector2(0.03f, 0.52f), new Vector2(0.63f, 0.73f), UIFontWeight.Regular);
 
                 float ratio = g.targetValue > 0 ? Mathf.Clamp01((float)(g.currentValue / g.targetValue)) : 1f;
                 Image barBg = UIStyleHelper.CreatePanel(
@@ -371,52 +379,70 @@ namespace CourierEmpire.UI
                     new Vector2(0.03f, 0.31f), new Vector2(0.46f, 0.47f), false);
                 barBg.type = Image.Type.Sliced;
 
-                Color fillCol = isClaimed || isCompleted ? UIPalette.Success : UIPalette.Primary;
+                Color fillCol = isClaimed || isCompleted ? new Color(0.149f, 0.729f, 0.424f, 1f) : new Color(0.196f, 0.510f, 0.965f, 1f);
                 Image barFill = UIStyleHelper.CreatePanel(
                     barBg.transform, "Fill", fillCol, rectSpr,
                     Vector2.zero, new Vector2(ratio, 1f), false);
                 barFill.type = Image.Type.Sliced;
 
                 double shownCur = Math.Min(g.currentValue, g.targetValue);
-                UIStyleHelper.CreateLabel(
+                Text progLbl = UIStyleHelper.CreateLabel(
                     cardImg.transform, "ProgTxt", $"{shownCur:N0}/{g.targetValue:N0}",
-                    15, 19, UIPalette.TextDark, TextAnchor.MiddleLeft,
-                    new Vector2(0.48f, 0.29f), new Vector2(0.64f, 0.49f));
+                    17, 21, new Color(0.078f, 0.153f, 0.243f, 1f), TextAnchor.MiddleLeft,
+                    new Vector2(0.48f, 0.29f), new Vector2(0.64f, 0.49f), UIFontWeight.Bold);
+                progLbl.fontStyle = FontStyle.Bold;
 
                 string rewardSummary = $"Ödül: +₺{g.cashReward:N0} • +{g.xpReward} XP • +{g.gemReward} Elmas";
                 UIStyleHelper.CreateLabel(
                     cardImg.transform, "RewardTxt", rewardSummary,
-                    15, 19, UIPalette.PrimaryDark, TextAnchor.MiddleLeft,
-                    new Vector2(0.03f, 0.07f), new Vector2(0.64f, 0.27f));
+                    16, 21, new Color(0.110f, 0.239f, 0.408f, 1f), TextAnchor.MiddleLeft,
+                    new Vector2(0.03f, 0.07f), new Vector2(0.64f, 0.27f), UIFontWeight.SemiBold);
 
-                // Sag Alan: Progress barin yaninda yuksek ve belirgin tek buton
+                // Sag Alan: Yuksek kontrastli aksiyon butonu (tamamlanmamis ise "GİT >" hizli yonlendirme!)
                 string goalId = g.goalId;
-                string btnLabel = isClaimed ? "TAMAMLANDI" : (canClaim ? "TAMAMLA" : $"%{ratio * 100f:0}");
-                Color btnColor = isClaimed ? UIPalette.Success : (canClaim ? UIPalette.Secondary : UIPalette.Disabled);
-                Color btnTxtCol = (isClaimed || canClaim) ? Color.white : UIPalette.TextBody;
+                string btnLabel = isClaimed ? "TAMAMLANDI" : (canClaim ? "TAMAMLA" : $"GİT >\n%{ratio * 100f:0}");
+                Color btnColor = isClaimed
+                    ? new Color(0.086f, 0.639f, 0.290f, 1f)   // #16A34A
+                    : (canClaim ? new Color(0.902f, 0.608f, 0.118f, 1f) : new Color(0.169f, 0.286f, 0.431f, 1f)); // #E69B1E / #2B496E
+                Color btnTxtCol = Color.white;
 
                 Button claimBtn = UIStyleHelper.CreateButton(
                     cardImg.transform, "BtnClaim", btnLabel,
                     btnColor, rectSpr,
-                    new Vector2(0.66f, 0.12f), new Vector2(0.97f, 0.68f),
-                    out Text claimLbl, 17, 23);
+                    new Vector2(0.66f, 0.14f), new Vector2(0.97f, 0.66f),
+                    out Text claimLbl, 18, 25);
                 Image claimBg = claimBtn.GetComponent<Image>();
                 if (claimBg != null) claimBg.type = Image.Type.Sliced;
-                if (claimLbl != null) claimLbl.color = btnTxtCol;
+                if (claimLbl != null)
+                {
+                    claimLbl.color = btnTxtCol;
+                    claimLbl.font = UITheme.FontBold;
+                    claimLbl.fontStyle = FontStyle.Bold;
+                }
                 if (canClaim || isClaimed)
                 {
                     UIKenneyIcons.AttachLeftIconToButton(claimBtn, claimLbl, "check", Color.white, 0.24f, 0.24f);
                 }
-                claimBtn.interactable = canClaim;
+                claimBtn.interactable = !isClaimed;
 
+                string capturedTitle = g.titleTR ?? "";
+                string capturedDesc = g.descriptionTR ?? "";
                 claimBtn.onClick.AddListener(() =>
                 {
-                    if (RetentionAndEventsManager.Instance != null &&
-                        RetentionAndEventsManager.Instance.TryClaimGoal(goalId, out ClaimedRewardInfo reward))
+                    if (canClaim)
                     {
-                        UIManager.Instance?.ShowRewardCelebration(reward);
-                        UIManager.Instance?.RefreshAllUI();
-                        RefreshContent();
+                        if (RetentionAndEventsManager.Instance != null &&
+                            RetentionAndEventsManager.Instance.TryClaimGoal(goalId, out ClaimedRewardInfo reward))
+                        {
+                            UIManager.Instance?.ShowRewardCelebration(reward);
+                            UIManager.Instance?.RefreshAllUI();
+                            RefreshContent();
+                        }
+                    }
+                    else if (!isClaimed)
+                    {
+                        AudioManager.Instance?.PlayClick();
+                        NavigateToQuestTarget(capturedTitle, capturedDesc);
                     }
                 });
 
@@ -448,7 +474,30 @@ namespace CourierEmpire.UI
             bool done = g.currentValue >= g.targetValue;
             if (!g.isClaimed && done) return 0; // Tamamla bekleyen en ustte
             if (g.isClaimed) return 1;          // Tamamlanmis hemen altinda
-            return 2;                           // Devam edenler altta
+            return 2;
+        }
+
+        private void NavigateToQuestTarget(string title, string desc)
+        {
+            string combined = $"{title} {desc}".ToLowerInvariant();
+            CloseQuests();
+            var ui = UIManager.Instance;
+            if (ui == null) return;
+
+            if (combined.Contains("şoför") || combined.Contains("sofor") || combined.Contains("kurye"))
+                ui.SwitchTab(GameTab.Drivers);
+            else if (combined.Contains("yıkama") || combined.Contains("yikama"))
+                ui.SwitchTab(GameTab.CarWash);
+            else if (combined.Contains("tamir") || combined.Contains("bakım") || combined.Contains("bakim"))
+                ui.OpenRepairShop();
+            else if (combined.Contains("depo"))
+                ui.SwitchTab(GameTab.Warehouses);
+            else if (combined.Contains("araç") || combined.Contains("arac") || combined.Contains("filo"))
+                ui.SwitchTab(GameTab.Vehicles);
+            else if (combined.Contains("bölge") || combined.Contains("bolge") || combined.Contains("şehir") || combined.Contains("sehir"))
+                CourierEmpire.Progression.MapManager.Instance?.OpenMap();
+            else
+                ui.SwitchTab(GameTab.Home);
         }
     }
 }

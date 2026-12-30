@@ -10,11 +10,11 @@ namespace CourierEmpire.Economy
         public double baseDeliveryReward = 75;
 
         [Header("Ekonomi & Denge Carpanlari (Dengeli Uzun Soluklu Ilerleme)")]
-        public float deliveryRewardScale = 0.32f;
-        public float passiveBusinessIncomeScale = 0.18f;
-        public float questRewardScale = 0.45f;
-        public double driverSalaryPerMinute = 16;
-        public double vehicleMaintenancePerMinute = 10;
+        public float deliveryRewardScale = 0.26f;
+        public float passiveBusinessIncomeScale = 0.14f;
+        public float questRewardScale = 0.38f;
+        public double driverSalaryPerMinute = 18;
+        public double vehicleMaintenancePerMinute = 12;
         public float fleetOperatingCostIntervalSeconds = 60f;
 
         [Header("Kurye Ise Alma")]
@@ -24,20 +24,20 @@ namespace CourierEmpire.Economy
 
         [Header("Arac Hiz Yukseltmesi")]
         public double baseSpeedUpgradeCost = 1200;
-        public float speedUpgradeCostMultiplier = 1.5f;
+        public float speedUpgradeCostMultiplier = 1.62f;
         public float baseCourierSpeed = 5.5f;
         public float speedIncreasePerLevel = 0.55f;
         public int maxSpeedLevel = 35;
 
         [Header("Teslimat Gelir Yukseltmesi")]
         public double baseIncomeUpgradeCost = 1500;
-        public float incomeUpgradeCostMultiplier = 1.55f;
+        public float incomeUpgradeCostMultiplier = 1.68f;
         public float incomeMultiplierPerLevel = 0.06f;
         public int maxIncomeLevel = 40;
 
         [Header("Depo Kapasite Yukseltmesi")]
         public double baseWarehouseUpgradeCost = 3500;
-        public float warehouseUpgradeCostMultiplier = 1.8f;
+        public float warehouseUpgradeCostMultiplier = 1.92f;
         public int extraCouriersPerWarehouseLevel = 2;
         public int maxWarehouseLevel = 30;
 

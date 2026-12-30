@@ -43,8 +43,36 @@ namespace CourierEmpire.Delivery
         public float RushHourRemaining => _activeRushRemaining;
         public float RushHourMultiplier => IsRushHourActive ? 2.0f : 1.0f;
 
+        // Dinamik Hava Durumu & Talep Sistemi
+        public enum WeatherType { Sunny = 0, Rainy = 1, Heatwave = 2, Storm = 3 }
+        [SerializeField] private float weatherChangeInterval = 95f;
+        private float _weatherTimer = 60f;
+        public WeatherType CurrentWeather { get; private set; } = WeatherType.Sunny;
+
+        public string WeatherLabelTR => CurrentWeather switch
+        {
+            WeatherType.Rainy    => "Yağmurlu",
+            WeatherType.Heatwave => "Sıcak Hava",
+            WeatherType.Storm    => "Fırtına",
+            _                    => "Güneşli"
+        };
+
+        public string WeatherBonusSummaryTR => CurrentWeather switch
+        {
+            WeatherType.Rainy    => "Acil +%40 bahşiş • Araç kirlenme 1.5x",
+            WeatherType.Heatwave => "Soğuk Zincir +%40 bahşiş • Yakıt +15%",
+            WeatherType.Storm    => "Tüm teslimatlar +%50 prim • Kirlenme 1.8x",
+            _                    => "Normal talep • Dengeli koşullar"
+        };
+
+        public float UrgentTipMultiplier     => CurrentWeather == WeatherType.Rainy ? 1.40f : 1.0f;
+        public float ColdChainTipMultiplier  => CurrentWeather == WeatherType.Heatwave ? 1.40f : 1.0f;
+        public float DirtRateMultiplier      => CurrentWeather == WeatherType.Storm ? 1.80f : (CurrentWeather == WeatherType.Rainy ? 1.50f : 1.0f);
+        public float GlobalWeatherMultiplier => CurrentWeather == WeatherType.Storm ? 1.50f : 1.0f;
+
         public event Action<Vector3, double> OnVipCrateCollected;
         public event Action OnRushHourStateChanged;
+        public event Action OnWeatherChanged;
 
         private void Awake()
         {
@@ -70,7 +98,27 @@ namespace CourierEmpire.Delivery
         {
             HandleCrateSpawning();
             HandleRushHour();
+            HandleDynamicWeather();
             HandleWorldTapInput();
+        }
+
+        private void HandleDynamicWeather()
+        {
+            _weatherTimer -= Time.deltaTime;
+            if (_weatherTimer > 0f) return;
+
+            _weatherTimer = weatherChangeInterval;
+            int roll = UnityEngine.Random.Range(0, 100);
+            WeatherType next = roll < 42 ? WeatherType.Sunny
+                : (roll < 68 ? WeatherType.Rainy
+                : (roll < 88 ? WeatherType.Heatwave : WeatherType.Storm));
+
+            if (next != CurrentWeather)
+            {
+                CurrentWeather = next;
+                OnWeatherChanged?.Invoke();
+                UIManager.Instance?.ShowToast($"Hava durumu: {WeatherLabelTR} ({WeatherBonusSummaryTR})", isWarning: false);
+            }
         }
 
         private void HandleCrateSpawning()

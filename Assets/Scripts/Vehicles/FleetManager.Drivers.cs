@@ -16,6 +16,39 @@ namespace CourierEmpire.Vehicles
 {
     public partial class FleetManager : MonoBehaviour
     {
+        // Sofor Uzmanlik & Sinerji Sistemi (driverId'ye gore deterministik, kayit formatini bozmaz!)
+        public static string GetDriverSpecialtyLabel(int driverId)
+        {
+            int mod = Mathf.Abs(driverId) % 4;
+            return mod switch
+            {
+                0 => "Acil Kurye",
+                1 => "Soğuk Zincir Ustası",
+                2 => "Ağır Yük Uzmanı",
+                _ => "Ekonomik Sürücü"
+            };
+        }
+
+        public static bool HasDriverVehicleSynergy(int driverId, int tierIndex)
+        {
+            string spec = GetDriverSpecialtyLabel(driverId);
+            string ideal = Delivery.DeliveryManager.GetIdealCargoLabelForTier(tierIndex) ?? "";
+            if (spec == "Acil Kurye" && ideal.Contains("Acil")) return true;
+            if (spec == "Soğuk Zincir Ustası" && ideal.Contains("Soğuk")) return true;
+            if (spec == "Ağır Yük Uzmanı" && ideal.Contains("Ağır")) return true;
+            return spec == "Ekonomik Sürücü";
+        }
+
+        public static float GetDriverSynergyIncomeMultiplier(int driverId, int tierIndex)
+        {
+            return HasDriverVehicleSynergy(driverId, tierIndex) ? 1.10f : 1.0f;
+        }
+
+        public static float GetDriverSynergyWearMultiplier(int driverId, int tierIndex)
+        {
+            return HasDriverVehicleSynergy(driverId, tierIndex) ? 0.85f : 1.0f;
+        }
+
         public bool TryHireCandidateById(int driverId)
         {
             if (!HasFreeDriverSlot) return false;

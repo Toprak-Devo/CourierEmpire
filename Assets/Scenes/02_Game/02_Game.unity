@@ -10963,9 +10963,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c8c363d71d39274383b382a280cdea0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CourierEmpire.Economy.OfflineManager
-  maxOfflineSeconds: 28800
-  minOfflineSecondsToShowPopup: 30
-  offlineEfficiencyRate: 0.65
+  maxOfflineSeconds: 7200
+  minOfflineSecondsToShowPopup: 45
+  offlineEfficiencyRate: 0.25
+  offlineRewardMultiplier: 0.4
 --- !u!114 &190799376
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11091,6 +11092,7 @@ MonoBehaviour:
   crateSpawnInterval: 18
   rushHourCooldown: 45
   rushHourDuration: 20
+  weatherChangeInterval: 95
 --- !u!114 &190799384
 MonoBehaviour:
   m_ObjectHideFlags: 0

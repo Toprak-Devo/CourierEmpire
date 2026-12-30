@@ -143,16 +143,61 @@ namespace CourierEmpire.UI
                 $"Mevcut Kasa: ₺{eco.CurrentMoney:N0}  •  Elmas: {eco.CurrentGems}",
                 badgeText: "KASA", badgeColor: theme.primary);
 
-            // 4. Aktif Carpan Analizi
+            // 4. Aktif Carpan Analizi + Hava Durumu & Talep Bonusu
             float regM = reg != null ? reg.TotalRegionBonusMultiplier : 1f;
             float cityM = city != null ? city.ActiveCityIncomeMultiplier : 1f;
             float mgrM = ops != null ? ops.ManagerIncomeMultiplier : 1f;
+            float weatherM = events != null ? events.GlobalWeatherMultiplier : 1f;
             UICardView.GetOrCreate(_cardPool, _scrollContent, idx, "FinCard").Configure(
                 idx++, rowH, gap, theme.cardHighlight, null,
-                $"Gelir Çarpanları  •  Toplam {totalMult:0.00}x",
+                $"Gelir Çarpanları  •  Toplam {totalMult * weatherM:0.00}x",
                 $"Gelir: {eco.CurrentIncomeMultiplier:0.00}x  •  Bölge: {regM:0.00}x  •  Şehir: {cityM:0.0}x  •  Yönetici: {mgrM:0.00}x");
 
-            // 5. Hizli Gelir Yukseltme Yatirimi
+            // 5. Hava Durumu & Dinamik Talep Karti
+            string weatherTitle = events != null ? $"Hava Durumu: {events.WeatherLabelTR}" : "Hava Durumu: Güneşli";
+            string weatherDesc = events != null ? events.WeatherBonusSummaryTR : "Normal talep • Dengeli koşullar";
+            Color weatherCol = (events != null && events.CurrentWeather != WorldEventsManager.WeatherType.Sunny)
+                ? new Color(0.196f, 0.510f, 0.965f, 1f) : theme.primary;
+            UICardView.GetOrCreate(_cardPool, _scrollContent, idx, "FinCard").Configure(
+                idx++, rowH, gap, theme.cardBackground, null,
+                weatherTitle, weatherDesc,
+                badgeText: "TALEP", badgeColor: weatherCol);
+
+            // 6. Canli Gelir / Gider Kiyas Karti
+            double totalFlow = Math.Max(1.0, eco.TotalEarned + totalOp);
+            int incomePct = Mathf.RoundToInt((float)(eco.TotalEarned / totalFlow * 100.0));
+            int expensePct = 100 - incomePct;
+            double marginPct = eco.TotalEarned > 0.0 ? Math.Round((eco.TotalEarned - totalOp) / eco.TotalEarned * 100.0) : 0.0;
+            UICardView.GetOrCreate(_cardPool, _scrollContent, idx, "FinCard").Configure(
+                idx++, rowH, gap, theme.cardBackground, null,
+                $"Gelir / Gider Oranı  •  Kâr Marjı %{marginPct:0}",
+                $"Gelir Payı: %{incomePct} (+₺{eco.TotalEarned:N0})  •  Gider Payı: %{expensePct} (-₺{totalOp:N0})",
+                badgeText: $"%{marginPct:0}", badgeColor: marginPct >= 0 ? theme.success : theme.danger);
+
+            // 7. En Cok Kazandiran 3 Arac (Filo Isi Haritasi Ozeti)
+            if (fleet.OwnedVehicles != null && fleet.OwnedVehicles.Count > 0)
+            {
+                var ranked = new List<OwnedVehicleUnit>(fleet.OwnedVehicles);
+                ranked.Sort((a, b) => (b?.totalEarned ?? 0).CompareTo(a?.totalEarned ?? 0));
+                int topN = Mathf.Min(3, ranked.Count);
+                var sb = new System.Text.StringBuilder();
+                for (int r = 0; r < topN; r++)
+                {
+                    var u = ranked[r];
+                    if (u == null) continue;
+                    if (r > 0) sb.Append("  •  ");
+                    string name = string.IsNullOrEmpty(u.displayName) ? u.unitId : u.displayName;
+                    string syn = u.assignedDriverId >= 0 && FleetManager.HasDriverVehicleSynergy(u.assignedDriverId, u.tierIndex) ? " ★" : "";
+                    sb.Append($"{r + 1}. {name}{syn}: ₺{u.totalEarned:N0}");
+                }
+                UICardView.GetOrCreate(_cardPool, _scrollContent, idx, "FinCard").Configure(
+                    idx++, rowH, gap, theme.cardBackground, null,
+                    "En Çok Kazandıran Araçlar",
+                    sb.ToString(),
+                    badgeText: "TOP 3", badgeColor: theme.secondary);
+            }
+
+            // 8. Hizli Gelir Yukseltme Yatirimi
             bool isMax = eco.IsIncomeMaxLevel;
             double upCost = eco.GetIncomeUpgradeCost();
             bool canAfford = !isMax && eco.CanAfford(upCost);

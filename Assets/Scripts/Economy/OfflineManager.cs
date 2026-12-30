@@ -14,9 +14,29 @@ namespace CourierEmpire.Economy
         public static OfflineManager Instance { get; private set; }
 
         [Header("Offline Kazanc Ayarlari")]
-        [SerializeField] private double maxOfflineSeconds = 4 * 3600;
-        [SerializeField] private double minOfflineSecondsToShowPopup = 30;
-        [SerializeField] private float offlineEfficiencyRate = 0.45f;
+        [SerializeField] private double maxOfflineSeconds = 2 * 3600;
+        [SerializeField] private double minOfflineSecondsToShowPopup = 45;
+        [SerializeField] private float offlineEfficiencyRate = 0.25f;
+        [SerializeField] private float offlineRewardMultiplier = 0.40f;
+
+        private const string PREF_EXTRA_OFFLINE_HOURS = "ce_extra_offline_hours";
+        private const int MAX_EXTRA_OFFLINE_HOURS = 4; // 2 sa + 4 sa = maks 6 sa
+
+        public int ExtraOfflineHours => Mathf.Clamp(PlayerPrefs.GetInt(PREF_EXTRA_OFFLINE_HOURS, 0), 0, MAX_EXTRA_OFFLINE_HOURS);
+        public double EffectiveMaxOfflineSeconds => maxOfflineSeconds + ExtraOfflineHours * 3600.0;
+        public double MaxOfflineHours => EffectiveMaxOfflineSeconds / 3600.0;
+        public bool CanExtendOfflineCap => ExtraOfflineHours < MAX_EXTRA_OFFLINE_HOURS;
+        public bool IsAutoLogisticsManagerUnlocked => FleetManager.Instance != null && FleetManager.Instance.GetCompanyLevel() >= 15;
+
+        public bool TryExtendOfflineCapWithGems(int gemCost = 20)
+        {
+            if (!CanExtendOfflineCap) return false;
+            if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendGems(gemCost)) return false;
+
+            PlayerPrefs.SetInt(PREF_EXTRA_OFFLINE_HOURS, ExtraOfflineHours + 1);
+            PlayerPrefs.Save();
+            return true;
+        }
 
         public event Action<TimeSpan, double> OnOfflineEarningsCalculated;
         public event Action<OfflineReportData> OnOfflineReportCalculated;
@@ -79,15 +99,17 @@ namespace CourierEmpire.Economy
             double elapsedSeconds = TimeSpan.FromTicks(diffTicks).TotalSeconds;
             if (elapsedSeconds <= 1.0) return;
 
-            double clampedSeconds = Math.Min(elapsedSeconds, maxOfflineSeconds);
+            double capSeconds = EffectiveMaxOfflineSeconds;
+            bool hitCap = elapsedSeconds >= capSeconds;
+            double clampedSeconds = Math.Min(elapsedSeconds, capSeconds);
 
-            // Offline sureyi Oto Yikama isletmesine de uygula (devam eden yikamalar ve kuyruk guncellenir)
+            // Offline sureyi Oto Yikama ve Tamir Atolyesi isletmelerine uygula
             CarWashManager.Instance?.ProcessOfflineTime(clampedSeconds);
             RepairShopManager.Instance?.ProcessOfflineTime(clampedSeconds);
 
             if (elapsedSeconds < minOfflineSecondsToShowPopup) return;
 
-            OfflineReportData report = CalculateOfflineReport(clampedSeconds);
+            OfflineReportData report = CalculateOfflineReport(clampedSeconds, hitCap);
             ApplyOfflineFinancials(report, clampedSeconds);
 
             TimeSpan duration = TimeSpan.FromSeconds(clampedSeconds);
@@ -109,7 +131,7 @@ namespace CourierEmpire.Economy
             PendingOfflineReport = null;
         }
 
-        public OfflineReportData CalculateOfflineReport(double seconds)
+        public OfflineReportData CalculateOfflineReport(double seconds, bool hitOfflineCap = false)
         {
             var fleet = FleetManager.Instance;
             var eco = EconomyManager.Instance;
@@ -148,7 +170,7 @@ namespace CourierEmpire.Economy
             int cancelledOrders = activeVehicles == 0 ? totalAttempted : Mathf.Min(totalAttempted - 1, Mathf.Max(0, (int)Math.Round(totalAttempted * cancelRate)));
             int completedDeliveries = activeVehicles == 0 ? 0 : Math.Max(1, totalAttempted - cancelledOrders);
 
-            double rewardPerDelivery = Math.Max(20.0, avgBase * globalMult * avgFleetMult * 0.55);
+            double rewardPerDelivery = Math.Max(15.0, avgBase * globalMult * avgFleetMult * offlineRewardMultiplier);
             double grossRevenue = Math.Round(completedDeliveries * rewardPerDelivery);
 
             double minutes = seconds / 60.0;
@@ -156,13 +178,27 @@ namespace CourierEmpire.Economy
             double maintPerMin = bal != null ? bal.vehicleMaintenancePerMinute : 10.0;
             float fuelPrice = sim != null ? sim.GetEffectiveFuelPricePerLitre(out _) : CompanySimulationManager.BASE_FUEL_PRICE;
 
-            double fuelExpense = Math.Round(completedDeliveries * 0.42 * fuelPrice * 0.32);
-            double salaryExpense = Math.Round(driverCount * drvSalaryPerMin * minutes * 0.45);
-            double maintenanceExpense = Math.Round(totalVehicles * maintPerMin * minutes * 0.45);
-            double insuranceExpense = sim != null ? Math.Round(sim.GetTotalInsurancePremiumPerMinute() * minutes * 0.45) : 0;
+            double fuelExpense = Math.Round(completedDeliveries * 0.42 * fuelPrice * 0.35);
+            double salaryExpense = Math.Round(driverCount * drvSalaryPerMin * minutes * 0.50);
+            double maintenanceExpense = Math.Round(totalVehicles * maintPerMin * minutes * 0.50);
+            double insuranceExpense = sim != null ? Math.Round(sim.GetTotalInsurancePremiumPerMinute() * minutes * 0.50) : 0;
 
             double totalExpenses = fuelExpense + salaryExpense + maintenanceExpense + insuranceExpense;
             double netProfit = Math.Round(grossRevenue - totalExpenses);
+
+            string note;
+            if (activeVehicles == 0)
+            {
+                note = "Atanmış veya müsait yakıtlı aktif aracın olmadığı için çevrimdışı teslimat yapılamadı.";
+            }
+            else if (hitOfflineCap)
+            {
+                note = $"Çevrimdışı ekip maksimum {MaxOfflineHours:0} saat çalıştı ve süre dolduğu için durduruldu. Devam etmek için oyunda aktif kal!";
+            }
+            else
+            {
+                note = $"Çevrimdışı verimlilik %{Mathf.RoundToInt(offlineEfficiencyRate * 100f)} (maks. {MaxOfflineHours:0} saat). Aktif oyunda daha yüksek kâr elde edersin.";
+            }
 
             return new OfflineReportData
             {
@@ -176,9 +212,7 @@ namespace CourierEmpire.Economy
                 insuranceExpense = insuranceExpense,
                 netProfit = netProfit,
                 averageSatisfaction = avgSatisfaction,
-                summaryNote = activeVehicles == 0
-                    ? "Atanmış veya müsait yakıtlı aktif aracın olmadığı için çevrimdışı teslimat yapılamadı."
-                    : "Oyunda aktifken acil teslimatlar, sözleşmeler ve yakıt yönetimi ile daha yüksek kâr elde edersin."
+                summaryNote = note
             };
         }
 
@@ -204,6 +238,12 @@ namespace CourierEmpire.Economy
                         v.fuelLevel = Mathf.Max(18f, v.fuelLevel - drain);
                     }
                 }
+
+                // Sv.15+ Otomatik Yakit & Bakim Yoneticisi aktifse kritik araclara otomatik ikmal yap
+                if (IsAutoLogisticsManagerUnlocked)
+                {
+                    FleetManager.Instance.TryRefuelAllVehicles(out _, out _);
+                }
             }
 
             CompanySimulationManager.Instance?.NotifyOfflineReportApplied(report);
@@ -211,7 +251,9 @@ namespace CourierEmpire.Economy
 
         public double CalculateEarningsForDuration(double seconds)
         {
-            int couriers = FleetManager.Instance != null ? Mathf.Max(1, FleetManager.Instance.ActiveCourierCount) : 1;
+            double clamped = Math.Min(seconds, EffectiveMaxOfflineSeconds);
+            int couriers = FleetManager.Instance != null ? Mathf.Max(0, FleetManager.Instance.ActiveCourierCount) : 0;
+            if (couriers <= 0) return 0;
             float speed = FleetManager.Instance != null ? Mathf.Max(2f, FleetManager.Instance.CurrentCourierSpeed) : 5.5f;
             float globalMult = EconomyManager.Instance != null ? EconomyManager.Instance.GetGlobalIncomeMultiplier() : 1f;
             float avgFleetMult = FleetManager.Instance != null ? FleetManager.Instance.GetAverageActiveVehicleRewardMultiplier() : 1f;
@@ -219,18 +261,19 @@ namespace CourierEmpire.Economy
 
             double avgTripSeconds = Math.Max(9.0, 95.0 / speed);
             double deliveriesPerSecond = couriers / avgTripSeconds;
-            double rewardPerDelivery = Math.Max(20.0, avgBase * globalMult * avgFleetMult * 0.55);
+            double rewardPerDelivery = Math.Max(15.0, avgBase * globalMult * avgFleetMult * offlineRewardMultiplier);
 
-            double total = deliveriesPerSecond * rewardPerDelivery * seconds * offlineEfficiencyRate;
+            double total = deliveriesPerSecond * rewardPerDelivery * clamped * offlineEfficiencyRate;
             return Math.Round(total);
         }
 
 #if UNITY_EDITOR
         public void SimulateTwoHoursOffline()
         {
-            double simulatedSeconds = 2 * 3600;
+            double simulatedSeconds = EffectiveMaxOfflineSeconds;
             CarWashManager.Instance?.ProcessOfflineTime(simulatedSeconds);
-            OfflineReportData report = CalculateOfflineReport(simulatedSeconds);
+            RepairShopManager.Instance?.ProcessOfflineTime(simulatedSeconds);
+            OfflineReportData report = CalculateOfflineReport(simulatedSeconds, hitOfflineCap: true);
             ApplyOfflineFinancials(report, simulatedSeconds);
 
             TimeSpan duration = TimeSpan.FromSeconds(simulatedSeconds);

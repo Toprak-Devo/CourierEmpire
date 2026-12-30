@@ -3,7 +3,7 @@
 
 :root {
     /* Brand */
-    --ce-brand-primary: #3282F6;
+    --ce-brand-primary: #3D6699;
     --ce-brand-secondary: #10B981;
     --ce-brand-accent: #F59E0B;
 
@@ -29,8 +29,8 @@
     --ce-text-on-dark: #FFFFFF;
 
     /* Buttons */
-    --ce-btn-primary: #3282F6;
-    --ce-btn-primary-pressed: #2563EB;
+    --ce-btn-primary: #3D6699;
+    --ce-btn-primary-pressed: #2F527D;
     --ce-btn-success: #22C55E;
     --ce-btn-warning: #F97316;
     --ce-btn-danger: #EF4444;

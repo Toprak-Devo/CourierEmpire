@@ -40,11 +40,6 @@ namespace CourierEmpire.UI
         private Image _imgHeaderUpgradeBg;
         private Text _txtHeaderUpgradeLabel;
 
-        // Yonetim ekrani ust KPI StatCard'lari
-        private ModernStatCardHandle _statLevel;
-        private ModernStatCardHandle _statCapacity;
-        private ModernStatCardHandle _statEfficiency;
-
         // Durum & hizli aksiyon seridi
         private Image _imgStatusBadge;
         private Text _txtStatusBadge;
@@ -361,10 +356,6 @@ namespace CourierEmpire.UI
                         ? ModernPalette.DisabledGray
                         : (hdrCanUp ? ModernPalette.RepairGreen : UIPalette.SlateInactive);
             }
-
-            if (_statLevel.ValueLabel != null) _statLevel.ValueLabel.text = $"Sv.{mgr.ShopLevel}/{mgr.MaxShopLevel}";
-            if (_statCapacity.ValueLabel != null) _statCapacity.ValueLabel.text = $"{mgr.ActiveRepairCount}/{mgr.TotalBayCapacity} Peron";
-            if (_statEfficiency.ValueLabel != null) _statEfficiency.ValueLabel.text = $"{cfg.repairSpeedMultiplier:0.0}x • -%{cfg.maintenanceDiscountPercent:0}";
 
             if (_imgStatusBadge != null) _imgStatusBadge.color = mgr.IsActive ? ModernPalette.RepairGreen : ModernPalette.DangerRed;
             if (_txtStatusBadge != null) _txtStatusBadge.text = mgr.IsActive ? "AKTİF" : "PASİF";

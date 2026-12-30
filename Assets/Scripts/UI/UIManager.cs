@@ -130,8 +130,7 @@ namespace CourierEmpire.UI
         private Text _txtOpenCompanyHub;
         private Button _btnOpenQuests;
         private Text _txtOpenQuests;
-        private Button _btnOpenRepairShop;
-        private Text _txtOpenRepairShop;
+        // Kullanilmayan eski yan menu alanlari kaldirildi
 
         // Ust Bar Itibar & Musteri Memnuniyeti Gostergeleri + Birlesik 2 Satirli Top HUD
         private TopHudHandles _topHud;
@@ -150,8 +149,7 @@ namespace CourierEmpire.UI
         private GameObject _modalOutsideCloser;
         private GameObject _onboardingBanner;
         private Text _txtOnboarding;
-        private Button _btnOpenProgressionMap;
-        private Text _txtOpenProgressionMap;
+        // Harita artik alt barda (5. sekme)
         private UnlockFeedbackUI _unlockFeedbackUI;
         private GameObject _toastBannerRoot;
         private Image _toastBannerBg;
@@ -178,7 +176,7 @@ namespace CourierEmpire.UI
         private bool _capturedModalBase;
         private Vector2 _modalBaseAnchorMin;
         private Vector2 _modalBaseAnchorMax;
-        private bool _wasDashboardOpen;
+        // Sol alt acilir menu kaldirildi
         private const string PREF_ONBOARDING_DONE = "CE_OnboardingDone_V1";
         private const string PREF_COMPANY_NAME = "CE_CompanyName_V1";
         private const string PREF_COMPANY_NAME_CHANGED_ONCE = "CE_CompanyNameChangedOnce_V1";
@@ -388,50 +386,56 @@ namespace CourierEmpire.UI
             }
 
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "RewardCard", ModernPalette.SurfaceBg, UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _sharedCardSprite,
-                new Vector2(0.09f, 0.29f), new Vector2(0.91f, 0.71f), true);
-            ModernUIKit.AddSoftShadow(card.gameObject, -4f);
+                scrim.transform, "RewardCard", Color.white, UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : _sharedCardSprite,
+                new Vector2(0.08f, 0.28f), new Vector2(0.92f, 0.72f), true);
+            card.pixelsPerUnitMultiplier = 0.85f;
+            Outline rewardOut = card.gameObject.AddComponent<Outline>();
+            rewardOut.effectColor = new Color(0.620f, 0.698f, 0.776f, 0.85f);
+            rewardOut.effectDistance = new Vector2(2f, -2f);
+            ModernUIKit.AddSoftShadow(card.gameObject, -6f);
             _rewardModalCardRt = card.GetComponent<RectTransform>();
 
-            // Ust renkli kutlama seridi
+            // Ust renkli kutlama seridi (koyu yuksek kontrastli zemin + saf beyaz kalin baslik)
             _rewardHeaderRibbon = UIStyleHelper.CreatePanel(
-                card.transform, "HeaderRibbon", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                card.transform, "HeaderRibbon", new Color(0.110f, 0.239f, 0.408f, 1f), UIKenneySkin.ButtonFlat,
                 new Vector2(0.04f, 0.79f), new Vector2(0.96f, 0.95f), false);
 
             _rewardTitleText = UIStyleHelper.CreateLabel(
-                _rewardHeaderRibbon.transform, "Title", "TEBRİKLER! ÖDÜLÜN HAZIR", 18, 25,
-                new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
+                _rewardHeaderRibbon.transform, "Title", "TEBRİKLER! ÖDÜLÜN HAZIR", 22, 30,
+                Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.Bold);
+            _rewardTitleText.fontStyle = FontStyle.Bold;
 
             // Ortadaki kompakt odul rozeti
             Sprite badgeSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : _sharedCardSprite;
             _rewardBadgeCircle = UIStyleHelper.CreatePanel(
-                card.transform, "RewardBadge", ModernPalette.AmberGold, badgeSpr,
+                card.transform, "RewardBadge", new Color(0.706f, 0.325f, 0.035f, 1f), badgeSpr,
                 new Vector2(0.42f, 0.56f), new Vector2(0.58f, 0.72f), false);
             _rewardBadgeCircle.pixelsPerUnitMultiplier = 2.0f;
 
             _rewardBadgeIconText = UIStyleHelper.CreateLabel(
-                _rewardBadgeCircle.transform, "BadgeSymbol", "₺", 20, 28,
-                new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
+                _rewardBadgeCircle.transform, "BadgeSymbol", "₺", 22, 30,
+                Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.90f), UIFontWeight.Bold);
 
-            // Sayarak buyuyen ana odul degeri
+            // Sayarak buyuyen ana odul degeri (beyaz kart ustunde koyu yuksek kontrastli!)
             _rewardMainValueText = UIStyleHelper.CreateLabel(
-                card.transform, "RewardValue", "+₺0", 30, 42,
-                new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.52f), UIFontWeight.SemiBold);
+                card.transform, "RewardValue", "+₺0", 36, 50,
+                new Color(0.020f, 0.588f, 0.412f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.58f), UIFontWeight.Bold);
+            _rewardMainValueText.fontStyle = FontStyle.Bold;
 
-            // Alt aciklama (ek bonuslar)
+            // Alt aciklama (koyu slate #334155 — beyaz kartta %100 okunakli!)
             _rewardDetailText = UIStyleHelper.CreateLabel(
-                card.transform, "RewardDetail", "Sürpriz Ödül!", 15, 21,
-                new Color(0.627f, 0.878f, 0.937f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.21f), new Vector2(0.94f, 0.32f), UIFontWeight.SemiBold);
+                card.transform, "RewardDetail", "Sürpriz Ödül!", 18, 24,
+                new Color(0.200f, 0.255f, 0.333f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.22f), new Vector2(0.94f, 0.36f), UIFontWeight.SemiBold);
 
             // Kapatma / onay butonu
             Button btnClaim = ModernUIKit.CreateModernButton(
                 card.transform, "Btn_Reward_Ok", "HARİKA, TOPLA!",
                 ModernButtonVariant.Repair,
-                new Vector2(0.14f, 0.05f), new Vector2(0.86f, 0.19f), out _, "gift", true, 16, 22);
+                new Vector2(0.12f, 0.05f), new Vector2(0.88f, 0.19f), out _, "gift", true, 18, 24);
             btnClaim.onClick.AddListener(CloseRewardCelebration);
 
             _rewardModalRoot = scrim.gameObject;
@@ -444,23 +448,28 @@ namespace CourierEmpire.UI
             if (_rewardModalRoot == null) return;
 
             Color accent;
+            Color valueColor;
             string symbol;
             switch (reward.Kind)
             {
                 case RandomRewardKind.Gems:
-                    accent = UIPalette.Gem;
+                    accent = new Color(0.427f, 0.157f, 0.851f, 1f);     // #6D28D9 derin mor
+                    valueColor = accent;
                     symbol = "◆";
                     break;
                 case RandomRewardKind.Xp:
-                    accent = UIPalette.Primary;
+                    accent = new Color(0.114f, 0.306f, 0.847f, 1f);     // #1D4ED8 kraliyet mavisi
+                    valueColor = accent;
                     symbol = "XP";
                     break;
                 case RandomRewardKind.ComboCashAndGems:
-                    accent = UIPalette.Secondary;
+                    accent = new Color(0.706f, 0.325f, 0.035f, 1f);     // #B45309 derin amber
+                    valueColor = accent;
                     symbol = "★";
                     break;
                 default:
-                    accent = UIPalette.Success;
+                    accent = new Color(0.020f, 0.588f, 0.412f, 1f);     // #059669 zumrut yesil
+                    valueColor = accent;
                     symbol = "₺";
                     break;
             }
@@ -479,11 +488,19 @@ namespace CourierEmpire.UI
             if (_rewardHeaderRibbon != null) _rewardHeaderRibbon.color = accent;
             if (_rewardBadgeCircle != null) _rewardBadgeCircle.color = accent;
             if (_rewardBadgeIconText != null) _rewardBadgeIconText.text = symbol;
-            if (_rewardTitleText != null) _rewardTitleText.text = string.IsNullOrEmpty(reward.SourceTitle) ? "SÜRPRİZ ÖDÜL!" : reward.SourceTitle;
-            if (_rewardDetailText != null) _rewardDetailText.text = reward.DetailLabel ?? "";
+            if (_rewardTitleText != null)
+            {
+                _rewardTitleText.color = Color.white;
+                _rewardTitleText.text = string.IsNullOrEmpty(reward.SourceTitle) ? "SÜRPRİZ ÖDÜL!" : reward.SourceTitle;
+            }
+            if (_rewardDetailText != null)
+            {
+                _rewardDetailText.color = new Color(0.200f, 0.255f, 0.333f, 1f);
+                _rewardDetailText.text = reward.DetailLabel ?? "";
+            }
             if (_rewardMainValueText != null)
             {
-                _rewardMainValueText.color = accent;
+                _rewardMainValueText.color = valueColor;
                 _rewardMainValueText.text = reward.PrimaryNumericTarget > 0
                     ? $"{reward.PrimaryPrefix}0{reward.PrimarySuffix}"
                     : reward.HeadlineLabel;
@@ -744,9 +761,7 @@ namespace CourierEmpire.UI
                 });
             }
 
-            // Sadelestirilmis sag menu: yalnizca Harita, Sirket ve Gorevler (Tamir 3D binadan acilir)
-            if (_btnOpenRepairShop != null)
-                _btnOpenRepairShop.gameObject.SetActive(false);
+            // Tamir atolyesi artik 3D binadan ve arac hizli yonetiminden acilir
 
             if (_unlockFeedbackUI == null)
             {
@@ -906,7 +921,7 @@ namespace CourierEmpire.UI
                 onContractsClick: () =>
                 {
                     AudioManager.Instance?.PlayClick();
-                    _companyHubModal?.OpenHub(0);
+                    MarketModalUI.EnsureInstance()?.OpenMarket();
                 },
                 onNotificationsClick: () =>
                 {
@@ -1207,37 +1222,126 @@ namespace CourierEmpire.UI
                 root, "ARAÇ FİLOSU", "Filo & Lojistik Şirketleri", "fast", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
+            // Arac Satin Al ekrani ile birebir ayni temiz acik zemin ve lacivert ust baslik
+            Image panelBg = root.GetComponent<Image>();
+            if (panelBg != null)
+            {
+                panelBg.sprite = null;
+                panelBg.type = Image.Type.Simple;
+                panelBg.color = new Color(0.922f, 0.941f, 0.961f, 1f); // #EBF0F5
+            }
+
+            Transform hdrTr = root.Find("Uniform_ModalHeader");
+            if (hdrTr != null)
+            {
+                UIStyleHelper.SetAnchors(hdrTr.GetComponent<RectTransform>(), new Vector2(0f, 0.890f), new Vector2(1f, 1f));
+                Image hdrBg = hdrTr.GetComponent<Image>();
+                if (hdrBg != null)
+                {
+                    hdrBg.sprite = null;
+                    hdrBg.type = Image.Type.Simple;
+                    hdrBg.color = new Color(0.110f, 0.239f, 0.408f, 1f); // #1C3D68
+                }
+                Transform iconChip = hdrTr.Find("IconChip");
+                if (iconChip != null)
+                {
+                    UIStyleHelper.SetAnchors(iconChip.GetComponent<RectTransform>(), new Vector2(0.025f, 0.18f), new Vector2(0.130f, 0.82f));
+                    Image chipImg = iconChip.GetComponent<Image>();
+                    if (chipImg != null) chipImg.color = new Color(0.149f, 0.294f, 0.478f, 1f); // #264B7A
+                }
+                Transform titleTr = hdrTr.Find("Title");
+                if (titleTr != null)
+                {
+                    UIStyleHelper.SetAnchors(titleTr.GetComponent<RectTransform>(), new Vector2(0.155f, 0.45f), new Vector2(0.83f, 0.90f));
+                    Text ht = titleTr.GetComponent<Text>();
+                    if (ht != null)
+                    {
+                        ht.font = UITheme.FontBold;
+                        ht.fontStyle = FontStyle.Bold;
+                        ht.fontSize = 44;
+                        ht.resizeTextForBestFit = true;
+                        ht.resizeTextMinSize = 28;
+                        ht.resizeTextMaxSize = 48;
+                        ht.color = Color.white;
+                    }
+                }
+                Transform subHdrTr = hdrTr.Find("Sub");
+                if (subHdrTr != null)
+                {
+                    UIStyleHelper.SetAnchors(subHdrTr.GetComponent<RectTransform>(), new Vector2(0.155f, 0.12f), new Vector2(0.83f, 0.44f));
+                    Text st = subHdrTr.GetComponent<Text>();
+                    if (st != null)
+                    {
+                        st.font = UITheme.FontRegular;
+                        st.fontSize = 24;
+                        st.resizeTextForBestFit = true;
+                        st.resizeTextMinSize = 16;
+                        st.resizeTextMaxSize = 26;
+                        st.color = new Color(0.765f, 0.835f, 0.910f, 1f); // #C3D5E8
+                    }
+                }
+                Transform closeTr = hdrTr.Find("BtnClose");
+                if (closeTr != null)
+                {
+                    UIStyleHelper.SetAnchors(closeTr.GetComponent<RectTransform>(), new Vector2(0.862f, 0.19f), new Vector2(0.972f, 0.81f));
+                    Image cbImg = closeTr.GetComponent<Image>();
+                    if (cbImg != null)
+                    {
+                        cbImg.color = new Color(0.871f, 0.259f, 0.259f, 1f); // #DE4242
+                        cbImg.pixelsPerUnitMultiplier = 1.1f;
+                    }
+                }
+            }
+
             Transform subTr = root.Find("Sub");
             if (subTr != null)
             {
-                UIStyleHelper.SetAnchors(subTr.GetComponent<RectTransform>(), new Vector2(0.055f, 0.808f), new Vector2(0.945f, 0.868f));
+                UIStyleHelper.SetAnchors(subTr.GetComponent<RectTransform>(), new Vector2(0.035f, 0.800f), new Vector2(0.965f, 0.872f));
                 Text subTxt = subTr.GetComponent<Text>();
                 if (subTxt != null)
                 {
-                    subTxt.color = new Color(1f, 1f, 0.941f, 1f); // #FFFFF0
-                    subTxt.fontStyle = FontStyle.Normal;
+                    subTxt.color = Color.white;
+                    subTxt.font = UITheme.FontBold;
+                    subTxt.fontStyle = FontStyle.Bold;
                 }
                 if (root.Find("Vehicles_SummaryCard") == null)
                 {
                     Image sumCard = UIStyleHelper.CreatePanel(
-                        root, "Vehicles_SummaryCard", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
-                        new Vector2(0.03f, 0.802f), new Vector2(0.97f, 0.872f), false);
-                    sumCard.pixelsPerUnitMultiplier = 2.0f;
+                        root, "Vehicles_SummaryCard", new Color(0.169f, 0.286f, 0.431f, 1f), UIKenneySkin.ButtonFlat,
+                        new Vector2(0.008f, 0.790f), new Vector2(0.992f, 0.880f), false);
+                    sumCard.pixelsPerUnitMultiplier = 1.6f;
                     sumCard.transform.SetSiblingIndex(subTr.GetSiblingIndex());
-                    ModernUIKit.AddSoftShadow(sumCard.gameObject, -2f);
+                    ModernUIKit.AddSoftShadow(sumCard.gameObject, -3f);
                 }
             }
             if (txtFleetHeader != null)
             {
-                txtFleetHeader.color = new Color(1f, 1f, 0.941f, 1f);
-                txtFleetHeader.fontStyle = FontStyle.Normal;
+                txtFleetHeader.color = Color.white;
+                txtFleetHeader.font = UITheme.FontBold;
+                txtFleetHeader.fontStyle = FontStyle.Bold;
             }
 
             if (btnOpenVehicleGallery != null)
             {
-                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.03f, 0.712f), new Vector2(0.97f, 0.790f));
-                ModernUIKit.AddSoftShadow(btnOpenVehicleGallery.gameObject, -2.5f);
-                BoostButtonLabel(txtOpenVehicleGallery, 16, 22);
+                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.020f, 0.706f), new Vector2(0.980f, 0.778f));
+                Image galBtnImg = btnOpenVehicleGallery.GetComponent<Image>();
+                if (galBtnImg != null)
+                {
+                    if (UIKenneySkin.ButtonFlat != null) { galBtnImg.sprite = UIKenneySkin.ButtonFlat; galBtnImg.type = Image.Type.Sliced; }
+                    galBtnImg.pixelsPerUnitMultiplier = 0.95f;
+                    galBtnImg.color = new Color(0.149f, 0.729f, 0.424f, 1f); // #26BA6C
+                }
+                Shadow sh = btnOpenVehicleGallery.GetComponent<Shadow>();
+                if (sh == null) sh = btnOpenVehicleGallery.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0.094f, 0.522f, 0.294f, 1f); // #18854B
+                sh.effectDistance = new Vector2(0f, -4f);
+                BoostButtonLabel(txtOpenVehicleGallery, 18, 25);
+                if (txtOpenVehicleGallery != null)
+                {
+                    txtOpenVehicleGallery.color = Color.white;
+                    txtOpenVehicleGallery.font = UITheme.FontBold;
+                    txtOpenVehicleGallery.fontStyle = FontStyle.Bold;
+                }
             }
 
             // Dengeli 2x2 yukseltme izgarasi (dis kenar ve orta bosluklar simetrik)
@@ -2141,21 +2245,13 @@ namespace CourierEmpire.UI
             if (_dashboardOutsideCloser != null) _dashboardOutsideCloser.SetActive(false);
             if (homeDashboardContainer != null) homeDashboardContainer.SetActive(false);
             if (btnToggleDashboard != null) btnToggleDashboard.gameObject.SetActive(false);
-            _wasDashboardOpen = false;
-
             bool showHomeQuickButtons = (_activeTab == GameTab.Home);
-
-            if (_btnOpenProgressionMap != null)
-                _btnOpenProgressionMap.gameObject.SetActive(showHomeQuickButtons);
 
             if (_btnOpenCompanyHub != null)
                 _btnOpenCompanyHub.gameObject.SetActive(showHomeQuickButtons);
 
             if (_btnOpenQuests != null)
                 _btnOpenQuests.gameObject.SetActive(showHomeQuickButtons);
-
-            if (_btnOpenRepairShop != null)
-                _btnOpenRepairShop.gameObject.SetActive(showHomeQuickButtons);
 
             _unlockFeedbackUI?.SetHomeVisible(showHomeQuickButtons);
         }

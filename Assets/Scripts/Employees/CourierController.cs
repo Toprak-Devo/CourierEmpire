@@ -979,6 +979,12 @@ namespace CourierEmpire.Employees
                     }
                 }
 
+                if (rewardEarned > 0 && FleetManager.Instance != null && !string.IsNullOrEmpty(_boundVehicleUnitId))
+                {
+                    var deliveredVeh = FleetManager.Instance.GetVehicleByUnitId(_boundVehicleUnitId);
+                    if (deliveredVeh != null) deliveredVeh.totalEarned += rewardEarned;
+                }
+
                 CompanySimulationManager.Instance?.RecordDeliveryOutcome(
                     _boundVehicleUnitId,
                     _boundDriverId,
