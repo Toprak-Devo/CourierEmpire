@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
 using CourierEmpire.Audio;
 using CourierEmpire.Social;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace CourierEmpire.UI
 {
@@ -181,13 +181,18 @@ namespace CourierEmpire.UI
 
         private InputField MakeInput(Transform parent, string name, string placeholder, Vector2 min, Vector2 max, int maxLen = 22)
         {
-            Image bg = UIStyleHelper.CreatePanel(parent, name, ModernPalette.CardWhite, UIKenneySkin.ButtonFlat, min, max, true);
-            bg.pixelsPerUnitMultiplier = 1.2f;
-            Text ph = UIStyleHelper.CreateLabel(bg.transform, "Ph", placeholder, 13, 17, new Color(0.75f, 0.86f, 0.96f, 0.8f), TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.94f), UIFontWeight.Regular);
+            Image bg = UIStyleHelper.CreatePanel(parent, name, Color.white, UIKenneySkin.PillSprite, min, max, true);
+            bg.type = Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 1.0f;
+            Outline outline = bg.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.561f, 0.651f, 0.749f, 0.85f);
+            outline.effectDistance = new Vector2(1.25f, -1.25f);
+
+            Text ph = UIStyleHelper.CreateLabel(bg.transform, "Ph", placeholder, 13, 18, new Color(0.392f, 0.455f, 0.545f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), UIFontWeight.Regular);
             ph.raycastTarget = false;
-            Text tx = UIStyleHelper.CreateLabel(bg.transform, "Tx", "", 13, 17, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.06f), new Vector2(0.95f, 0.94f), UIFontWeight.Regular);
+            Text tx = UIStyleHelper.CreateLabel(bg.transform, "Tx", "", 13, 18, new Color(0.078f, 0.153f, 0.243f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), UIFontWeight.SemiBold);
             tx.raycastTarget = false;
             InputField inf = bg.gameObject.AddComponent<InputField>();
             inf.targetGraphic = bg;

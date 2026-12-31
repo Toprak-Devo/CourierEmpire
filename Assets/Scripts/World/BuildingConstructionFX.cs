@@ -56,9 +56,9 @@ namespace CourierEmpire.World
             float intensityScale,
             Action onCompleted)
         {
-            // Baslangicta yogun toz duman + cekic sesi
+            // Baslangicta yogun toz duman + insaat baslangic sesi
             SpawnDustBurst(groundCenter, intensityScale * 1.45f);
-            AudioManager.Instance?.PlayHammer();
+            AudioManager.Instance?.PlayConstructionStart();
 
             // 1. Eski modeli ~0.25 sn icinde hizla kucult ve gizle
             if (oldModel != null && oldModel.activeSelf)
@@ -109,7 +109,7 @@ namespace CourierEmpire.World
                     {
                         settleDustPlayed = true;
                         SpawnDustBurst(groundCenter + new Vector3(-0.35f, 0f, 0.35f), intensityScale * 1.55f);
-                        AudioManager.Instance?.PlayUpgrade();
+                        AudioManager.Instance?.PlayConstructionComplete();
                     }
                     float eval = BounceCurve.Evaluate(norm);
                     newTr.localScale = targetScale * Mathf.Max(0f, eval);

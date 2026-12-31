@@ -196,28 +196,40 @@ namespace CourierEmpire.UI
                 string cid = p.contractId;
                 float h = 258f;
 
-                Image box = CreateCardRect(_content, $"Posting_{i}", DesignSystem.ColorTokens.Surface.Card, cardSpr, ref y, h, gap);
+                Image box = CreateCardRect(_content, $"Posting_{i}", ModernModalTheme.UnifiedCardBg, cardSpr, ref y, h, gap);
                 box.pixelsPerUnitMultiplier = 0.92f;
+                Outline boxOut = box.gameObject.AddComponent<Outline>();
+                boxOut.effectColor = ModernModalTheme.UnifiedCardBorder;
+                boxOut.effectDistance = new Vector2(1.25f, -1.25f);
 
-                UIStyleHelper.CreateLabel(
+                Text titleLbl = UIStyleHelper.CreateLabel(
                     box.transform, "Title", $"{p.companyName} — {p.jobTitle}",
-                    21, 27, DesignSystem.ColorTokens.Text.Primary,
+                    22, 28, ModernModalTheme.UnifiedTitleInk,
                     TextAnchor.MiddleLeft, new Vector2(0.045f, 0.69f), new Vector2(0.955f, 0.93f), UIFontWeight.Bold);
+                titleLbl.fontStyle = FontStyle.Bold;
 
-                // Acik mavi sart rozeti (10x Lv.X • 7 Gun)
+                // Yuksek kontrastli sart rozeti (#DCE6F2 zemin + koyu lacivert kalin yazi)
                 Image reqPill = UIStyleHelper.CreatePanel(
-                    box.transform, "ReqPill", DesignSystem.ColorTokens.Background.Secondary, UIKenneySkin.ButtonFlat,
-                    new Vector2(0.045f, 0.44f), new Vector2(0.56f, 0.64f), false);
+                    box.transform, "ReqPill", new Color(0.863f, 0.902f, 0.949f, 1f), UIKenneySkin.ButtonFlat,
+                    new Vector2(0.045f, 0.44f), new Vector2(0.58f, 0.64f), false);
                 reqPill.pixelsPerUnitMultiplier = 1.25f;
-                UIStyleHelper.CreateLabel(
+                Outline reqOut = reqPill.gameObject.AddComponent<Outline>();
+                reqOut.effectColor = new Color(0.561f, 0.651f, 0.749f, 0.85f);
+                reqOut.effectDistance = new Vector2(1f, -1f);
+                Text reqLbl = UIStyleHelper.CreateLabel(
                     reqPill.transform, "Req", $"{p.requiredVehicles}x Lv.{p.requiredVehicleLevel} Araç  •  {p.durationDays} Gün",
-                    16, 21, DesignSystem.ColorTokens.Brand.Primary,
-                    TextAnchor.MiddleCenter, new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.94f), UIFontWeight.Regular);
+                    17, 22, ModernModalTheme.UnifiedTitleInk,
+                    TextAnchor.MiddleCenter, new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.94f), UIFontWeight.Bold);
+                reqLbl.fontStyle = FontStyle.Bold;
 
-                UIStyleHelper.CreateLabel(
-                    box.transform, "Reward", $"Ödül: ₺{p.rewardCash:N0}  +  {p.rewardXp:N0} XP",
-                    20, 26, ModernPalette.AmberGold,
-                    TextAnchor.MiddleLeft, new Vector2(0.045f, 0.10f), new Vector2(0.62f, 0.36f), UIFontWeight.Regular);
+                // Yuksek kontrastli odul satiri (koyu lacivert + zumrut yesil + kraliyet mavisi)
+                Text rewLbl = UIStyleHelper.CreateLabel(
+                    box.transform, "Reward",
+                    $"<color=#14273E>Ödül:</color> <b><color=#047857>₺{p.rewardCash:N0}</color></b>  <color=#4B5F75>+</color>  <b><color=#1D4ED8>{p.rewardXp:N0} XP</color></b>",
+                    20, 27, ModernModalTheme.UnifiedTitleInk,
+                    TextAnchor.MiddleLeft, new Vector2(0.045f, 0.10f), new Vector2(0.62f, 0.36f), UIFontWeight.Bold);
+                rewLbl.supportRichText = true;
+                rewLbl.fontStyle = FontStyle.Bold;
 
                 Button acceptBtn = ModernUIKit.CreateModernButton(
                     box.transform, "Btn_Accept", "KABUL ET",

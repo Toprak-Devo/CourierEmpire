@@ -31,6 +31,8 @@ namespace CourierEmpire.World
         private Camera _cam;
         private bool _canUpgrade;
         private bool _subscribed;
+        private bool _wasUpgrading;
+        private float _upgradeTimerTick;
 
         public static WorldBuildingMarker Create(
             Transform parent,
@@ -93,26 +95,36 @@ namespace CourierEmpire.World
             RectTransform crt = canvasGo.GetComponent<RectTransform>();
             crt.sizeDelta = new Vector2(310f, 82f);
 
-            // Ana modern baloncuk karti (koyu lacivert + Kenney 9-slice + yumusak golge)
-            Sprite pillSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
+            // Ana modern baloncuk karti (koyu lacivert + Kenney 9-slice + belirgin drop shadow + ince border)
+            Sprite pillSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : UIKenneySkin.CardSurface;
             Image bg = canvasGo.AddComponent<Image>();
             bg.sprite = pillSpr;
             bg.type = pillSpr != null ? Image.Type.Sliced : Image.Type.Simple;
-            bg.color = new Color(0.090f, 0.145f, 0.231f, 0.94f);
+            bg.color = new Color(0.068f, 0.118f, 0.196f, 0.96f);
             bg.raycastTarget = false;
-            ModernUIKit.AddSoftShadow(canvasGo, -4f);
 
-            // Alt konusma baloncugu ucgeni
+            Outline cardOut = canvasGo.AddComponent<Outline>();
+            cardOut.effectColor = new Color(1f, 1f, 1f, 0.26f);
+            cardOut.effectDistance = new Vector2(1.5f, -1.5f);
+
+            Shadow cardSh = canvasGo.AddComponent<Shadow>();
+            cardSh.effectColor = new Color(0.01f, 0.02f, 0.05f, 0.48f);
+            cardSh.effectDistance = new Vector2(0f, -6f);
+
+            // Alt pin isaretci oku (binayi gosterir)
             GameObject tailGo = new GameObject("BubbleTail");
             tailGo.transform.SetParent(canvasGo.transform, false);
             Image tailImg = tailGo.AddComponent<Image>();
-            tailImg.color = new Color(0.090f, 0.145f, 0.231f, 0.94f);
+            tailImg.color = new Color(0.068f, 0.118f, 0.196f, 0.96f);
             tailImg.raycastTarget = false;
+            Shadow tailSh = tailGo.AddComponent<Shadow>();
+            tailSh.effectColor = new Color(0.01f, 0.02f, 0.05f, 0.42f);
+            tailSh.effectDistance = new Vector2(0f, -4f);
             RectTransform tailRt = tailImg.rectTransform;
             tailRt.anchorMin = new Vector2(0.5f, 0f);
             tailRt.anchorMax = new Vector2(0.5f, 0f);
-            tailRt.sizeDelta = new Vector2(18f, 18f);
-            tailRt.anchoredPosition = new Vector2(0f, -2f);
+            tailRt.sizeDelta = new Vector2(22f, 22f);
+            tailRt.anchoredPosition = new Vector2(0f, -5f);
             tailRt.localRotation = Quaternion.Euler(0f, 0f, 45f);
             tailGo.transform.SetAsFirstSibling();
 
@@ -122,19 +134,22 @@ namespace CourierEmpire.World
                 new Vector2(0.06f, 0.91f), new Vector2(0.94f, 0.99f), false);
             accentBar.raycastTarget = false;
 
-            // Sol yuvarlak seviye rozeti (beyaz / yukseltilebilirken yesil)
+            // Sol yuvarlak seviye rozeti (belirgin halka cerceveli; yukseltilebilirken yesil)
             GameObject circleGo = new GameObject("LevelCircle");
             circleGo.transform.SetParent(canvasGo.transform, false);
             _levelCircleImg = circleGo.AddComponent<Image>();
             _levelCircleImg.sprite = WorldBuildingStatusProvider.GetCircleSprite();
             _levelCircleImg.color = Color.white;
             _levelCircleImg.raycastTarget = false;
+            Outline ringOut = circleGo.AddComponent<Outline>();
+            ringOut.effectColor = new Color(1f, 1f, 1f, 0.65f);
+            ringOut.effectDistance = new Vector2(2f, -2f);
             RectTransform circleRt = _levelCircleImg.rectTransform;
             circleRt.anchorMin = new Vector2(0f, 0.5f);
             circleRt.anchorMax = new Vector2(0f, 0.5f);
-            circleRt.sizeDelta = new Vector2(58f, 58f);
+            circleRt.sizeDelta = new Vector2(60f, 60f);
             circleRt.anchoredPosition = new Vector2(40f, -1f);
-            ModernUIKit.AddSoftShadow(circleGo, -2f);
+            ModernUIKit.AddSoftShadow(circleGo, -3f);
 
             GameObject lvlTxtGo = new GameObject("LvlTxt");
             lvlTxtGo.transform.SetParent(circleGo.transform, false);
@@ -253,11 +268,45 @@ namespace CourierEmpire.World
                 float bob = Mathf.Sin(Time.time * 2.2f + _baseLocalPos.x) * 0.14f;
                 transform.localPosition = _baseLocalPos + new Vector3(0f, bob, 0f);
 
-                if (_canUpgrade)
+                if (_canUpgrade && !_wasUpgrading)
                 {
-                    float pulse = 1f + Mathf.Sin(Time.time * 5.2f) * 0.09f;
+                    float pulse = 1f + Mathf.Sin(Time.time * 5.2f) * 0.10f;
                     if (_levelCircleImg != null) _levelCircleImg.rectTransform.localScale = Vector3.one * pulse;
-                    if (_upgradeArrowImg != null) _upgradeArrowImg.rectTransform.localScale = Vector3.one * pulse;
+                    if (_upgradeArrowImg != null)
+                    {
+                        _upgradeArrowImg.rectTransform.localScale = Vector3.one * pulse;
+                        float arrowBob = Mathf.Sin(Time.time * 6.0f) * 4.5f;
+                        _upgradeArrowImg.rectTransform.anchoredPosition = new Vector2(0f, arrowBob);
+                    }
+                }
+
+                // Insaat / yukseltme suresi devam ediyorsa seviye rozetinde canli geri sayim goster
+                _upgradeTimerTick += Time.unscaledDeltaTime;
+                if (_upgradeTimerTick >= 0.25f)
+                {
+                    _upgradeTimerTick = 0f;
+                    bool upgrading = BuildingConstructionManager.Instance != null
+                        && BuildingConstructionManager.Instance.IsUpgrading(_kind);
+                    if (upgrading)
+                    {
+                        _wasUpgrading = true;
+                        float rem = BuildingConstructionManager.Instance.GetRemainingUpgradeSeconds(_kind);
+                        int secs = Mathf.Max(0, Mathf.CeilToInt(rem));
+                        if (_levelText != null)
+                        {
+                            _levelText.text = secs >= 60 ? $"{secs / 60}:{secs % 60:00}" : $"{secs}s";
+                            _levelText.color = Color.white;
+                        }
+                        if (_levelCircleImg != null)
+                            _levelCircleImg.color = new Color(0.961f, 0.722f, 0.180f, 1f); // amber
+                        if (_upgradeArrowImg != null)
+                            _upgradeArrowImg.gameObject.SetActive(false);
+                    }
+                    else if (_wasUpgrading)
+                    {
+                        _wasUpgrading = false;
+                        RefreshBadgeState();
+                    }
                 }
             }
         }

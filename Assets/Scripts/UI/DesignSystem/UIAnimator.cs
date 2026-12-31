@@ -38,9 +38,14 @@ namespace CourierEmpire.UI
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (_button != null && !_button.interactable) return;
+            if (_button != null && !_button.interactable)
+            {
+                Audio.AudioManager.Instance?.PlayCancelOrError();
+                return;
+            }
             CaptureBase();
             _targetScale = _baseScale * 0.94f;
+            Audio.AudioManager.Instance?.PlayUIClick();
         }
 
         public void OnPointerUp(PointerEventData eventData)

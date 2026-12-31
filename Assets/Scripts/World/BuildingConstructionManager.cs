@@ -28,7 +28,98 @@ namespace CourierEmpire.World
         private const string PREF_BUILT_KEY = "CE_BuiltWorldPlots_V1";
         private readonly HashSet<WorldBuildingKind> _builtSet = new HashSet<WorldBuildingKind>();
 
+        // Seviyeye gore zamanlanmis bina yukseltme sureleri
+        private sealed class ActiveUpgradeTimer
+        {
+            public WorldBuildingKind Kind;
+            public int TargetLevel;
+            public float RemainingSeconds;
+            public float TotalSeconds;
+            public Action OnCompleted;
+        }
+
+        private readonly Dictionary<WorldBuildingKind, ActiveUpgradeTimer> _activeUpgrades = new Dictionary<WorldBuildingKind, ActiveUpgradeTimer>();
+
         public event Action<WorldBuildingKind> OnBuildingConstructed;
+        public event Action<WorldBuildingKind, int, float> OnTimedUpgradeStarted;
+        public event Action<WorldBuildingKind, int> OnTimedUpgradeCompleted;
+
+        /// <summary>
+        /// Hedef bina seviyesine gore yukseltme suresini (saniye) dondurur.
+        /// Lv.2 = 8sn, Lv.3 = 15sn, Lv.4 = 25sn, Lv.5 = 40sn, ... (maks. 300sn)
+        /// </summary>
+        public static float GetUpgradeDurationSeconds(int targetLevel)
+        {
+            if (targetLevel <= 1) return 5f;
+            float secs = targetLevel switch
+            {
+                2 => 8f,
+                3 => 15f,
+                4 => 25f,
+                5 => 40f,
+                6 => 60f,
+                7 => 85f,
+                8 => 115f,
+                9 => 150f,
+                10 => 190f,
+                _ => 190f + (targetLevel - 10) * 30f
+            };
+            return Mathf.Min(secs, 300f);
+        }
+
+        public bool IsUpgrading(WorldBuildingKind kind) => _activeUpgrades.ContainsKey(kind);
+
+        public float GetRemainingUpgradeSeconds(WorldBuildingKind kind)
+        {
+            return _activeUpgrades.TryGetValue(kind, out var timer) ? Mathf.Max(0f, timer.RemainingSeconds) : 0f;
+        }
+
+        public bool StartTimedUpgrade(WorldBuildingKind kind, int targetLevel, Action onCompleted = null)
+        {
+            if (_activeUpgrades.ContainsKey(kind)) return false;
+            float dur = GetUpgradeDurationSeconds(targetLevel);
+            _activeUpgrades[kind] = new ActiveUpgradeTimer
+            {
+                Kind = kind,
+                TargetLevel = targetLevel,
+                RemainingSeconds = dur,
+                TotalSeconds = dur,
+                OnCompleted = onCompleted
+            };
+            Audio.AudioManager.Instance?.PlayConstructionStart();
+            OnTimedUpgradeStarted?.Invoke(kind, targetLevel, dur);
+            return true;
+        }
+
+        private void Update()
+        {
+            if (_activeUpgrades.Count == 0) return;
+            float dt = Time.unscaledDeltaTime;
+            List<WorldBuildingKind> finished = null;
+
+            foreach (var kv in _activeUpgrades)
+            {
+                kv.Value.RemainingSeconds -= dt;
+                if (kv.Value.RemainingSeconds <= 0f)
+                {
+                    if (finished == null) finished = new List<WorldBuildingKind>();
+                    finished.Add(kv.Key);
+                }
+            }
+
+            if (finished != null)
+            {
+                for (int i = 0; i < finished.Count; i++)
+                {
+                    WorldBuildingKind k = finished[i];
+                    var done = _activeUpgrades[k];
+                    _activeUpgrades.Remove(k);
+                    Audio.AudioManager.Instance?.PlayConstructionComplete();
+                    done.OnCompleted?.Invoke();
+                    OnTimedUpgradeCompleted?.Invoke(k, done.TargetLevel);
+                }
+            }
+        }
 
         private static readonly BuildingBuildMeta[] Catalog =
         {

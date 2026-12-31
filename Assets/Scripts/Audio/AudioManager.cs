@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CourierEmpire.Audio
@@ -6,8 +7,30 @@ namespace CourierEmpire.Audio
     {
         public static AudioManager Instance { get; private set; }
 
+        [Header("Inspector'dan Atanabilir SFX Varyasyon Dizileri (Assets/Audio/SFX)")]
+        [SerializeField] private AudioClip[] uiClickClips;
+        [SerializeField] private AudioClip[] uiTabSwitchClips;
+        [SerializeField] private AudioClip[] uiCancelOrErrorClips;
+        [SerializeField] private AudioClip[] purchaseSuccessClips;
+        [SerializeField] private AudioClip[] coinRewardClips;
+        [SerializeField] private AudioClip[] xpOrQuestCompleteClips;
+        [SerializeField] private AudioClip[] levelUpClips;
+        [SerializeField] private AudioClip[] constructionStartClips;
+        [SerializeField] private AudioClip[] constructionCompleteClips;
+        [SerializeField] private AudioClip[] notificationPingClips;
+
+        [Header("Ses Ayarlari & Havuz")]
+        [Range(0f, 1f)] [SerializeField] private float sfxVolume = 1f;
+        [SerializeField] private float defaultCooldownSeconds = 0.05f;
+        [SerializeField] private int sfxPoolSize = 6;
+
         public bool IsSfxEnabled { get; private set; } = true;
         public bool IsMusicEnabled { get; private set; } = true;
+        public float SfxVolume => sfxVolume;
+
+        private readonly List<AudioSource> _sfxPool = new List<AudioSource>(8);
+        private int _nextPoolIndex;
+        private readonly Dictionary<string, float> _lastPlayedTimes = new Dictionary<string, float>(16);
 
         private AudioSource _sfxSource;
         private AudioSource _musicSource;
@@ -30,9 +53,18 @@ namespace CourierEmpire.Audio
 
             IsSfxEnabled = PlayerPrefs.GetInt("CE_SFX", 1) == 1;
             IsMusicEnabled = PlayerPrefs.GetInt("CE_MUSIC", 1) == 1;
+            sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("CE_SFX_VOL", 1f));
 
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
+            _sfxPool.Clear();
+            _sfxPool.Add(_sfxSource);
+            for (int i = 1; i < Mathf.Max(2, sfxPoolSize); i++)
+            {
+                AudioSource src = gameObject.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                _sfxPool.Add(src);
+            }
 
             _musicSource = gameObject.AddComponent<AudioSource>();
             _musicSource.loop = true;
@@ -73,6 +105,13 @@ namespace CourierEmpire.Audio
             if (enabled) PlayClick();
         }
 
+        public void SetSfxVolume(float volume)
+        {
+            sfxVolume = Mathf.Clamp01(volume);
+            PlayerPrefs.SetFloat("CE_SFX_VOL", sfxVolume);
+            PlayerPrefs.Save();
+        }
+
         public void SetMusicEnabled(bool enabled)
         {
             IsMusicEnabled = enabled;
@@ -86,41 +125,63 @@ namespace CourierEmpire.Audio
             }
         }
 
-        public void PlayClick()
+        private void PlayPooled(string key, AudioClip[] customClips, AudioClip fallbackClip, float volumeScale = 1f, float pitchJitter = 0.06f, float cooldown = -1f)
         {
-            if (IsSfxEnabled && _sfxSource != null && _clickClip != null)
-                _sfxSource.PlayOneShot(_clickClip);
+            if (!IsSfxEnabled || _sfxPool.Count == 0) return;
+
+            float cd = cooldown >= 0f ? cooldown : defaultCooldownSeconds;
+            float now = Time.unscaledTime;
+            if (_lastPlayedTimes.TryGetValue(key, out float last) && now - last < cd)
+                return;
+
+            AudioClip clip = PickRandomClip(customClips) ?? fallbackClip;
+            if (clip == null) return;
+
+            _lastPlayedTimes[key] = now;
+            AudioSource src = _sfxPool[_nextPoolIndex];
+            _nextPoolIndex = (_nextPoolIndex + 1) % _sfxPool.Count;
+            if (src == null) return;
+
+            src.pitch = pitchJitter > 0f ? Random.Range(1f - pitchJitter, 1f + pitchJitter) : 1f;
+            src.volume = Mathf.Clamp01(sfxVolume * volumeScale);
+            src.PlayOneShot(clip);
         }
 
-        public void PlayCoin()
+        private static AudioClip PickRandomClip(AudioClip[] clips)
         {
-            if (IsSfxEnabled && _sfxSource != null && _coinClip != null)
-                _sfxSource.PlayOneShot(_coinClip);
+            if (clips == null || clips.Length == 0) return null;
+            int valid = 0;
+            for (int i = 0; i < clips.Length; i++) if (clips[i] != null) valid++;
+            if (valid == 0) return null;
+            int target = Random.Range(0, valid);
+            int seen = 0;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                if (clips[i] == null) continue;
+                if (seen == target) return clips[i];
+                seen++;
+            }
+            return null;
         }
 
-        public void PlayUpgrade()
-        {
-            if (IsSfxEnabled && _sfxSource != null && _upgradeClip != null)
-                _sfxSource.PlayOneShot(_upgradeClip);
-        }
+        // Mevcut metod isimleri (tam geriye uyumlu) + yeni kategoriler
+        public void PlayUIClick() => PlayClick();
+        public void PlayClick() => PlayPooled("click", uiClickClips, _clickClip, 0.9f, 0.06f, 0.05f);
+        public void PlayTabSwitch() => PlayPooled("tab_switch", uiTabSwitchClips, _clickClip, 0.78f, 0.05f, 0.05f);
+        public void PlayCancelOrError() => PlayPooled("error", uiCancelOrErrorClips, _penaltyClip, 0.85f, 0.04f, 0.08f);
+        public void PlayPurchaseSuccess() => PlayPooled("purchase", purchaseSuccessClips, _upgradeClip, 0.95f, 0.05f, 0.06f);
+        public void PlayCoinReward() => PlayCoin();
+        public void PlayCoin() => PlayPooled("coin", coinRewardClips, _coinClip, 0.9f, 0.08f, 0.05f);
+        public void PlayQuestComplete() => PlayPooled("quest", xpOrQuestCompleteClips, _applauseClip, 0.85f, 0.04f, 0.12f);
+        public void PlayLevelUp() => PlayPooled("levelup", levelUpClips, _applauseClip, 0.95f, 0.02f, 0.25f);
+        public void PlayConstructionStart() => PlayPooled("build_start", constructionStartClips, _hammerClip, 0.9f, 0.05f, 0.10f);
+        public void PlayConstructionComplete() => PlayPooled("build_done", constructionCompleteClips, _upgradeClip, 0.95f, 0.03f, 0.12f);
+        public void PlayNotificationPing() => PlayPooled("notify", notificationPingClips, _coinClip, 0.72f, 0.05f, 0.15f);
 
-        public void PlayPenalty()
-        {
-            if (IsSfxEnabled && _sfxSource != null && _penaltyClip != null)
-                _sfxSource.PlayOneShot(_penaltyClip);
-        }
-
-        public void PlayHammer()
-        {
-            if (IsSfxEnabled && _sfxSource != null && _hammerClip != null)
-                _sfxSource.PlayOneShot(_hammerClip, 0.85f);
-        }
-
-        public void PlayApplause()
-        {
-            if (IsSfxEnabled && _sfxSource != null && _applauseClip != null)
-                _sfxSource.PlayOneShot(_applauseClip, 0.72f);
-        }
+        public void PlayUpgrade() => PlayPurchaseSuccess();
+        public void PlayPenalty() => PlayCancelOrError();
+        public void PlayHammer() => PlayConstructionStart();
+        public void PlayApplause() => PlayQuestComplete();
 
         private static AudioClip CreateHammerClip()
         {

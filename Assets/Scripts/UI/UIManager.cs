@@ -184,7 +184,7 @@ namespace CourierEmpire.UI
 
         private static readonly Color ColNavActive = new Color(0.027f, 0.231f, 0.298f, 1f);       // #073B4C
         private static readonly Color ColNavInactiveBg = new Color(1f, 1f, 1f, 0f);
-        private static readonly Color ColNavInactiveContent = new Color(1.000f, 1.000f, 0.941f, 0.92f); // #FFFFF0
+        private static readonly Color ColNavInactiveContent = new Color(0.92f, 0.95f, 0.98f, 0.56f); // pasif sekmeler hafif soluk
         private static readonly Color ColSubInactive = ModernPalette.SecondaryGray;
         private static readonly Color ColGreen = ModernPalette.RepairGreen;
         private static readonly Color ColAmber = ModernPalette.WarningOrange;         // #F2765E Warm CTA
@@ -1015,6 +1015,47 @@ namespace CourierEmpire.UI
             }
         }
 
+        private void BuildEdgeVignetteOverlays()
+        {
+            if (transform.Find("Home_Edge_Vignette_Top") != null) return;
+
+            // En arka UI katmanina ust ve alt yumusak koyu gradient overlay (raycastTarget = false)
+            Sprite topGrad = CreateVerticalGradientSprite(isTopDown: true);
+            Image topVig = new GameObject("Home_Edge_Vignette_Top", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            topVig.transform.SetParent(transform, false);
+            UIStyleHelper.SetAnchors(topVig.rectTransform, new Vector2(0f, 0.72f), new Vector2(1f, 1f));
+            topVig.sprite = topGrad;
+            topVig.color = Color.white;
+            topVig.raycastTarget = false;
+            topVig.transform.SetAsFirstSibling();
+
+            Sprite botGrad = CreateVerticalGradientSprite(isTopDown: false);
+            Image botVig = new GameObject("Home_Edge_Vignette_Bottom", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            botVig.transform.SetParent(transform, false);
+            UIStyleHelper.SetAnchors(botVig.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.22f));
+            botVig.sprite = botGrad;
+            botVig.color = Color.white;
+            botVig.raycastTarget = false;
+            botVig.transform.SetAsFirstSibling();
+        }
+
+        private static Sprite CreateVerticalGradientSprite(bool isTopDown)
+        {
+            const int h = 64;
+            Texture2D tex = new Texture2D(1, h, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            float maxAlpha = isTopDown ? 0.42f : 0.46f;
+            for (int y = 0; y < h; y++)
+            {
+                float t = y / (float)(h - 1); // 0 = bottom, 1 = top
+                float a = isTopDown ? Mathf.Pow(t, 1.6f) * maxAlpha : Mathf.Pow(1f - t, 1.6f) * maxAlpha;
+                tex.SetPixel(0, y, new Color(0.02f, 0.05f, 0.10f, a));
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0f, 0f, 1f, h), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         private Button CreateCompactSideIconButton(
             string name, string iconKey, Color bgColor, Vector2 anchorMin, Vector2 anchorMax,
             out GameObject badgeGo, out Text badgeTxt)
@@ -1022,15 +1063,27 @@ namespace CourierEmpire.UI
             Sprite btnSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : (UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _sharedCardSprite);
             Image bg = UIStyleHelper.CreatePanel(transform, name, bgColor, btnSpr, anchorMin, anchorMax, true);
             bg.pixelsPerUnitMultiplier = 0.92f; // Daha yumusak kose radius'u
-            ModernUIKit.AddSoftShadow(bg.gameObject, -2f);
+
+            // Ince acik cerceve ve belirgin alt golge
+            Outline outl = bg.gameObject.AddComponent<Outline>();
+            outl.effectColor = new Color(1f, 1f, 1f, 0.46f);
+            outl.effectDistance = new Vector2(1.5f, -1.5f);
+            Shadow sh = bg.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.02f, 0.05f, 0.10f, 0.48f);
+            sh.effectDistance = new Vector2(0f, -5f);
 
             UIKenneyIcons.PlaceIcon(bg.transform, iconKey, new Color(1f, 1f, 0.941f, 1f),
                 new Vector2(0.24f, 0.24f), new Vector2(0.76f, 0.76f), "SideIco");
 
+            // Yuvarlatilmis temiz kirmizi bildirim rozeti
+            Sprite circleSpr = CourierEmpire.World.WorldBuildingStatusProvider.GetCircleSprite();
             Image badge = UIStyleHelper.CreatePanel(
-                bg.transform, "Badge", new Color(0.90f, 0.20f, 0.22f, 1f), btnSpr,
-                new Vector2(0.58f, 0.60f), new Vector2(1.06f, 1.06f), false);
-            badge.pixelsPerUnitMultiplier = 2.5f;
+                bg.transform, "Badge", new Color(0.90f, 0.20f, 0.22f, 1f), circleSpr != null ? circleSpr : btnSpr,
+                new Vector2(0.58f, 0.60f), new Vector2(1.06f, 1.08f), false);
+            badge.type = Image.Type.Simple;
+            Outline bOut = badge.gameObject.AddComponent<Outline>();
+            bOut.effectColor = new Color(1f, 1f, 1f, 0.80f);
+            bOut.effectDistance = new Vector2(1.25f, -1.25f);
             badgeTxt = UIStyleHelper.CreateLabel(
                 badge.transform, "Count", "0", 9, 13, new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, UIFontWeight.Bold);
@@ -1045,6 +1098,7 @@ namespace CourierEmpire.UI
 
         private void ApplyFloatingBottomDockStyle()
         {
+            BuildEdgeVignetteOverlays();
             Transform dock = transform.Find("Bottom_Nav");
             if (dock == null)
                 dock = transform.Find("BottomNav");
@@ -1497,26 +1551,35 @@ namespace CourierEmpire.UI
                 txtProfileTitleName.transform.SetAsLastSibling();
             }
 
-            // 2. Sirket Adi Duzenleme Kutusu (Dengeli aralik)
+            // 2. Sirket Adi Duzenleme Kutusu (Yumusak yuvarlatilmis pill + yuksek kontrastli okunakli yazi)
             if (root.Find("CompanyName_Row") == null)
             {
                 Image nameRow = UIStyleHelper.CreatePanel(
-                    root, "CompanyName_Row", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                    root, "CompanyName_Row", ModernModalTheme.UnifiedSummaryBg, UIKenneySkin.RoundedRectSprite,
                     new Vector2(0.04f, 0.535f), new Vector2(0.96f, 0.642f), false);
-                nameRow.pixelsPerUnitMultiplier = 2.0f;
+                nameRow.type = Image.Type.Sliced;
+                nameRow.pixelsPerUnitMultiplier = 1.0f;
 
                 Image inputBg = UIStyleHelper.CreatePanel(
-                    nameRow.transform, "Input_CompanyName", ModernPalette.CardWhite, UIKenneySkin.ButtonFlat,
-                    new Vector2(0.025f, 0.14f), new Vector2(0.715f, 0.86f), true);
+                    nameRow.transform, "Input_CompanyName", Color.white, UIKenneySkin.PillSprite,
+                    new Vector2(0.025f, 0.14f), new Vector2(0.700f, 0.86f), true);
+                inputBg.type = Image.Type.Sliced;
+                inputBg.pixelsPerUnitMultiplier = 1.0f;
+                Outline inpOut = inputBg.gameObject.AddComponent<Outline>();
+                inpOut.effectColor = new Color(0.561f, 0.651f, 0.749f, 0.85f);
+                inpOut.effectDistance = new Vector2(1.25f, -1.25f);
+
                 Text inputText = UIStyleHelper.CreateLabel(
-                    inputBg.transform, "Text", savedName, 14, 19, whiteText, TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.94f), UIFontWeight.SemiBold);
+                    inputBg.transform, "Text", savedName, 16, 22, ModernModalTheme.UnifiedTitleInk, TextAnchor.MiddleLeft,
+                    new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), UIFontWeight.Bold);
+                inputText.fontStyle = FontStyle.Bold;
                 inputText.supportRichText = false;
                 Text placeholder = UIStyleHelper.CreateLabel(
-                    inputBg.transform, "Placeholder", "Şirket adını yaz...", 14, 18, new Color(0.72f, 0.84f, 0.94f, 0.8f), TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.94f), UIFontWeight.Regular);
+                    inputBg.transform, "Placeholder", "Şirket adını yaz...", 15, 20, new Color(0.392f, 0.455f, 0.545f, 1f), TextAnchor.MiddleLeft,
+                    new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), UIFontWeight.Regular);
 
                 _inputCompanyName = inputBg.gameObject.AddComponent<InputField>();
+                _inputCompanyName.targetGraphic = inputBg;
                 _inputCompanyName.textComponent = inputText;
                 _inputCompanyName.placeholder = placeholder;
                 _inputCompanyName.characterLimit = 22;
@@ -1527,8 +1590,11 @@ namespace CourierEmpire.UI
                 Button btnSaveName = ModernUIKit.CreateModernButton(
                     nameRow.transform, "Btn_SaveCompanyName", hasChangedOnce ? "100 ELMAS" : "KAYDET",
                     hasChangedOnce ? ModernButtonVariant.Upgrade : ModernButtonVariant.Repair,
-                    new Vector2(0.720f, 0.14f), new Vector2(0.975f, 0.86f),
-                    out saveBtnLabel, hasChangedOnce ? "gem" : null, true, 12, 16);
+                    new Vector2(0.718f, 0.14f), new Vector2(0.975f, 0.86f),
+                    out saveBtnLabel, hasChangedOnce ? "gem" : null, true, 13, 17);
+                Image saveImg = btnSaveName.GetComponent<Image>();
+                if (saveImg != null) { saveImg.sprite = UIKenneySkin.PillSprite; saveImg.type = Image.Type.Sliced; saveImg.pixelsPerUnitMultiplier = 1.0f; }
+                if (saveBtnLabel != null) saveBtnLabel.color = Color.white;
                 btnSaveName.onClick.AddListener(() =>
                 {
                     AudioManager.Instance?.PlayClick();
@@ -2194,7 +2260,7 @@ namespace CourierEmpire.UI
         }
 
         private void HandleProgressionXpChanged(int _, int __, int ___) => RefreshAllUI();
-        private void HandleProgressionLevelUp(LevelUpEventArgs _) => RefreshAllUI();
+        private void HandleProgressionLevelUp(LevelUpEventArgs _) { AudioManager.Instance?.PlayLevelUp(); RefreshAllUI(); }
 
         private void HandleMoneyChanged(double _) => RefreshAllUI();
         private void HandleStateChanged() => RefreshAllUI();
@@ -2269,6 +2335,7 @@ namespace CourierEmpire.UI
 
         public void SwitchTab(GameTab tab)
         {
+            AudioManager.Instance?.PlayTabSwitch();
             if (tab == GameTab.Warehouses && UnlockService.Instance != null && !UnlockService.Instance.IsUnlocked("feat_first_depot"))
             {
                 _unlockFeedbackUI?.ShowLockedDetail("feat_first_depot");
@@ -2308,11 +2375,14 @@ namespace CourierEmpire.UI
                         _modalBaseAnchorMax = mbRt.anchorMax;
                         _capturedModalBase = true;
                     }
-                    // Tum alt menu ekranlari ust bilgi cubuguna kadar tam boy acilir
-                    mbRt.anchorMin = new Vector2(0.015f, 0.095f);
-                    mbRt.anchorMax = new Vector2(0.985f, 0.818f);
+                    // Tum alt menu ekranlari ust menunun onune gecerek tam boy/tam genislik acilir (baskilanmaz!)
+                    mbRt.anchorMin = new Vector2(0f, 0.088f);
+                    mbRt.anchorMax = new Vector2(1f, 1f);
                     mbRt.offsetMin = Vector2.zero;
                     mbRt.offsetMax = Vector2.zero;
+                    modalBackdrop.transform.SetAsLastSibling();
+                    Transform bNav = transform.Find("Bottom_Nav");
+                    if (bNav != null) bNav.SetAsLastSibling();
                     Image mbImg = modalBackdrop.GetComponent<Image>();
                     if (mbImg != null) mbImg.color = ModernModalTheme.SurfaceBg;
                 }
@@ -2341,7 +2411,7 @@ namespace CourierEmpire.UI
 
             if (btnCloseModal != null)
             {
-                bool hasUniformHeader = tab == GameTab.Vehicles || tab == GameTab.Warehouses || tab == GameTab.Drivers || tab == GameTab.Profile;
+                bool hasUniformHeader = tab == GameTab.Vehicles || tab == GameTab.Warehouses || tab == GameTab.Drivers || tab == GameTab.CarWash || tab == GameTab.Profile;
                 btnCloseModal.gameObject.SetActive(!isHome && !hasUniformHeader);
             }
 
@@ -2359,12 +2429,7 @@ namespace CourierEmpire.UI
             for (int i = 0; i < navButtonBackgrounds.Count; i++)
             {
                 bool active = mapOpen ? (i == 4) : (i == (int)tab);
-                if (navButtonBackgrounds[i] != null)
-                    navButtonBackgrounds[i].color = active ? ColNavActive : ColNavInactiveBg;
-                if (i < navButtonIcons.Count && navButtonIcons[i] != null)
-                    navButtonIcons[i].color = active ? activeWhite : ColNavInactiveContent;
-                if (i < navButtonLabels.Count && navButtonLabels[i] != null)
-                    navButtonLabels[i].color = active ? activeWhite : ColNavInactiveContent;
+                ApplyNavTabHighlight(i, active, activeWhite);
             }
 
             RefreshAllUI();
@@ -2376,13 +2441,37 @@ namespace CourierEmpire.UI
             for (int i = 0; i < navButtonBackgrounds.Count; i++)
             {
                 bool isActive = active ? (i == 4) : (i == (int)_activeTab);
-                if (navButtonBackgrounds[i] != null)
-                    navButtonBackgrounds[i].color = isActive ? ColNavActive : ColNavInactiveBg;
-                if (i < navButtonIcons.Count && navButtonIcons[i] != null)
-                    navButtonIcons[i].color = isActive ? activeWhite : ColNavInactiveContent;
-                if (i < navButtonLabels.Count && navButtonLabels[i] != null)
-                    navButtonLabels[i].color = isActive ? activeWhite : ColNavInactiveContent;
+                ApplyNavTabHighlight(i, isActive, activeWhite);
             }
+        }
+
+        private void ApplyNavTabHighlight(int index, bool active, Color activeWhite)
+        {
+            if (index < navButtonBackgrounds.Count && navButtonBackgrounds[index] != null)
+            {
+                Image tabBg = navButtonBackgrounds[index];
+                tabBg.color = active ? ColNavActive : ColNavInactiveBg;
+                Transform hlTr = tabBg.transform.Find("NavActiveHighlight");
+                if (hlTr == null && active)
+                {
+                    Image hl = UIStyleHelper.CreatePanel(
+                        tabBg.transform, "NavActiveHighlight", new Color(0.376f, 0.757f, 0.898f, 1f), null,
+                        new Vector2(0.14f, 0.92f), new Vector2(0.86f, 1.0f), false);
+                    hl.raycastTarget = false;
+                    hlTr = hl.transform;
+                }
+                if (hlTr != null) hlTr.gameObject.SetActive(active);
+            }
+
+            if (index < navButtons.Count && navButtons[index] != null)
+            {
+                navButtons[index].transform.localScale = active ? new Vector3(1.06f, 1.06f, 1f) : Vector3.one;
+            }
+
+            if (index < navButtonIcons.Count && navButtonIcons[index] != null)
+                navButtonIcons[index].color = active ? activeWhite : ColNavInactiveContent;
+            if (index < navButtonLabels.Count && navButtonLabels[index] != null)
+                navButtonLabels[index].color = active ? activeWhite : ColNavInactiveContent;
         }
 
     }

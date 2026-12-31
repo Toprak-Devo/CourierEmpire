@@ -670,6 +670,16 @@ namespace CourierEmpire.UI
             btnAssignDriver.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
+                int targetSlot = -1;
+                if (FleetManager.Instance != null && FleetManager.Instance.OwnedVehicles != null)
+                {
+                    var owned = FleetManager.Instance.OwnedVehicles;
+                    for (int idx = 0; idx < owned.Count; idx++)
+                    {
+                        if (owned[idx] == unit) { targetSlot = idx; break; }
+                    }
+                }
+                DriverPoolPanelUI.SetPendingTargetVehicle(targetSlot);
                 if (_quickManageOverlay != null) Destroy(_quickManageOverlay);
                 _quickManageOverlay = null;
                 SwitchTab(GameTab.Drivers);

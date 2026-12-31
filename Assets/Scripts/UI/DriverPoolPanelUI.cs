@@ -82,6 +82,19 @@ namespace CourierEmpire.UI
         private Text _txtUnassignMessage;
         private int _unassignTargetDriverId = -1;
 
+        // Arac karti icerisinden "Sofor Ata" ile gelindiginde direkt hedef araca atamak icin
+        private static int _pendingTargetVehicleSlot = -1;
+
+        public static void SetPendingTargetVehicle(int vehicleSlot)
+        {
+            _pendingTargetVehicleSlot = vehicleSlot;
+        }
+
+        public static void ClearPendingTargetVehicle()
+        {
+            _pendingTargetVehicleSlot = -1;
+        }
+
         private static readonly Color ColTabActive = new Color(0.129f, 0.588f, 0.953f, 1f);    // #2196F3
         private static readonly Color ColTabInactive = new Color(0.106f, 0.212f, 0.365f, 0.95f); // #1B365D
         private static readonly Color ColBtnBuy = new Color(0.145f, 0.675f, 0.455f, 1f);       // #25AC74
@@ -124,6 +137,7 @@ namespace CourierEmpire.UI
 
         private void OnDisable()
         {
+            _pendingTargetVehicleSlot = -1;
             UnsubscribeEvents();
         }
 
@@ -439,13 +453,41 @@ namespace CourierEmpire.UI
                 }
                 else
                 {
-                    Color btnColor = hasAvailableVehicle ? ColBtnAssign : UIPalette.Secondary;
+                    bool hasPreselectedVehicle = _pendingTargetVehicleSlot >= 0
+                        && fleet.OwnedVehicles != null
+                        && _pendingTargetVehicleSlot < fleet.OwnedVehicles.Count;
+                    Color btnColor = hasPreselectedVehicle ? ColBtnBuy : (hasAvailableVehicle ? ColBtnAssign : UIPalette.Secondary);
+                    string assignLabel = hasPreselectedVehicle ? "BU ARACA\nATA" : "ARAÇ ATA";
+                    int capturedPreSlot = _pendingTargetVehicleSlot;
                     BindPooledRow(
                         _activeRowCount++, yCursor, driverRowH,
                         drv.driverName, $"{drvSpec} • {drvStateLabel}", "",
-                        "ARAÇ ATA", btnColor, true,
+                        assignLabel, btnColor, true,
                         new Color(0.96f, 0.97f, 0.99f, 0.97f), false, 0,
-                        () => OpenVehiclePicker(capturedDriverId, isSwap: false));
+                        () =>
+                        {
+                            if (hasPreselectedVehicle)
+                            {
+                                _pendingTargetVehicleSlot = -1;
+                                if (fleet.TryAssignDriverToVehicle(capturedDriverId, capturedPreSlot, out _, out string msg, notify: true))
+                                {
+                                    AudioManager.Instance?.PlayPurchaseSuccess();
+                                    SaveManager.Instance?.SaveGame();
+                                    UIManager.Instance?.ShowToast(string.IsNullOrEmpty(msg) ? "Şoför araca doğrudan atandı!" : msg, isWarning: false);
+                                    UIManager.Instance?.RefreshAllUI();
+                                }
+                                else
+                                {
+                                    AudioManager.Instance?.PlayCancelOrError();
+                                    UIManager.Instance?.ShowToast(string.IsNullOrEmpty(msg) ? "Şoför atanamadı!" : msg, isWarning: true);
+                                }
+                                RebuildList();
+                            }
+                            else
+                            {
+                                OpenVehiclePicker(capturedDriverId, isSwap: false);
+                            }
+                        });
                 }
 
                 yCursor -= (driverRowH + spacing);

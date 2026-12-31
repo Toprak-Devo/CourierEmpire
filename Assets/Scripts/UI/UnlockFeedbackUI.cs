@@ -213,43 +213,52 @@ namespace CourierEmpire.UI
 
         private void BuildNextGoalPill()
         {
-            Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
-            // Ust barin (y >= 0.825) hemen altina al -> Itibar kapsulunu kapatmasin
+            Sprite cardSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : UIKenneySkin.CardSurface;
+            // Yuksek opaklikli kart, ince parlak border ve hafif drop shadow (yolla karismasin)
             Image pill = UIStyleHelper.CreatePanel(
-                transform, "Next_Unlock_Goal_Pill", new Color(0.075f, 0.130f, 0.220f, 0.90f), cardSpr,
-                new Vector2(0.03f, 0.760f), new Vector2(0.62f, 0.812f), true);
-            ModernUIKit.AddSoftShadow(pill.gameObject, -2.5f);
+                transform, "Next_Unlock_Goal_Pill", new Color(0.055f, 0.105f, 0.185f, 0.96f), cardSpr,
+                new Vector2(0.03f, 0.758f), new Vector2(0.625f, 0.812f), true);
+            pill.pixelsPerUnitMultiplier = 1.35f;
+
+            Outline pillOut = pill.gameObject.AddComponent<Outline>();
+            pillOut.effectColor = new Color(0.376f, 0.757f, 0.898f, 0.42f); // #60C1E5 yumusak parlak cerceve
+            pillOut.effectDistance = new Vector2(1.25f, -1.25f);
+
+            Shadow pillSh = pill.gameObject.AddComponent<Shadow>();
+            pillSh.effectColor = new Color(0.01f, 0.03f, 0.06f, 0.48f);
+            pillSh.effectDistance = new Vector2(0f, -4f);
 
             Button btn = pill.gameObject.AddComponent<Button>();
             btn.targetGraphic = pill;
+            pill.gameObject.AddComponent<UIButtonFeedback>();
             btn.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
                 if (_currentGoal != null) _popup?.Show(_currentGoal);
             });
 
-            // Siluet "?" rozeti
+            // Hedef / yildiz rozeti (placeholder "?" yerine temiz hedef ikonu)
             Image badge = UIStyleHelper.CreatePanel(
-                pill.transform, "QBadge", new Color(0.05f, 0.08f, 0.14f, 1f), UIKenneySkin.ButtonFlat,
+                pill.transform, "GoalIconBadge", new Color(0.129f, 0.588f, 0.953f, 1f), UIKenneySkin.ButtonFlat,
                 new Vector2(0.025f, 0.14f), new Vector2(0.145f, 0.86f), false);
-            UIStyleHelper.CreateLabel(
-                badge.transform, "Q", UnlockLocalization.Get("ui.locked_unknown"),
-                16, 22, Color.white, TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.one, UIFontWeight.Bold);
+            badge.pixelsPerUnitMultiplier = 2.0f;
+            UIKenneyIcons.PlaceIcon(
+                badge.transform, "star", Color.white,
+                new Vector2(0.18f, 0.18f), new Vector2(0.82f, 0.82f), "GoalIco");
 
             _txtGoalHeader = UIStyleHelper.CreateLabel(
                 pill.transform, "Header", UnlockLocalization.Get("ui.next_goal"),
-                11, 14, new Color(0.65f, 0.82f, 0.96f, 1f), TextAnchor.MiddleLeft,
-                new Vector2(0.17f, 0.56f), new Vector2(0.97f, 0.94f), UIFontWeight.Bold);
+                11, 14, new Color(0.65f, 0.84f, 0.98f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.17f, 0.56f), new Vector2(0.96f, 0.92f), UIFontWeight.Bold);
 
             _txtGoalProgress = UIStyleHelper.CreateLabel(
                 pill.transform, "Progress", string.Empty,
-                12, 15, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.17f, 0.26f), new Vector2(0.97f, 0.60f), UIFontWeight.SemiBold);
+                12, 16, Color.white, TextAnchor.MiddleLeft,
+                new Vector2(0.17f, 0.27f), new Vector2(0.96f, 0.60f), UIFontWeight.SemiBold);
 
             _goalBar = ModernUIKit.CreateModernProgressBar(
-                pill.transform, "GoalBar", 0f, ModernPalette.PrimaryTeal,
-                new Vector2(0.17f, 0.08f), new Vector2(0.96f, 0.23f), false);
+                pill.transform, "GoalBar", 0f, new Color(0.376f, 0.757f, 0.898f, 1f),
+                new Vector2(0.17f, 0.08f), new Vector2(0.955f, 0.23f), false);
 
             _goalPill = pill.gameObject;
             _goalPill.SetActive(false);

@@ -1,8 +1,8 @@
-using UnityEngine;
-using UnityEngine.UI;
 using CourierEmpire.Audio;
 using CourierEmpire.Auth;
 using CourierEmpire.Backend;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace CourierEmpire.UI
 {
@@ -98,24 +98,47 @@ namespace CourierEmpire.UI
             bgBtn.transition = Selectable.Transition.None;
             bgBtn.onClick.AddListener(() => { AudioManager.Instance?.PlayClick(); CloseAuthModal(); });
 
-            Sprite cardSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : UIKenneySkin.ButtonFlat;
+            Sprite cardSpr = UIKenneySkin.RoundedRectSprite;
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "AuthCard", ModernPalette.SurfaceBg, cardSpr,
+                scrim.transform, "AuthCard", ModernModalTheme.UnifiedSurfaceBg, cardSpr,
                 new Vector2(0.05f, 0.16f), new Vector2(0.95f, 0.84f), true);
-            ModernUIKit.AddSoftShadow(card.gameObject, -4f);
+            card.type = Image.Type.Sliced;
+            card.pixelsPerUnitMultiplier = 0.8f;
+            Outline cardOut = card.gameObject.AddComponent<Outline>();
+            cardOut.effectColor = ModernModalTheme.UnifiedCardBorder;
+            cardOut.effectDistance = new Vector2(1.5f, -1.5f);
+            ModernUIKit.AddSoftShadow(card.gameObject, -6f);
 
             // Mobil klavye acilinca form alanini yukari kaydir
             KeyboardShiftHelper kbAuth = card.gameObject.AddComponent<KeyboardShiftHelper>();
             kbAuth.Configure(card.rectTransform, 0.12f);
 
-            ModernUIKit.CreateModernHeader(
-                card.transform, "HESAP & KAYIT", "İlerlemeni bulutta güvenle sakla", "profile", closeSpr,
+            Transform hdr = ModernUIKit.CreateModernHeader(
+                card.transform, "HESAP & KAYIT", "İlerlemeni bulutta güvenle sakla", "users", closeSpr,
                 () => { AudioManager.Instance?.PlayClick(); CloseAuthModal(); },
-                new Vector2(0f, 0.87f), new Vector2(1f, 1f));
+                new Vector2(0f, 0.87f), new Vector2(1f, 1f)).transform;
+            Image hdrImg = hdr.GetComponent<Image>();
+            if (hdrImg != null) { hdrImg.sprite = UIKenneySkin.RoundedRectSprite; hdrImg.type = Image.Type.Sliced; hdrImg.color = ModernModalTheme.UnifiedHeaderBg; }
+
+            // Basligi ve alt basligi yatayda ortala
+            Transform hTitleTr = hdr.Find("Title");
+            if (hTitleTr != null)
+            {
+                Stretch(hTitleTr.GetComponent<RectTransform>(), new Vector2(0.14f, 0.48f), new Vector2(0.86f, 0.92f));
+                Text hTitle = hTitleTr.GetComponent<Text>();
+                if (hTitle != null) { hTitle.alignment = TextAnchor.MiddleCenter; hTitle.color = Color.white; hTitle.fontStyle = FontStyle.Bold; }
+            }
+            Transform hSubTr = hdr.Find("Sub");
+            if (hSubTr != null)
+            {
+                Stretch(hSubTr.GetComponent<RectTransform>(), new Vector2(0.14f, 0.10f), new Vector2(0.86f, 0.46f));
+                Text hSub = hSubTr.GetComponent<Text>();
+                if (hSub != null) { hSub.alignment = TextAnchor.MiddleCenter; hSub.color = new Color(0.82f, 0.89f, 0.96f, 1f); }
+            }
 
             _txtProviderBadge = UIStyleHelper.CreateLabel(
-                card.transform, "ProviderBadge", "", 10, 12, new Color(0.627f, 0.878f, 0.937f, 1f),
-                TextAnchor.MiddleCenter, new Vector2(0.05f, 0.815f), new Vector2(0.95f, 0.865f), UIFontWeight.SemiBold);
+                card.transform, "ProviderBadge", "", 12, 15, ModernModalTheme.UnifiedSubInk,
+                TextAnchor.MiddleCenter, new Vector2(0.05f, 0.815f), new Vector2(0.95f, 0.865f), UIFontWeight.Bold);
 
             // Form alani (Giris / Kayit)
             _formArea = new GameObject("FormArea", typeof(RectTransform));
@@ -125,13 +148,15 @@ namespace CourierEmpire.UI
             _btnTabLogin = ModernUIKit.CreateModernButton(
                 _formArea.transform, "BtnTabLogin", "GİRİŞ YAP",
                 ModernButtonVariant.Secondary, new Vector2(0.05f, 0.86f), new Vector2(0.49f, 0.97f),
-                out _, null, true, 12, 16);
+                out Text loginLbl, null, true, 13, 17);
+            RoundBtn(_btnTabLogin, new Color(0.243f, 0.365f, 0.510f, 1f), loginLbl, Color.white);
             _btnTabLogin.onClick.AddListener(() => { _isRegisterMode = false; _isLinkingGuest = false; SetStatus("", false); RefreshFormTabs(); });
 
             _btnTabRegister = ModernUIKit.CreateModernButton(
                 _formArea.transform, "BtnTabRegister", "KAYIT OL",
                 ModernButtonVariant.Upgrade, new Vector2(0.51f, 0.86f), new Vector2(0.95f, 0.97f),
-                out _, null, true, 12, 16);
+                out Text regLbl, null, true, 13, 17);
+            RoundBtn(_btnTabRegister, ModernModalTheme.UnifiedHeaderBg, regLbl, Color.white);
             _btnTabRegister.onClick.AddListener(() => { _isRegisterMode = true; SetStatus("", false); RefreshFormTabs(); });
 
             _inputName = CreateInputField(_formArea.transform, "InputName", "Şirket / Oyuncu Adı", InputField.ContentType.Standard,
@@ -147,23 +172,26 @@ namespace CourierEmpire.UI
             _btnForgot = ModernUIKit.CreateModernButton(
                 _formArea.transform, "BtnForgot", "Şifremi Unuttum",
                 ModernButtonVariant.Secondary, new Vector2(0.55f, 0.285f), new Vector2(0.95f, 0.35f),
-                out _, null, true, 10, 12);
+                out Text forgotLbl, null, true, 11, 13);
+            RoundBtn(_btnForgot, new Color(0.847f, 0.878f, 0.914f, 1f), forgotLbl, ModernModalTheme.UnifiedTitleInk);
             _btnForgot.onClick.AddListener(HandleForgotPassword);
 
             _txtStatus = UIStyleHelper.CreateLabel(
-                _formArea.transform, "StatusText", "", 11, 14, ModernPalette.DangerRed,
-                TextAnchor.MiddleCenter, new Vector2(0.05f, 0.21f), new Vector2(0.95f, 0.285f), UIFontWeight.SemiBold);
+                _formArea.transform, "StatusText", "", 12, 15, new Color(0.725f, 0.110f, 0.110f, 1f),
+                TextAnchor.MiddleCenter, new Vector2(0.05f, 0.21f), new Vector2(0.95f, 0.285f), UIFontWeight.Bold);
 
             _btnSubmit = ModernUIKit.CreateModernButton(
                 _formArea.transform, "BtnSubmit", "KAYIT OL",
                 ModernButtonVariant.Repair, new Vector2(0.05f, 0.105f), new Vector2(0.95f, 0.205f),
-                out _txtSubmitLabel, null, true, 13, 18);
+                out _txtSubmitLabel, null, true, 15, 20);
+            RoundBtn(_btnSubmit, ModernModalTheme.UnifiedBuyGreen, _txtSubmitLabel, Color.white);
             _btnSubmit.onClick.AddListener(HandleSubmit);
 
             Button btnGuest = ModernUIKit.CreateModernButton(
                 _formArea.transform, "BtnGuest", "MİSAFİR OLARAK DEVAM ET",
                 ModernButtonVariant.Secondary, new Vector2(0.05f, 0.015f), new Vector2(0.95f, 0.09f),
-                out _, null, true, 11, 14);
+                out Text guestLbl, null, true, 12, 15);
+            RoundBtn(btnGuest, new Color(0.243f, 0.365f, 0.510f, 1f), guestLbl, Color.white);
             btnGuest.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -179,11 +207,12 @@ namespace CourierEmpire.UI
             Stretch(_accountArea.GetComponent<RectTransform>(), Vector2.zero, new Vector2(1f, 0.81f));
 
             Image summaryBox = UIStyleHelper.CreatePanel(
-                _accountArea.transform, "SummaryBox", ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat,
+                _accountArea.transform, "SummaryBox", ModernModalTheme.UnifiedHeaderBg, UIKenneySkin.RoundedRectSprite,
                 new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.94f), false);
-            summaryBox.pixelsPerUnitMultiplier = 2.0f;
+            summaryBox.type = Image.Type.Sliced;
+            summaryBox.pixelsPerUnitMultiplier = 0.9f;
             _txtAccountSummary = UIStyleHelper.CreateLabel(
-                summaryBox.transform, "SummaryText", "", 13, 17, new Color(1f, 1f, 0.941f, 1f),
+                summaryBox.transform, "SummaryText", "", 14, 19, Color.white,
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), UIFontWeight.SemiBold);
 
             _inputUsernameChange = CreateInputField(
@@ -192,13 +221,15 @@ namespace CourierEmpire.UI
             Button btnChangeUsername = ModernUIKit.CreateModernButton(
                 _accountArea.transform, "BtnChangeUsername", "DEĞİŞTİR",
                 ModernButtonVariant.Primary, new Vector2(0.66f, 0.41f), new Vector2(0.95f, 0.52f),
-                out _, null, true, 11, 14);
+                out Text chgLbl, null, true, 12, 16);
+            RoundBtn(btnChangeUsername, ModernModalTheme.UnifiedHeaderBg, chgLbl, Color.white);
             btnChangeUsername.onClick.AddListener(HandleChangeUsername);
 
             Button btnLinkEmail = ModernUIKit.CreateModernButton(
                 _accountArea.transform, "BtnLinkEmail", "E-POSTA İLE HESABA BAĞLA",
                 ModernButtonVariant.Upgrade, new Vector2(0.05f, 0.24f), new Vector2(0.95f, 0.36f),
-                out _, null, true, 12, 16);
+                out Text linkLbl, null, true, 13, 17);
+            RoundBtn(btnLinkEmail, new Color(0.145f, 0.388f, 0.922f, 1f), linkLbl, Color.white);
             btnLinkEmail.onClick.AddListener(() =>
             {
                 _isLinkingGuest = true;
@@ -211,7 +242,8 @@ namespace CourierEmpire.UI
             Button btnSignOut = ModernUIKit.CreateModernButton(
                 _accountArea.transform, "BtnSignOut", "ÇIKIŞ YAP",
                 ModernButtonVariant.Danger, new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.20f),
-                out _, null, true, 12, 16);
+                out Text outLbl, null, true, 13, 17);
+            RoundBtn(btnSignOut, ModernModalTheme.UnifiedCloseRed, outLbl, Color.white);
             btnSignOut.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -351,24 +383,48 @@ namespace CourierEmpire.UI
             InputField.ContentType type, Vector2 min, Vector2 max)
         {
             Image bg = UIStyleHelper.CreatePanel(
-                parent, name, ModernPalette.HeaderNavy, UIKenneySkin.ButtonFlat, min, max, true);
-            bg.pixelsPerUnitMultiplier = 2.0f;
+                parent, name, Color.white, UIKenneySkin.PillSprite, min, max, true);
+            bg.type = Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 1.0f;
+            Outline outline = bg.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.561f, 0.651f, 0.749f, 0.85f);
+            outline.effectDistance = new Vector2(1.25f, -1.25f);
+
             InputField field = bg.gameObject.AddComponent<InputField>();
             field.targetGraphic = bg;
             field.contentType = type;
 
             Text ph = UIStyleHelper.CreateLabel(
-                bg.transform, "Placeholder", placeholder, 12, 16, new Color(0.70f, 0.82f, 0.94f, 0.82f),
-                TextAnchor.MiddleLeft, new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.Regular);
+                bg.transform, "Placeholder", placeholder, 14, 19, new Color(0.200f, 0.255f, 0.333f, 1f),
+                TextAnchor.MiddleLeft, new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f), UIFontWeight.SemiBold);
             ph.raycastTarget = false;
             Text txt = UIStyleHelper.CreateLabel(
-                bg.transform, "Text", "", 12, 16, new Color(1f, 1f, 0.941f, 1f),
-                TextAnchor.MiddleLeft, new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.SemiBold);
+                bg.transform, "Text", "", 14, 19, new Color(0.078f, 0.153f, 0.243f, 1f),
+                TextAnchor.MiddleLeft, new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f), UIFontWeight.Bold);
             txt.raycastTarget = false;
 
             field.placeholder = ph;
             field.textComponent = txt;
             return field;
+        }
+
+        private static void RoundBtn(Button btn, Color bgCol, Text lbl, Color textCol)
+        {
+            if (btn == null) return;
+            Image img = btn.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = UIKenneySkin.PillSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 1.0f;
+                img.color = bgCol;
+            }
+            if (lbl != null)
+            {
+                lbl.color = textCol;
+                lbl.font = UITheme.FontBold;
+                lbl.fontStyle = FontStyle.Bold;
+            }
         }
 
         private static void Stretch(RectTransform rt, Vector2 min, Vector2 max)

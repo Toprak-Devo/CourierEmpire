@@ -24,6 +24,57 @@ namespace CourierEmpire.UI
         public static Sprite BarTrack => GetSliced("bar_track", new Vector4(12f, 8f, 12f, 8f));
         public static Sprite Divider => GetSliced("divider", new Vector4(12f, 4f, 12f, 4f));
 
+        private static Sprite _pillSprite;
+        private static Sprite _roundedRectSprite;
+
+        /// <summary>
+        /// Yumusak ve puruzsuz gercek hap (capsule/pill) 9-slice sprite'i uretir.
+        /// </summary>
+        public static Sprite PillSprite
+        {
+            get
+            {
+                if (_pillSprite == null) _pillSprite = CreateProceduralRoundedSprite(64, 64, 30);
+                return _pillSprite;
+            }
+        }
+
+        /// <summary>
+        /// Yuvarlatilmis koseli kart / buton / giris kutusu 9-slice sprite'i uretir.
+        /// </summary>
+        public static Sprite RoundedRectSprite
+        {
+            get
+            {
+                if (_roundedRectSprite == null) _roundedRectSprite = CreateProceduralRoundedSprite(64, 64, 18);
+                return _roundedRectSprite;
+            }
+        }
+
+        private static Sprite CreateProceduralRoundedSprite(int width, int height, int radius)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            float r = Mathf.Min(radius, Mathf.Min(width, height) * 0.48f);
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Max(r - x, x - (width - 1 - r)));
+                    float dy = Mathf.Max(0f, Mathf.Max(r - y, y - (height - 1 - r)));
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(r - dist + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+
+            float b = Mathf.Ceil(r);
+            return Sprite.Create(tex, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+        }
+
         public static Sprite GetSliced(string key, Vector4 fallbackBorder)
         {
             if (string.IsNullOrEmpty(key)) return null;

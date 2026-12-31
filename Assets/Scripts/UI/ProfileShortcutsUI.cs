@@ -69,7 +69,10 @@ namespace CourierEmpire.UI
                 row.transform, "Btn_Profile_Account", "HESAP",
                 ModernButtonVariant.Secondary,
                 new Vector2(0.68f, 0f), new Vector2(1f, 1f),
-                out _, "profile", true, 11, 15);
+                out Text accLbl, "users", true, 12, 16);
+            Image accBg = btnAccount.GetComponent<Image>();
+            if (accBg != null) { accBg.sprite = UIKenneySkin.RoundedRectSprite; accBg.type = Image.Type.Sliced; accBg.color = new Color(0.243f, 0.365f, 0.510f, 1f); }
+            if (accLbl != null) { accLbl.color = Color.white; accLbl.font = UITheme.FontBold; accLbl.fontStyle = FontStyle.Bold; }
             btnAccount.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();

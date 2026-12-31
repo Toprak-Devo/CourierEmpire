@@ -55,8 +55,8 @@ namespace CourierEmpire.UI
         // Deep Ocean & Classic Material Blue & Cyber Cyan uyumlu palet
         private static readonly Color ColOuterFrame = new Color(0.075f, 0.106f, 0.169f, 0.96f);  // #131B2B
         private static readonly Color ColOuterBorder = new Color(0.376f, 0.757f, 0.898f, 0.55f); // #60C1E5
-        private static readonly Color ColPillBlue = new Color(0.106f, 0.212f, 0.365f, 0.78f);    // #1B365D yarim saydam
-        private static readonly Color ColSubPillSlate = new Color(0.184f, 0.290f, 0.388f, 0.74f);// #2F4A63 yarim saydam
+        private static readonly Color ColPillBlue = new Color(0.086f, 0.173f, 0.298f, 0.90f);    // #162C4C yuzen pill
+        private static readonly Color ColSubPillSlate = new Color(0.118f, 0.200f, 0.290f, 0.88f);// #1E334A yuzen alt pill
         private static readonly Color ColActionBlue = new Color(0.051f, 0.278f, 0.631f, 0.98f);  // #0D47A1
         private static readonly Color ColXpCyan = new Color(0.376f, 0.757f, 0.898f, 1f);         // #60C1E5
         private static readonly Color ColMaterialBlue = new Color(0.129f, 0.588f, 0.953f, 1f);   // #2196F3
@@ -107,8 +107,8 @@ namespace CourierEmpire.UI
             if (prev != null) Object.Destroy(prev.gameObject);
 
             Sprite panelSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : (UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : fallbackCardSprite);
-            Sprite pillSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : panelSpr;
-            Sprite btnSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : panelSpr;
+            Sprite pillSpr = UIKenneySkin.PillSprite;
+            Sprite btnSpr = UIKenneySkin.RoundedRectSprite;
 
             // Ust bar ekrana sagdan-soldan ve ustten tam sigsin (#00171F + #073B4C alt cizgi)
             GameObject root = new GameObject("Top_HUD_Unified");
@@ -125,11 +125,8 @@ namespace CourierEmpire.UI
             Image frameImg = root.AddComponent<Image>();
             frameImg.sprite = null;
             frameImg.type = Image.Type.Simple;
-            frameImg.color = new Color(0.000f, 0.090f, 0.122f, 0.78f); // #00171F yarim saydam
-
-            UIStyleHelper.CreatePanel(
-                root.transform, "BottomHairline", new Color(0.027f, 0.231f, 0.298f, 1f), null,
-                new Vector2(0f, 0f), new Vector2(1f, 0.02f), false);
+            frameImg.color = new Color(0f, 0f, 0f, 0f); // tamamen seffaf — ogeler sehir uzerinde bagimsiz yuzer
+            frameImg.raycastTarget = false;
 
             TopHudHandles h = new TopHudHandles { Root = root };
 
@@ -199,11 +196,15 @@ namespace CourierEmpire.UI
                 11, 16, new Color(0.08f, 0.10f, 0.16f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), UIFontWeight.Regular);
 
-            // Sirket Adi (XP barinin hemen uzerinde, genis)
+            // Sirket Adi (XP barinin hemen uzerinde, genis — koyu golge + ince dis cizgi ile yuksek kontrast)
             h.PlayerNameText = UIStyleHelper.CreateLabel(
                 parent, "Txt_PlayerName", "CourierBoss",
                 15, 22, ColTextWhite, TextAnchor.MiddleLeft,
                 new Vector2(0.165f, 0.832f), new Vector2(0.830f, 0.962f), UIFontWeight.Bold);
+            Outline nameOut = h.PlayerNameText.gameObject.AddComponent<Outline>();
+            nameOut.effectColor = new Color(0.02f, 0.05f, 0.12f, 0.85f);
+            nameOut.effectDistance = new Vector2(1.2f, -1.2f);
+            ModernUIKit.AddSoftShadow(h.PlayerNameText.gameObject, -2f);
 
             h.EditNameButton = null;
 
@@ -219,8 +220,9 @@ namespace CourierEmpire.UI
             GameObject fillGo = new GameObject("Fill");
             fillGo.transform.SetParent(fillArea.transform, false);
             Image fillImg = fillGo.AddComponent<Image>();
-            fillImg.sprite = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : pillSpr;
+            fillImg.sprite = pillSpr;
             fillImg.type = Image.Type.Sliced;
+            fillImg.pixelsPerUnitMultiplier = 1.0f;
             fillImg.color = ColXpCyan;
             fillImg.raycastTarget = false;
             RectTransform fillRt = fillImg.rectTransform;
@@ -264,22 +266,38 @@ namespace CourierEmpire.UI
             const float yMin = 0.360f;
             const float yMax = 0.625f;
 
-            // Genis Para Kapsulu
-            Image moneyPill = CreateBluePill(parent, "Pill_Money", ColPillBlue, pillSpr, 0.016f, 0.490f, yMin, yMax);
-            PlaceChipIcon(moneyPill.transform, "coin", ColAmber, btnSpr, 0.025f, 0.195f);
+            Color moneyBg = new Color(0.086f, 0.165f, 0.260f, 0.93f);
+            Color moneyBorder = new Color(1.000f, 0.800f, 0.200f, 0.58f);
+            Color moneyChip = new Color(1.000f, 0.780f, 0.080f, 1.00f);
+            Color moneyText = new Color(1.000f, 0.880f, 0.400f, 1.00f); // #FFE066
+
+            Color gemBg = new Color(0.065f, 0.175f, 0.310f, 0.93f);
+            Color gemBorder = new Color(0.180f, 0.840f, 1.000f, 0.62f);
+            Color gemChip = new Color(0.000f, 0.760f, 1.000f, 1.00f);
+            Color gemText = new Color(0.400f, 0.910f, 1.000f, 1.00f);   // #66E8FF
+
+            // Daraltilmis, belirgin altin Para Kapsulu
+            Image moneyPill = CreateBluePill(parent, "Pill_Money", moneyBg, pillSpr, 0.09f, 0.47f, yMin, yMax);
+            Outline moneyOl = moneyPill.GetComponent<Outline>();
+            if (moneyOl != null) moneyOl.effectColor = moneyBorder;
+            PlaceChipIcon(moneyPill.transform, "coin", moneyChip, btnSpr, 0.030f, 0.220f);
             h.MoneyText = UIStyleHelper.CreateLabel(
                 moneyPill.transform, "Txt_Money", "₺0",
-                14, 21, ColTextWhite, TextAnchor.MiddleCenter,
-                new Vector2(0.21f, 0.08f), new Vector2(0.79f, 0.92f), UIFontWeight.Regular);
+                14, 21, moneyText, TextAnchor.MiddleCenter,
+                new Vector2(0.23f, 0.08f), new Vector2(0.77f, 0.92f), UIFontWeight.Bold);
+            ModernUIKit.AddSoftShadow(h.MoneyText.gameObject, -1.5f);
             h.AddMoneyButton = CreatePlusButton(moneyPill.transform, "Btn_AddMoney", btnSpr, onAddMoneyClick);
 
-            // Genis Elmas Kapsulu
-            Image gemPill = CreateBluePill(parent, "Pill_Gems", ColPillBlue, pillSpr, 0.510f, 0.984f, yMin, yMax);
-            PlaceChipIcon(gemPill.transform, "gem", ColMaterialBlue, btnSpr, 0.025f, 0.195f);
+            // Daraltilmis, belirgin turkuaz-mavi Elmas Kapsulu
+            Image gemPill = CreateBluePill(parent, "Pill_Gems", gemBg, pillSpr, 0.53f, 0.91f, yMin, yMax);
+            Outline gemOl = gemPill.GetComponent<Outline>();
+            if (gemOl != null) gemOl.effectColor = gemBorder;
+            PlaceChipIcon(gemPill.transform, "gem", gemChip, btnSpr, 0.030f, 0.220f);
             h.GemsText = UIStyleHelper.CreateLabel(
                 gemPill.transform, "Txt_Gems", "0",
-                14, 21, ColTextWhite, TextAnchor.MiddleCenter,
-                new Vector2(0.21f, 0.08f), new Vector2(0.79f, 0.92f), UIFontWeight.Regular);
+                14, 21, gemText, TextAnchor.MiddleCenter,
+                new Vector2(0.23f, 0.08f), new Vector2(0.77f, 0.92f), UIFontWeight.Bold);
+            ModernUIKit.AddSoftShadow(h.GemsText.gameObject, -1.5f);
             h.AddGemsButton = CreatePlusButton(gemPill.transform, "Btn_AddGems", btnSpr, onAddGemsClick);
         }
 
@@ -297,17 +315,17 @@ namespace CourierEmpire.UI
             // 1. Itibar (%)
             float x0 = xStart;
             Image repPill = CreateBluePill(parent, "Pill_Reputation", ColSubPillSlate, pillSpr, x0, x0 + w, yMin, yMax);
-            PlaceChipIcon(repPill.transform, "star", ColAmber, btnSpr, 0.035f, 0.255f);
+            PlaceChipIcon(repPill.transform, "star", ColAmber, btnSpr, 0.045f, 0.265f);
             UIStyleHelper.CreateLabel(
                 repPill.transform, "Lbl_Rep", "İtibar",
                 9, 12, ColTextLightBlue, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.50f), new Vector2(0.84f, 0.94f), UIFontWeight.SemiBold);
+                new Vector2(0.30f, 0.50f), new Vector2(0.81f, 0.90f), UIFontWeight.SemiBold);
             h.ReputationText = UIStyleHelper.CreateLabel(
                 repPill.transform, "Txt_Rep", "60.0%",
                 12, 17, ColTextWhite, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.06f), new Vector2(0.82f, 0.54f), UIFontWeight.Regular);
+                new Vector2(0.30f, 0.10f), new Vector2(0.81f, 0.54f), UIFontWeight.Bold);
             h.ReputationArrow = UIKenneyIcons.PlaceIcon(repPill.transform, "up", ColAddGreen,
-                new Vector2(0.82f, 0.24f), new Vector2(0.96f, 0.76f), "ArrowUp");
+                new Vector2(0.82f, 0.26f), new Vector2(0.945f, 0.74f), "ArrowUp");
             Button repBtn = repPill.gameObject.AddComponent<Button>();
             repBtn.targetGraphic = repPill;
             repPill.gameObject.AddComponent<UIButtonFeedback>();
@@ -317,17 +335,17 @@ namespace CourierEmpire.UI
             // 2. Memnuniyet (%)
             float x1 = x0 + w + gap;
             Image satPill = CreateBluePill(parent, "Pill_Satisfaction", ColSubPillSlate, pillSpr, x1, x1 + w, yMin, yMax);
-            PlaceChipIcon(satPill.transform, "medal2", ColAddGreen, btnSpr, 0.035f, 0.255f);
+            PlaceChipIcon(satPill.transform, "medal2", ColAddGreen, btnSpr, 0.045f, 0.265f);
             UIStyleHelper.CreateLabel(
                 satPill.transform, "Lbl_Sat", "Memnuniyet",
                 9, 12, ColTextLightBlue, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.50f), new Vector2(0.84f, 0.94f), UIFontWeight.SemiBold);
+                new Vector2(0.30f, 0.50f), new Vector2(0.81f, 0.90f), UIFontWeight.SemiBold);
             h.SatisfactionText = UIStyleHelper.CreateLabel(
                 satPill.transform, "Txt_Sat", "68.0%",
                 12, 17, ColTextWhite, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.06f), new Vector2(0.82f, 0.54f), UIFontWeight.Regular);
+                new Vector2(0.30f, 0.10f), new Vector2(0.81f, 0.54f), UIFontWeight.Bold);
             h.SatisfactionArrow = UIKenneyIcons.PlaceIcon(satPill.transform, "up", ColAddGreen,
-                new Vector2(0.82f, 0.24f), new Vector2(0.96f, 0.76f), "ArrowUp");
+                new Vector2(0.82f, 0.26f), new Vector2(0.945f, 0.74f), "ArrowUp");
             Button satBtn = satPill.gameObject.AddComponent<Button>();
             satBtn.targetGraphic = satPill;
             satPill.gameObject.AddComponent<UIButtonFeedback>();
@@ -337,15 +355,15 @@ namespace CourierEmpire.UI
             // 3. Sonraki Odul (Geri Sayim / HAZIR!)
             float x2 = x1 + w + gap;
             Image rewPill = CreateBluePill(parent, "Badge_NextReward", ColSubPillSlate, pillSpr, x2, x2 + w, yMin, yMax);
-            PlaceChipIcon(rewPill.transform, "gift", ColWarmAccent, btnSpr, 0.035f, 0.255f);
+            PlaceChipIcon(rewPill.transform, "gift", ColWarmAccent, btnSpr, 0.045f, 0.265f);
             UIStyleHelper.CreateLabel(
                 rewPill.transform, "Lbl", "Sonraki Ödül",
                 9, 12, ColTextLightBlue, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.50f), new Vector2(0.96f, 0.94f), UIFontWeight.SemiBold);
+                new Vector2(0.30f, 0.50f), new Vector2(0.945f, 0.90f), UIFontWeight.SemiBold);
             h.NextRewardText = UIStyleHelper.CreateLabel(
                 rewPill.transform, "Val", "00:00:00",
                 11, 16, ColAmber, TextAnchor.MiddleLeft,
-                new Vector2(0.28f, 0.06f), new Vector2(0.96f, 0.54f), UIFontWeight.Regular);
+                new Vector2(0.30f, 0.10f), new Vector2(0.945f, 0.54f), UIFontWeight.Bold);
             Button rewBtn = rewPill.gameObject.AddComponent<Button>();
             rewBtn.targetGraphic = rewPill;
             rewPill.gameObject.AddComponent<UIButtonFeedback>();
@@ -357,18 +375,27 @@ namespace CourierEmpire.UI
             Transform parent, string name, Color bgCol, Sprite spr,
             float xMin, float xMax, float yMin, float yMax)
         {
-            return UIStyleHelper.CreatePanel(
-                parent, name, bgCol, spr,
+            Sprite pillSpr = UIKenneySkin.PillSprite != null ? UIKenneySkin.PillSprite : spr;
+            Image pill = UIStyleHelper.CreatePanel(
+                parent, name, bgCol, pillSpr,
                 new Vector2(xMin, yMin), new Vector2(xMax, yMax), true);
+            pill.type = Image.Type.Sliced;
+            pill.pixelsPerUnitMultiplier = 1.0f;
+            Outline outline = pill.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.65f, 0.85f, 0.96f, 0.24f);
+            outline.effectDistance = new Vector2(1f, -1f);
+            ModernUIKit.AddSoftShadow(pill.gameObject, -2f);
+            return pill;
         }
 
         private static void PlaceChipIcon(
             Transform pill, string iconKey, Color chipColor, Sprite btnSpr, float xMin, float xMax)
         {
             Image chip = UIStyleHelper.CreatePanel(
-                pill, "IconChip", chipColor, btnSpr,
+                pill, "IconChip", chipColor, UIKenneySkin.PillSprite,
                 new Vector2(xMin, 0.14f), new Vector2(xMax, 0.86f), false);
-            chip.pixelsPerUnitMultiplier = 2.0f;
+            chip.type = Image.Type.Sliced;
+            chip.pixelsPerUnitMultiplier = 1.0f;
             UIKenneyIcons.PlaceIcon(chip.transform, iconKey, ColTextWhite,
                 new Vector2(0.20f, 0.20f), new Vector2(0.80f, 0.80f), "ResIco");
         }
@@ -377,9 +404,20 @@ namespace CourierEmpire.UI
             Transform pill, string name, Sprite btnSpr, UnityAction onClick)
         {
             Image bg = UIStyleHelper.CreatePanel(
-                pill, name, ColAddGreen, btnSpr,
+                pill, name, new Color(0.145f, 0.729f, 0.435f, 1f), UIKenneySkin.PillSprite,
                 new Vector2(0.81f, 0.12f), new Vector2(0.975f, 0.88f), true);
-            bg.pixelsPerUnitMultiplier = 2.0f;
+            bg.type = Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 1.0f;
+
+            // Hafif parlak ust yansima ve ince kenarlik
+            UIStyleHelper.CreatePanel(
+                bg.transform, "TopSheen", new Color(1f, 1f, 1f, 0.24f), UIKenneySkin.PillSprite,
+                new Vector2(0.10f, 0.54f), new Vector2(0.90f, 0.90f), false);
+            Outline plusOut = bg.gameObject.AddComponent<Outline>();
+            plusOut.effectColor = new Color(0.75f, 1f, 0.86f, 0.42f);
+            plusOut.effectDistance = new Vector2(1f, -1f);
+            ModernUIKit.AddSoftShadow(bg.gameObject, -2f);
+
             UIKenneyIcons.PlaceIcon(bg.transform, "plus", ColTextWhite,
                 new Vector2(0.24f, 0.24f), new Vector2(0.76f, 0.76f), "PlusIco");
             Button btn = bg.gameObject.AddComponent<Button>();
@@ -398,13 +436,22 @@ namespace CourierEmpire.UI
                 parent, name, ColActionBlue, btnSpr,
                 new Vector2(xMin, yMin), new Vector2(xMax, yMax), true);
             bg.pixelsPerUnitMultiplier = 2.0f;
+            Outline actOut = bg.gameObject.AddComponent<Outline>();
+            actOut.effectColor = new Color(0.55f, 0.78f, 1f, 0.35f);
+            actOut.effectDistance = new Vector2(1f, -1f);
+            ModernUIKit.AddSoftShadow(bg.gameObject, -2.5f);
+
             UIKenneyIcons.PlaceIcon(bg.transform, iconKey, ColTextWhite,
                 new Vector2(0.22f, 0.22f), new Vector2(0.78f, 0.78f), "ActionIco");
 
+            Sprite circleSpr = CourierEmpire.World.WorldBuildingStatusProvider.GetCircleSprite();
             Image badge = UIStyleHelper.CreatePanel(
-                bg.transform, "Badge", ColBadgeRed, btnSpr,
-                new Vector2(0.56f, 0.58f), new Vector2(1.06f, 1.06f), false);
-            badge.pixelsPerUnitMultiplier = 2.5f;
+                bg.transform, "Badge", ColBadgeRed, circleSpr != null ? circleSpr : btnSpr,
+                new Vector2(0.58f, 0.60f), new Vector2(1.06f, 1.08f), false);
+            badge.type = Image.Type.Simple;
+            Outline bOut = badge.gameObject.AddComponent<Outline>();
+            bOut.effectColor = new Color(1f, 1f, 1f, 0.75f);
+            bOut.effectDistance = new Vector2(1f, -1f);
             badgeTxt = UIStyleHelper.CreateLabel(
                 badge.transform, "Count", "0",
                 9, 13, ColTextWhite, TextAnchor.MiddleCenter,

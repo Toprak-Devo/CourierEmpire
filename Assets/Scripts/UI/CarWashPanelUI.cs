@@ -154,47 +154,72 @@ namespace CourierEmpire.UI
 
         private void BuildLayout()
         {
-            // Panel basligi (diger tum alt panellerle birebir ayni hizada)
-            UIStyleHelper.CreateLabel(
-                transform, "Header", "OTO YIKAMA İŞLETMESİ", 24, 34,
-                DesignSystem.ColorTokens.Text.Primary, TextAnchor.MiddleCenter,
-                new Vector2(0.10f, 0.87f), new Vector2(0.86f, 0.97f));
+            // Panel uzerinde temiz #EBF0F5 arka plan yoksa ekle
+            if (GetComponent<Image>() == null)
+            {
+                Image bg = gameObject.AddComponent<Image>();
+                bg.color = ModernModalTheme.UnifiedSurfaceBg;
+            }
+
+            // Eski/kalinti baslik veya kapatma butonlari varsa temizle
+            string[] legacyNames = { "Header", "CloseBtn", "Btn_Close", "Btn_CloseModal", "CloseButton", "TitleBar", "SubHeader" };
+            for (int i = 0; i < legacyNames.Length; i++)
+            {
+                Transform old = transform.Find(legacyNames[i]);
+                if (old != null) old.gameObject.SetActive(false);
+            }
+
+            // Diger tum isletmelerle birebir ayni #1C3D68 lacivert header & #EBF0F5 zemin
+            ModernModalTheme.ApplyUniformShell(
+                transform, "OTO YIKAMA", "Peronlar, Kuyruk ve İşçiler", "star", _closeIconSprite,
+                () => { AudioManager.Instance?.PlayClick(); UIManager.Instance?.SwitchTab(GameTab.Home); });
 
             Image topBand = UIStyleHelper.CreatePanel(
-                transform, "SummaryBand", UIPalette.SlateDark, _cardSprite,
-                new Vector2(0.03f, 0.72f), new Vector2(0.97f, 0.86f), false);
+                transform, "SummaryBand", ModernModalTheme.UnifiedSummaryBg, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0.008f, 0.785f), new Vector2(0.992f, 0.878f), false);
+            topBand.type = Image.Type.Sliced;
+            topBand.pixelsPerUnitMultiplier = 1.0f;
+            ModernUIKit.AddSoftShadow(topBand.gameObject, -3f);
 
             _txtSummaryLine = UIStyleHelper.CreateLabel(
-                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", UITypography.BodyMin, UITypography.BodyMax,
-                Color.white, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.05f), new Vector2(0.66f, 0.95f));
+                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", 16, 22,
+                Color.white, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.08f), new Vector2(0.66f, 0.92f), UIFontWeight.SemiBold);
 
             _btnUpgradeBuilding = UIStyleHelper.CreateButton(
-                topBand.transform, "Btn_UpgradeBuilding", "BİNA YÜKSELT", ColGreen, _cardSprite,
-                new Vector2(0.68f, 0.12f), new Vector2(0.97f, 0.88f), out _txtUpgradeBuilding, UITypography.ButtonMin, UITypography.ButtonMax);
+                topBand.transform, "Btn_UpgradeBuilding", "BİNA YÜKSELT", ModernModalTheme.UnifiedBuyGreen, UIKenneySkin.PillSprite,
+                new Vector2(0.68f, 0.14f), new Vector2(0.974f, 0.86f), out _txtUpgradeBuilding, 15, 21);
             _imgUpgradeBuildingBg = _btnUpgradeBuilding.GetComponent<Image>();
+            if (_imgUpgradeBuildingBg != null) { _imgUpgradeBuildingBg.type = Image.Type.Sliced; _imgUpgradeBuildingBg.pixelsPerUnitMultiplier = 1.0f; }
+            if (_txtUpgradeBuilding != null) { _txtUpgradeBuilding.color = Color.white; _txtUpgradeBuilding.font = UITheme.FontBold; _txtUpgradeBuilding.fontStyle = FontStyle.Bold; }
             _btnUpgradeBuilding.onClick.AddListener(HandleUpgradeBuildingClicked);
 
             _btnTabBays = UIStyleHelper.CreateButton(
-                transform, "Sub_Bays", "PERONLAR", ColSubActive, _cardSprite,
-                new Vector2(0.03f, 0.61f), new Vector2(0.335f, 0.70f), out _, 17, 23);
+                transform, "Sub_Bays", "PERONLAR", ColSubActive, UIKenneySkin.PillSprite,
+                new Vector2(0.025f, 0.706f), new Vector2(0.335f, 0.774f), out Text baysLbl, 16, 22);
             _imgTabBays = _btnTabBays.GetComponent<Image>();
+            if (_imgTabBays != null) { _imgTabBays.type = Image.Type.Sliced; _imgTabBays.pixelsPerUnitMultiplier = 1.0f; }
+            if (baysLbl != null) { baysLbl.color = Color.white; baysLbl.font = UITheme.FontBold; }
             _btnTabBays.onClick.AddListener(() => SwitchSubView(SubView.Bays));
 
             _btnTabQueue = UIStyleHelper.CreateButton(
-                transform, "Sub_Queue", "KUYRUK", ColSubInactive, _cardSprite,
-                new Vector2(0.348f, 0.61f), new Vector2(0.652f, 0.70f), out _, 17, 23);
+                transform, "Sub_Queue", "KUYRUK", ColSubInactive, UIKenneySkin.PillSprite,
+                new Vector2(0.348f, 0.706f), new Vector2(0.652f, 0.774f), out Text qLbl, 16, 22);
             _imgTabQueue = _btnTabQueue.GetComponent<Image>();
+            if (_imgTabQueue != null) { _imgTabQueue.type = Image.Type.Sliced; _imgTabQueue.pixelsPerUnitMultiplier = 1.0f; }
+            if (qLbl != null) { qLbl.color = Color.white; qLbl.font = UITheme.FontBold; }
             _btnTabQueue.onClick.AddListener(() => SwitchSubView(SubView.Queue));
 
             _btnTabMgmt = UIStyleHelper.CreateButton(
-                transform, "Sub_Mgmt", "İŞÇİLER", ColSubInactive, _cardSprite,
-                new Vector2(0.665f, 0.61f), new Vector2(0.97f, 0.70f), out _, 17, 23);
+                transform, "Sub_Mgmt", "İŞÇİLER", ColSubInactive, UIKenneySkin.PillSprite,
+                new Vector2(0.665f, 0.706f), new Vector2(0.975f, 0.774f), out Text mLbl, 16, 22);
             _imgTabMgmt = _btnTabMgmt.GetComponent<Image>();
+            if (_imgTabMgmt != null) { _imgTabMgmt.type = Image.Type.Sliced; _imgTabMgmt.pixelsPerUnitMultiplier = 1.0f; }
+            if (mLbl != null) { mLbl.color = Color.white; mLbl.font = UITheme.FontBold; }
             _btnTabMgmt.onClick.AddListener(() => SwitchSubView(SubView.Management));
 
             _scrollContent = UIStyleHelper.CreateScrollView(
-                transform, "CarWash_ScrollView", new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.59f),
-                UIPalette.ScrollSoftBg);
+                transform, "CarWash_ScrollView", new Vector2(0f, 0f), new Vector2(1f, 0.696f),
+                ModernModalTheme.UnifiedSurfaceBg);
 
             BuildLockedGateOverlay();
         }
