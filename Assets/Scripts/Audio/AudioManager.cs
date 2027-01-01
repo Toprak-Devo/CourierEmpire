@@ -31,6 +31,8 @@ namespace CourierEmpire.Audio
         private readonly List<AudioSource> _sfxPool = new List<AudioSource>(8);
         private int _nextPoolIndex;
         private readonly Dictionary<string, float> _lastPlayedTimes = new Dictionary<string, float>(16);
+        private float _lastAnySfxTime = -10f;
+        private float _lastRewardSfxTime = -10f;
 
         private AudioSource _sfxSource;
         private AudioSource _musicSource;
@@ -129,8 +131,20 @@ namespace CourierEmpire.Audio
         {
             if (!IsSfxEnabled || _sfxPool.Count == 0) return;
 
-            float cd = cooldown >= 0f ? cooldown : defaultCooldownSeconds;
             float now = Time.unscaledTime;
+            bool isRewardKey = key == "coin" || key == "quest" || key == "levelup" || key == "purchase" || key == "build_done";
+
+            // Odul / gorev odullerinde tek bir ses calar; art arda veya ust uste binmez (0.35s kilit)
+            if (isRewardKey && now - _lastRewardSfxTime < 0.35f)
+                return;
+
+            // Genel cakisim onleyici: cok kisa aralikta ust uste click+baska ses binmesini engeller
+            if (key == "click" && now - _lastRewardSfxTime < 0.30f)
+                return;
+            if (now - _lastAnySfxTime < 0.05f && !isRewardKey)
+                return;
+
+            float cd = cooldown >= 0f ? cooldown : defaultCooldownSeconds;
             if (_lastPlayedTimes.TryGetValue(key, out float last) && now - last < cd)
                 return;
 
@@ -138,9 +152,22 @@ namespace CourierEmpire.Audio
             if (clip == null) return;
 
             _lastPlayedTimes[key] = now;
+            _lastAnySfxTime = now;
+            if (isRewardKey) _lastRewardSfxTime = now;
+
             AudioSource src = _sfxPool[_nextPoolIndex];
             _nextPoolIndex = (_nextPoolIndex + 1) % _sfxPool.Count;
             if (src == null) return;
+
+            // Ayni anda ust uste binmeyi onlemek icin odul sesinde onceki aktif kanal yumusakca durdurulur
+            if (isRewardKey)
+            {
+                for (int i = 0; i < _sfxPool.Count; i++)
+                {
+                    if (_sfxPool[i] != null && _sfxPool[i].isPlaying)
+                        _sfxPool[i].Stop();
+                }
+            }
 
             src.pitch = pitchJitter > 0f ? Random.Range(1f - pitchJitter, 1f + pitchJitter) : 1f;
             src.volume = Mathf.Clamp01(sfxVolume * volumeScale);
@@ -179,6 +206,7 @@ namespace CourierEmpire.Audio
         public void PlayNotificationPing() => PlayPooled("notify", notificationPingClips, _coinClip, 0.72f, 0.05f, 0.15f);
 
         public void PlayUpgrade() => PlayPurchaseSuccess();
+        public void PlayError() => PlayCancelOrError();
         public void PlayPenalty() => PlayCancelOrError();
         public void PlayHammer() => PlayConstructionStart();
         public void PlayApplause() => PlayQuestComplete();

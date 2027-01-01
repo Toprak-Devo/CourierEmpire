@@ -104,6 +104,18 @@ namespace CourierEmpire.World
             return true;
         }
 
+        public void ApplyTimedUpgradeLevel(int targetLevel)
+        {
+            int clamped = Mathf.Clamp(targetLevel, StationLevel, MaxStationLevel);
+            if (clamped <= StationLevel) return;
+            StationLevel = clamped;
+            PlayerPrefs.SetInt(PREF_LEVEL_KEY, StationLevel);
+            PlayerPrefs.Save();
+            PlayerLevelSystem.Instance?.AddXp(45 + StationLevel * 12, "Benzin İstasyonu Geliştirme");
+            BusinessManager.Instance?.SyncFromWorldBuilding("biz_fuel_station", StationLevel);
+            OnFuelStationStateChanged?.Invoke();
+        }
+
         public void ResetStation()
         {
             StationLevel = 1;

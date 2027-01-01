@@ -87,13 +87,22 @@ namespace CourierEmpire.UI
             {
                 hdrBg.sprite = null;
                 hdrBg.type = Image.Type.Simple;
-                hdrBg.color = UnifiedHeaderBg;
+                hdrBg.color = new Color(0.078f, 0.157f, 0.231f, 1f); // #14283B ortak modern koyu petrol header
+            }
+
+            // Alt kenarda ince parlak ayirici cizgi (#4A7491, alfa %35)
+            if (hdrTr.Find("HeaderBottomDivider") == null)
+            {
+                Image div = UIStyleHelper.CreatePanel(
+                    hdrTr, "HeaderBottomDivider", new Color(0.290f, 0.455f, 0.569f, 0.35f), null,
+                    new Vector2(0f, 0f), new Vector2(1f, 0.03f), false);
+                div.raycastTarget = false;
             }
 
             Shadow hdrSh = hdrTr.GetComponent<Shadow>();
             if (hdrSh != null)
             {
-                hdrSh.effectColor = new Color(0.05f, 0.11f, 0.20f, 0.28f);
+                hdrSh.effectColor = new Color(0.02f, 0.06f, 0.12f, 0.34f);
                 hdrSh.effectDistance = new Vector2(0f, -4f);
             }
 
@@ -109,7 +118,19 @@ namespace CourierEmpire.UI
                     cRt.offsetMax = Vector2.zero;
                 }
                 Image chipImg = iconChip.GetComponent<Image>();
-                if (chipImg != null) chipImg.color = UnifiedIconChipBg;
+                if (chipImg != null)
+                {
+                    chipImg.sprite = UIKenneySkin.RoundedRectSprite;
+                    chipImg.type = Image.Type.Sliced;
+                    chipImg.pixelsPerUnitMultiplier = 1f;
+                    chipImg.color = new Color(0.169f, 0.612f, 0.949f, 1f); // #2B9CF2
+                }
+                if (iconChip.Find("TopSheen") == null)
+                {
+                    UIStyleHelper.CreatePanel(
+                        iconChip, "TopSheen", new Color(1f, 1f, 1f, 0.22f), UIKenneySkin.RoundedRectSprite,
+                        new Vector2(0.08f, 0.55f), new Vector2(0.92f, 0.92f), false);
+                }
             }
 
             Transform titleTr = hdrTr.Find("Title");
@@ -150,12 +171,12 @@ namespace CourierEmpire.UI
                 Text st = subTr.GetComponent<Text>();
                 if (st != null)
                 {
-                    st.font = UITheme.FontRegular;
-                    st.fontSize = 24;
+                    st.font = UITheme.FontSemiBold;
+                    st.fontSize = 22;
                     st.resizeTextForBestFit = true;
-                    st.resizeTextMinSize = 16;
+                    st.resizeTextMinSize = 18;
                     st.resizeTextMaxSize = 26;
-                    st.color = new Color(0.765f, 0.835f, 0.910f, 1f); // #C3D5E8
+                    st.color = new Color(0.847f, 0.910f, 0.961f, 1f); // #D8E8F5 net okunakli
                 }
             }
 

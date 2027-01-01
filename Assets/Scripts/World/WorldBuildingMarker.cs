@@ -268,7 +268,7 @@ namespace CourierEmpire.World
                 float bob = Mathf.Sin(Time.time * 2.2f + _baseLocalPos.x) * 0.14f;
                 transform.localPosition = _baseLocalPos + new Vector3(0f, bob, 0f);
 
-                if (_canUpgrade && !_wasUpgrading)
+                if (_canUpgrade && (!_wasUpgrading || (BuildingConstructionManager.Instance != null && BuildingConstructionManager.Instance.IsReadyToComplete(_kind))))
                 {
                     float pulse = 1f + Mathf.Sin(Time.time * 5.2f) * 0.10f;
                     if (_levelCircleImg != null) _levelCircleImg.rectTransform.localScale = Vector3.one * pulse;
@@ -280,21 +280,35 @@ namespace CourierEmpire.World
                     }
                 }
 
-                // Insaat / yukseltme suresi devam ediyorsa seviye rozetinde canli geri sayim goster
+                // Insaat / yukseltme suresi devam ediyorsa geri sayim, sure dolduysa yesil ok + '✓' goster
                 _upgradeTimerTick += Time.unscaledDeltaTime;
-                if (_upgradeTimerTick >= 0.25f)
+                if (_upgradeTimerTick >= 1f)
                 {
                     _upgradeTimerTick = 0f;
-                    bool upgrading = BuildingConstructionManager.Instance != null
-                        && BuildingConstructionManager.Instance.IsUpgrading(_kind);
-                    if (upgrading)
+                    var bcm = BuildingConstructionManager.Instance;
+                    bool upgrading = bcm != null && bcm.IsUpgrading(_kind);
+                    bool ready = bcm != null && bcm.IsReadyToComplete(_kind);
+                    if (ready)
                     {
                         _wasUpgrading = true;
-                        float rem = BuildingConstructionManager.Instance.GetRemainingUpgradeSeconds(_kind);
-                        int secs = Mathf.Max(0, Mathf.CeilToInt(rem));
+                        _canUpgrade = true;
                         if (_levelText != null)
                         {
-                            _levelText.text = secs >= 60 ? $"{secs / 60}:{secs % 60:00}" : $"{secs}s";
+                            _levelText.text = "✓";
+                            _levelText.color = Color.white;
+                        }
+                        if (_levelCircleImg != null)
+                            _levelCircleImg.color = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981
+                        if (_upgradeArrowImg != null)
+                            _upgradeArrowImg.gameObject.SetActive(true);
+                    }
+                    else if (upgrading)
+                    {
+                        _wasUpgrading = true;
+                        float rem = bcm.GetRemainingUpgradeSeconds(_kind);
+                        if (_levelText != null)
+                        {
+                            _levelText.text = BuildingConstructionManager.FormatCountdown(rem);
                             _levelText.color = Color.white;
                         }
                         if (_levelCircleImg != null)
@@ -402,6 +416,9 @@ namespace CourierEmpire.World
                 trafficGo.transform.SetParent(spRoot.transform, false);
                 trafficGo.AddComponent<CityTrafficManager>();
             }
+
+            MapBonusManager.EnsureInstance();
+            OfflineEarningsManager.EnsureInstance();
         }
 
         private static float ComputeRoofMarkerY(Transform cityRoot, string relativePath, float fallbackY)

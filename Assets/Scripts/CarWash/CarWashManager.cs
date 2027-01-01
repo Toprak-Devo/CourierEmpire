@@ -264,6 +264,17 @@ namespace CourierEmpire.CarWash
             return true;
         }
 
+        public void ApplyTimedUpgradeLevel(int targetLevel)
+        {
+            int maxLvl = Config != null ? Config.MaxBuildingLevel : 10;
+            int clamped = Mathf.Clamp(targetLevel, BuildingLevel, maxLvl);
+            if (clamped <= BuildingLevel) return;
+            BuildingLevel = clamped;
+            SyncBaysToBuildingCapacity();
+            RefreshBayStates();
+            OnCarWashStateChanged?.Invoke();
+        }
+
         private void SyncBaysToBuildingCapacity()
         {
             int targetCap = MaxBayCapacity;

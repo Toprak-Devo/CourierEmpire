@@ -256,6 +256,17 @@ namespace CourierEmpire.RepairShop
             return true;
         }
 
+        public void ApplyTimedUpgradeLevel(int targetLevel)
+        {
+            int clamped = Mathf.Clamp(targetLevel, ShopLevel, MaxShopLevel);
+            if (clamped <= ShopLevel) return;
+            ShopLevel = clamped;
+            EnsureBaysMatchShopLevel();
+            TryDispatchQueueToFreeBays();
+            SaveManager.Instance?.SaveGame();
+            OnRepairShopStateChanged?.Invoke();
+        }
+
         public void SetShopActive(bool active)
         {
             if (!IsOwned || IsActive == active) return;

@@ -74,14 +74,19 @@ namespace CourierEmpire.UI
         private bool _built;
         private float _liveProgressTimer;
 
-        private static readonly Color ColSubActive = UIPalette.Primary;
-        private static readonly Color ColSubInactive = UIPalette.SlateInactive;
-        private static readonly Color ColGreen = UIPalette.Success;
-        private static readonly Color ColOrange = UIPalette.Secondary;
-        private static readonly Color ColBlue = UIPalette.Info;
-        private static readonly Color ColPurple = UIPalette.Gem;
-        private static readonly Color ColRed = UIPalette.Danger;
-        private static readonly Color ColDisabled = UIPalette.Disabled;
+        private static readonly Color ColBackdrop = new Color(0.055f, 0.122f, 0.184f, 1f);     // #0E1F2F
+        private static readonly Color ColCardBg = new Color(0.118f, 0.227f, 0.322f, 0.96f);      // #1E3A52
+        private static readonly Color ColCardBorder = new Color(0.357f, 0.537f, 0.659f, 0.50f);  // #5B89A8
+        private static readonly Color ColPillBg = new Color(0.071f, 0.137f, 0.200f, 0.96f);      // #122333
+        private static readonly Color ColSubActive = new Color(0.169f, 0.612f, 0.949f, 1f);      // #2B9CF2
+        private static readonly Color ColSubInactive = new Color(0.071f, 0.137f, 0.200f, 0.96f); // #122333
+        private static readonly Color ColGreen = new Color(0.165f, 0.780f, 0.478f, 1f);          // #2AC77A
+        private static readonly Color ColOrange = new Color(0.851f, 0.467f, 0.024f, 1f);         // #D97706
+        private static readonly Color ColBlue = new Color(0.169f, 0.612f, 0.949f, 1f);           // #2B9CF2
+        private static readonly Color ColPurple = new Color(0.545f, 0.361f, 0.965f, 1f);         // #8B5CF6
+        private static readonly Color ColRed = new Color(0.910f, 0.298f, 0.298f, 1f);            // #E84C4C
+        private static readonly Color ColDisabled = new Color(0.173f, 0.267f, 0.349f, 1f);       // #2C4459
+        private static readonly Color ColTextSub = new Color(0.749f, 0.831f, 0.902f, 1f);        // #BFD4E6
 
         public void Initialize(Sprite cardSprite, Transform modalParent, Sprite closeIcon = null)
         {
@@ -119,15 +124,63 @@ namespace CourierEmpire.UI
                 EconomyManager.Instance.OnMoneyChanged -= HandleMoneyChanged;
         }
 
+        private float _constructionTickTimer;
+
         private void Update()
         {
-            if (!_built || !gameObject.activeInHierarchy || _activeSubView != SubView.Bays) return;
+            if (!_built || !gameObject.activeInHierarchy) return;
 
-            _liveProgressTimer += Time.deltaTime;
-            if (_liveProgressTimer >= 0.5f)
+            if (_activeSubView == SubView.Bays)
             {
-                _liveProgressTimer = 0f;
-                RefreshBaysLiveProgressOnly();
+                _liveProgressTimer += Time.deltaTime;
+                if (_liveProgressTimer >= 0.5f)
+                {
+                    _liveProgressTimer = 0f;
+                    RefreshBaysLiveProgressOnly();
+                }
+            }
+
+            if (CourierEmpire.World.BuildingConstructionManager.Instance != null
+                && CourierEmpire.World.BuildingConstructionManager.Instance.IsUpgrading(CourierEmpire.World.WorldBuildingKind.CarWash))
+            {
+                _constructionTickTimer += Time.unscaledDeltaTime;
+                if (_constructionTickTimer >= 1f)
+                {
+                    _constructionTickTimer = 0f;
+                    RefreshUpgradeButtonUI();
+                }
+            }
+        }
+
+        private void RefreshUpgradeButtonUI()
+        {
+            var cw = CarWashManager.Instance;
+            if (cw == null || _btnUpgradeBuilding == null || _txtUpgradeBuilding == null) return;
+            var bcm = CourierEmpire.World.BuildingConstructionManager.Instance;
+            bool isReady = bcm != null && bcm.IsReadyToComplete(CourierEmpire.World.WorldBuildingKind.CarWash);
+            bool isUpgrading = bcm != null && bcm.IsUpgrading(CourierEmpire.World.WorldBuildingKind.CarWash);
+            _btnUpgradeBuilding.interactable = true;
+            if (isReady)
+            {
+                _txtUpgradeBuilding.text = "YÜKSELTMEYİ\nBİTİR";
+                if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = new Color(0.063f, 0.725f, 0.506f, 1f);
+            }
+            else if (isUpgrading)
+            {
+                float rem = bcm.GetRemainingUpgradeSeconds(CourierEmpire.World.WorldBuildingKind.CarWash);
+                int gems = CourierEmpire.World.BuildingConstructionManager.GetSpeedUpDiamondCost(rem);
+                _txtUpgradeBuilding.text = gems <= 0
+                    ? "ÜCRETSİZ\nBİTİR"
+                    : $"İNŞAATTA • {CourierEmpire.World.BuildingConstructionManager.FormatCountdown(rem)}\n(⚡ {gems} Elmas)";
+                if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = gems <= 0
+                    ? new Color(0.063f, 0.725f, 0.506f, 1f)
+                    : new Color(0.851f, 0.467f, 0.024f, 1f);
+            }
+            else
+            {
+                bool canUp = cw.CanUpgradeBuilding(out string reason);
+                _txtUpgradeBuilding.text = reason;
+                if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = canUp ? ColGreen : ColDisabled;
             }
         }
 
@@ -154,12 +207,10 @@ namespace CourierEmpire.UI
 
         private void BuildLayout()
         {
-            // Panel uzerinde temiz #EBF0F5 arka plan yoksa ekle
-            if (GetComponent<Image>() == null)
-            {
-                Image bg = gameObject.AddComponent<Image>();
-                bg.color = ModernModalTheme.UnifiedSurfaceBg;
-            }
+            // Panel uzerinde koyu lacivert-petrol (#0E1F2F) arka plan
+            Image panelBg = GetComponent<Image>();
+            if (panelBg == null) panelBg = gameObject.AddComponent<Image>();
+            panelBg.color = ColBackdrop;
 
             // Eski/kalinti baslik veya kapatma butonlari varsa temizle
             string[] legacyNames = { "Header", "CloseBtn", "Btn_Close", "Btn_CloseModal", "CloseButton", "TitleBar", "SubHeader" };
@@ -169,25 +220,28 @@ namespace CourierEmpire.UI
                 if (old != null) old.gameObject.SetActive(false);
             }
 
-            // Diger tum isletmelerle birebir ayni #1C3D68 lacivert header & #EBF0F5 zemin
+            // Ortak UIPanelHeader temasi (#14283B + ince border + yuvarlak ikon & Kirmizi X)
             ModernModalTheme.ApplyUniformShell(
                 transform, "OTO YIKAMA", "Peronlar, Kuyruk ve İşçiler", "star", _closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); UIManager.Instance?.SwitchTab(GameTab.Home); });
 
             Image topBand = UIStyleHelper.CreatePanel(
-                transform, "SummaryBand", ModernModalTheme.UnifiedSummaryBg, UIKenneySkin.RoundedRectSprite,
-                new Vector2(0.008f, 0.785f), new Vector2(0.992f, 0.878f), false);
+                transform, "SummaryBand", ColCardBg, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0.02f, 0.785f), new Vector2(0.98f, 0.878f), false);
             topBand.type = Image.Type.Sliced;
             topBand.pixelsPerUnitMultiplier = 1.0f;
+            Outline bandOl = topBand.gameObject.AddComponent<Outline>();
+            bandOl.effectColor = ColCardBorder;
+            bandOl.effectDistance = new Vector2(1.2f, -1.2f);
             ModernUIKit.AddSoftShadow(topBand.gameObject, -3f);
 
             _txtSummaryLine = UIStyleHelper.CreateLabel(
-                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", 16, 22,
+                topBand.transform, "SummaryTxt", "Oto Yıkama Sv.1", 15, 20,
                 Color.white, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.08f), new Vector2(0.66f, 0.92f), UIFontWeight.SemiBold);
 
             _btnUpgradeBuilding = UIStyleHelper.CreateButton(
-                topBand.transform, "Btn_UpgradeBuilding", "BİNA YÜKSELT", ModernModalTheme.UnifiedBuyGreen, UIKenneySkin.PillSprite,
-                new Vector2(0.68f, 0.14f), new Vector2(0.974f, 0.86f), out _txtUpgradeBuilding, 15, 21);
+                topBand.transform, "Btn_UpgradeBuilding", "BİNA YÜKSELT", ColGreen, UIKenneySkin.PillSprite,
+                new Vector2(0.68f, 0.14f), new Vector2(0.974f, 0.86f), out _txtUpgradeBuilding, 14, 19);
             _imgUpgradeBuildingBg = _btnUpgradeBuilding.GetComponent<Image>();
             if (_imgUpgradeBuildingBg != null) { _imgUpgradeBuildingBg.type = Image.Type.Sliced; _imgUpgradeBuildingBg.pixelsPerUnitMultiplier = 1.0f; }
             if (_txtUpgradeBuilding != null) { _txtUpgradeBuilding.color = Color.white; _txtUpgradeBuilding.font = UITheme.FontBold; _txtUpgradeBuilding.fontStyle = FontStyle.Bold; }
@@ -198,6 +252,9 @@ namespace CourierEmpire.UI
                 new Vector2(0.025f, 0.706f), new Vector2(0.335f, 0.774f), out Text baysLbl, 16, 22);
             _imgTabBays = _btnTabBays.GetComponent<Image>();
             if (_imgTabBays != null) { _imgTabBays.type = Image.Type.Sliced; _imgTabBays.pixelsPerUnitMultiplier = 1.0f; }
+            Outline tabBaysOl = _btnTabBays.gameObject.AddComponent<Outline>();
+            tabBaysOl.effectColor = ColCardBorder;
+            tabBaysOl.effectDistance = new Vector2(1f, -1f);
             if (baysLbl != null) { baysLbl.color = Color.white; baysLbl.font = UITheme.FontBold; }
             _btnTabBays.onClick.AddListener(() => SwitchSubView(SubView.Bays));
 
@@ -206,6 +263,9 @@ namespace CourierEmpire.UI
                 new Vector2(0.348f, 0.706f), new Vector2(0.652f, 0.774f), out Text qLbl, 16, 22);
             _imgTabQueue = _btnTabQueue.GetComponent<Image>();
             if (_imgTabQueue != null) { _imgTabQueue.type = Image.Type.Sliced; _imgTabQueue.pixelsPerUnitMultiplier = 1.0f; }
+            Outline tabQOl = _btnTabQueue.gameObject.AddComponent<Outline>();
+            tabQOl.effectColor = ColCardBorder;
+            tabQOl.effectDistance = new Vector2(1f, -1f);
             if (qLbl != null) { qLbl.color = Color.white; qLbl.font = UITheme.FontBold; }
             _btnTabQueue.onClick.AddListener(() => SwitchSubView(SubView.Queue));
 
@@ -214,12 +274,15 @@ namespace CourierEmpire.UI
                 new Vector2(0.665f, 0.706f), new Vector2(0.975f, 0.774f), out Text mLbl, 16, 22);
             _imgTabMgmt = _btnTabMgmt.GetComponent<Image>();
             if (_imgTabMgmt != null) { _imgTabMgmt.type = Image.Type.Sliced; _imgTabMgmt.pixelsPerUnitMultiplier = 1.0f; }
+            Outline tabMOl = _btnTabMgmt.gameObject.AddComponent<Outline>();
+            tabMOl.effectColor = ColCardBorder;
+            tabMOl.effectDistance = new Vector2(1f, -1f);
             if (mLbl != null) { mLbl.color = Color.white; mLbl.font = UITheme.FontBold; }
             _btnTabMgmt.onClick.AddListener(() => SwitchSubView(SubView.Management));
 
             _scrollContent = UIStyleHelper.CreateScrollView(
                 transform, "CarWash_ScrollView", new Vector2(0f, 0f), new Vector2(1f, 0.696f),
-                ModernModalTheme.UnifiedSurfaceBg);
+                ColBackdrop);
 
             BuildLockedGateOverlay();
         }
@@ -227,12 +290,17 @@ namespace CourierEmpire.UI
         private void BuildLockedGateOverlay()
         {
             Image lockCard = UIStyleHelper.CreatePanel(
-                transform, "CarWash_Locked_Gate", new Color(0.96f, 0.96f, 0.98f, 0.98f), _cardSprite,
+                transform, "CarWash_Locked_Gate", ColCardBg, UIKenneySkin.RoundedRectSprite,
                 new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.85f), true);
+            lockCard.type = Image.Type.Sliced;
+            Outline lOl = lockCard.gameObject.AddComponent<Outline>();
+            lOl.effectColor = ColCardBorder;
+            lOl.effectDistance = new Vector2(1.2f, -1.2f);
 
             Image lockRibbon = UIStyleHelper.CreatePanel(
-                lockCard.transform, "Ribbon", UIPalette.SlateInactive, _cardSprite,
+                lockCard.transform, "Ribbon", ColPillBg, UIKenneySkin.RoundedRectSprite,
                 new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.92f), false);
+            lockRibbon.type = Image.Type.Sliced;
 
             _txtLockedTitle = UIStyleHelper.CreateLabel(
                 lockRibbon.transform, "Title", "OTO YIKAMA MERKEZİ KİLİTLİ", 21, 30,
@@ -241,12 +309,12 @@ namespace CourierEmpire.UI
 
             _txtLockedBody = UIStyleHelper.CreateLabel(
                 lockCard.transform, "Body", "", 17, 24,
-                UIPalette.TextBody, TextAnchor.MiddleCenter,
+                ColTextSub, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.28f), new Vector2(0.94f, 0.68f));
 
             Button btnQuests = UIStyleHelper.CreateButton(
                 lockCard.transform, "Btn_GoQuests", "GÖREVLER & HARİTA >",
-                UIPalette.Primary, _cardSprite,
+                ColBlue, UIKenneySkin.PillSprite,
                 new Vector2(0.14f, 0.08f), new Vector2(0.86f, 0.23f), out _, 18, 25);
             btnQuests.onClick.AddListener(() =>
             {
@@ -262,7 +330,7 @@ namespace CourierEmpire.UI
         {
             Transform parent = _modalRoot != null ? _modalRoot : transform.root;
             Image overlay = UIStyleHelper.CreatePanel(
-                parent, "CarWash_StaffPicker_Modal", UIPalette.ModalScrim, null,
+                parent, "CarWash_StaffPicker_Modal", new Color(0.02f, 0.05f, 0.09f, 0.78f), null,
                 Vector2.zero, Vector2.one, true);
 
             Canvas c = overlay.gameObject.AddComponent<Canvas>();
@@ -271,12 +339,16 @@ namespace CourierEmpire.UI
             overlay.gameObject.AddComponent<GraphicRaycaster>();
 
             Image card = UIStyleHelper.CreatePanel(
-                overlay.transform, "PickerCard", UIPalette.SurfaceCream, _cardSprite,
+                overlay.transform, "PickerCard", ColCardBg, UIKenneySkin.RoundedRectSprite,
                 new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.82f), true);
+            card.type = Image.Type.Sliced;
+            Outline pOl = card.gameObject.AddComponent<Outline>();
+            pOl.effectColor = ColCardBorder;
+            pOl.effectDistance = new Vector2(1.2f, -1.2f);
 
             _txtStaffPickerTitle = UIStyleHelper.CreateLabel(
                 card.transform, "Title", "PERON PERSONELİ SEÇ", 20, 28,
-                UIPalette.TextDark, TextAnchor.MiddleLeft, new Vector2(0.05f, 0.88f), new Vector2(0.82f, 0.97f));
+                Color.white, TextAnchor.MiddleLeft, new Vector2(0.05f, 0.88f), new Vector2(0.82f, 0.97f));
 
             Button btnClose = UIStyleHelper.CreateIconButton(
                 card.transform, "Btn_ClosePicker", ColRed, _cardSprite, _closeIconSprite,
@@ -307,23 +379,54 @@ namespace CourierEmpire.UI
         {
             var cw = CarWashManager.Instance;
             if (cw == null) return;
+            var bcm = CourierEmpire.World.BuildingConstructionManager.EnsureInstance();
 
-            if (cw.TryUpgradeBuilding())
+            if (bcm.IsReadyToComplete(CourierEmpire.World.WorldBuildingKind.CarWash))
             {
-                SaveManager.Instance?.SaveGame();
-                UIManager.Instance?.SwitchTab(GameTab.Home);
-                CourierEmpire.Progression.MapManager.FocusAndAnimateBusinessInWorld("biz_car_wash");
+                bcm.ClaimCompletedUpgrade(CourierEmpire.World.WorldBuildingKind.CarWash);
+                RefreshAll();
                 return;
             }
 
+            if (bcm.IsUpgrading(CourierEmpire.World.WorldBuildingKind.CarWash))
+            {
+                if (!bcm.TryInstantFinishWithGems(CourierEmpire.World.WorldBuildingKind.CarWash))
+                {
+                    var fb = _btnUpgradeBuilding != null ? _btnUpgradeBuilding.GetComponent<UIButtonFeedback>() : null;
+                    if (fb == null && _btnUpgradeBuilding != null) fb = _btnUpgradeBuilding.gameObject.AddComponent<UIButtonFeedback>();
+                    fb?.TriggerErrorShake();
+                }
+                RefreshAll();
+                return;
+            }
+
+            if (cw.CanUpgradeBuilding(out _))
+            {
+                int nextLvl = cw.BuildingLevel + 1;
+                CarWashBuildingLevelConfig nextCfg = cw.Config.GetBuildingLevelConfig(nextLvl);
+                if (EconomyManager.Instance != null && EconomyManager.Instance.SpendMoney(nextCfg.upgradeCost))
+                {
+                    float dur = CourierEmpire.World.BuildingConstructionManager.GetUpgradeDurationSeconds(nextLvl);
+                    bcm.StartTimedUpgrade(CourierEmpire.World.WorldBuildingKind.CarWash, nextLvl, () =>
+                    {
+                        cw.ApplyTimedUpgradeLevel(nextLvl);
+                        SaveManager.Instance?.SaveGame();
+                    });
+                    SaveManager.Instance?.SaveGame();
+                    UIManager.Instance?.ShowToast($"Yıkama Sv.{nextLvl} inşaatı başladı ({CourierEmpire.World.BuildingConstructionManager.FormatCountdown(dur)})", isWarning: false);
+                    RefreshAll();
+                    return;
+                }
+            }
+
             bool isMax = cw.BuildingLevel >= cw.Config.MaxBuildingLevel;
-            CarWashBuildingLevelConfig nextCfg = cw.Config.GetBuildingLevelConfig(cw.BuildingLevel + 1);
+            CarWashBuildingLevelConfig reqCfg = cw.Config.GetBuildingLevelConfig(cw.BuildingLevel + 1);
             ActionFeedbackManager.ShowBlockedFeedback(
                 ActionRequirementChecker.CheckGenericMoneyOrLevel(
                     "Oto Yıkama Binası Yükseltme",
                     isMax,
-                    isMax ? 0 : nextCfg.requiredCompanyLevel,
-                    isMax ? 0 : nextCfg.upgradeCost));
+                    isMax ? 0 : reqCfg.requiredCompanyLevel,
+                    isMax ? 0 : reqCfg.upgradeCost));
         }
 
         public void RefreshAll()
@@ -378,10 +481,32 @@ namespace CourierEmpire.UI
 
             if (_btnUpgradeBuilding != null && _txtUpgradeBuilding != null)
             {
-                bool canUp = cw.CanUpgradeBuilding(out string reason);
+                var bcm = CourierEmpire.World.BuildingConstructionManager.Instance;
+                bool isReady = bcm != null && bcm.IsReadyToComplete(CourierEmpire.World.WorldBuildingKind.CarWash);
+                bool isUpgrading = bcm != null && bcm.IsUpgrading(CourierEmpire.World.WorldBuildingKind.CarWash);
                 _btnUpgradeBuilding.interactable = true;
-                _txtUpgradeBuilding.text = reason;
-                if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = canUp ? ColGreen : ColDisabled;
+                if (isReady)
+                {
+                    _txtUpgradeBuilding.text = "YÜKSELTMEYİ\nBİTİR";
+                    if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = new Color(0.063f, 0.725f, 0.506f, 1f);
+                }
+                else if (isUpgrading)
+                {
+                    float rem = bcm.GetRemainingUpgradeSeconds(CourierEmpire.World.WorldBuildingKind.CarWash);
+                    int gems = CourierEmpire.World.BuildingConstructionManager.GetSpeedUpDiamondCost(rem);
+                    _txtUpgradeBuilding.text = gems <= 0
+                        ? "ÜCRETSİZ\nBİTİR"
+                        : $"İNŞAATTA • {CourierEmpire.World.BuildingConstructionManager.FormatCountdown(rem)}\n(⚡ {gems} Elmas)";
+                    if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = gems <= 0
+                        ? new Color(0.063f, 0.725f, 0.506f, 1f)
+                        : new Color(0.851f, 0.467f, 0.024f, 1f);
+                }
+                else
+                {
+                    bool canUp = cw.CanUpgradeBuilding(out string reason);
+                    _txtUpgradeBuilding.text = reason;
+                    if (_imgUpgradeBuildingBg != null) _imgUpgradeBuildingBg.color = canUp ? ColGreen : ColDisabled;
+                }
             }
 
             if (_imgTabBays != null) _imgTabBays.color = _activeSubView == SubView.Bays ? ColSubActive : ColSubInactive;
@@ -748,18 +873,22 @@ namespace CourierEmpire.UI
                 transform, "Reassign_Worker_Confirm", new Color(0f, 0f, 0f, 0.45f), null,
                 Vector2.zero, Vector2.one, true);
             Image card = UIStyleHelper.CreatePanel(
-                scrim.transform, "ConfirmCard", DesignSystem.ColorTokens.Surface.Card, _cardSprite,
+                scrim.transform, "ConfirmCard", ColCardBg, UIKenneySkin.RoundedRectSprite,
                 new Vector2(0.08f, 0.36f), new Vector2(0.92f, 0.64f), true);
+            card.type = Image.Type.Sliced;
+            Outline cfOl = card.gameObject.AddComponent<Outline>();
+            cfOl.effectColor = ColCardBorder;
+            cfOl.effectDistance = new Vector2(1.2f, -1.2f);
 
             UIStyleHelper.CreateLabel(
                 card.transform, "Title", "İŞÇİ DEĞİŞİKLİĞİ ONAYI", 18, 24,
-                DesignSystem.ColorTokens.Text.Primary, TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.94f), UIFontWeight.SemiBold);
+                Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.94f), UIFontWeight.Bold);
 
             UIStyleHelper.CreateLabel(
                 card.transform, "Msg",
                 $"{workerName} şu an Peron #{oldBayId}'de çalışıyor.\nPeron #{targetBayId}'ye taşımak istiyor musun?",
-                14, 18, DesignSystem.ColorTokens.Text.Secondary, TextAnchor.MiddleCenter,
+                14, 18, ColTextSub, TextAnchor.MiddleCenter,
                 new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.70f), UIFontWeight.Regular);
 
             Button btnCancel = UIStyleHelper.CreateButton(
@@ -808,7 +937,9 @@ namespace CourierEmpire.UI
             card.Root.SetActive(true);
             card.Rect.anchoredPosition = new Vector2(0f, yTop);
             card.Rect.sizeDelta = new Vector2(0f, height);
-            card.Background.color = bgColor;
+            // Acik renkli eski kart tonlarini koyu cam (#1E3A52) paletine cevir
+            float lum = 0.2126f * bgColor.r + 0.7152f * bgColor.g + 0.0722f * bgColor.b;
+            card.Background.color = lum > 0.55f ? ColCardBg : bgColor;
 
             bool hasIcon = icon != null;
             card.IconImage.gameObject.SetActive(hasIcon);
@@ -891,8 +1022,15 @@ namespace CourierEmpire.UI
             go.transform.SetParent(parent, false);
 
             Image bg = go.AddComponent<Image>();
-            if (_cardSprite != null) { bg.sprite = _cardSprite; bg.type = Image.Type.Sliced; }
+            bg.sprite = UIKenneySkin.RoundedRectSprite != null ? UIKenneySkin.RoundedRectSprite : _cardSprite;
+            bg.type = Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 1f;
+            bg.color = ColCardBg;
             bg.raycastTarget = false;
+
+            Outline cOl = go.AddComponent<Outline>();
+            cOl.effectColor = ColCardBorder;
+            cOl.effectDistance = new Vector2(1.1f, -1.1f);
 
             RectTransform rt = go.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.01f, 1f);
@@ -901,29 +1039,44 @@ namespace CourierEmpire.UI
 
             Image iconImg = UIStyleHelper.CreatePanel(go.transform, "Icon", Color.white, null, new Vector2(0.02f, 0.16f), new Vector2(0.12f, 0.84f), false);
             iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
 
-            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", UITypography.CardTitleMin, UITypography.CardTitleMax, UIPalette.TextDark, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.62f), new Vector2(0.57f, 0.95f));
-            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", UITypography.BodyMin, UITypography.BodyMax, UIPalette.TextBody, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.34f), new Vector2(0.57f, 0.62f));
+            Text title = UIStyleHelper.CreateLabel(go.transform, "Title", "", UITypography.CardTitleMin, UITypography.CardTitleMax, Color.white, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.62f), new Vector2(0.57f, 0.95f), UIFontWeight.Bold);
+            title.raycastTarget = false;
+            Text sub = UIStyleHelper.CreateLabel(go.transform, "Sub", "", UITypography.BodyMin, UITypography.BodyMax, ColTextSub, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.34f), new Vector2(0.57f, 0.62f));
+            sub.raycastTarget = false;
 
-            Image barBg = UIStyleHelper.CreatePanel(go.transform, "ProgBg", UIPalette.SlateDark, _cardSprite, new Vector2(0.03f, 0.08f), new Vector2(0.57f, 0.32f), false);
-            Image barFill = UIStyleHelper.CreatePanel(barBg.transform, "ProgFill", UIPalette.PrimaryLight, _cardSprite, Vector2.zero, new Vector2(0.2f, 1f), false);
-            Text barLbl = UIStyleHelper.CreateLabel(barBg.transform, "ProgLbl", "", UITypography.HelperMin, UITypography.HelperMax, Color.white, TextAnchor.MiddleCenter, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f));
+            Image barBg = UIStyleHelper.CreatePanel(go.transform, "ProgBg", ColPillBg, UIKenneySkin.PillSprite, new Vector2(0.03f, 0.08f), new Vector2(0.57f, 0.32f), false);
+            barBg.type = Image.Type.Sliced;
+            barBg.raycastTarget = false;
+            Image barFill = UIStyleHelper.CreatePanel(barBg.transform, "ProgFill", ColBlue, UIKenneySkin.PillSprite, Vector2.zero, new Vector2(0.2f, 1f), false);
+            barFill.type = Image.Type.Sliced;
+            barFill.raycastTarget = false;
+            Text barLbl = UIStyleHelper.CreateLabel(barBg.transform, "ProgLbl", "", UITypography.HelperMin, UITypography.HelperMax, Color.white, TextAnchor.MiddleCenter, new Vector2(0.02f, 0f), new Vector2(0.98f, 1f), UIFontWeight.Bold);
+            barLbl.raycastTarget = false;
 
-            // Buyutulmus Tahmini / Kalan Sure Hero Alani (Peronlar icin belirgin gorsel hiyerarsi)
-            Image heroBg = UIStyleHelper.CreatePanel(go.transform, "TimeHeroBg", UIPalette.SlateDark, _cardSprite, new Vector2(0.03f, 0.06f), new Vector2(0.575f, 0.54f), false);
-            Image heroFill = UIStyleHelper.CreatePanel(heroBg.transform, "TimeHeroFill", UIPalette.PrimaryLight, null, Vector2.zero, new Vector2(1f, 0.16f), false);
+            // Buyutulmus Tahmini / Kalan Sure Hero Alani
+            Image heroBg = UIStyleHelper.CreatePanel(go.transform, "TimeHeroBg", ColPillBg, UIKenneySkin.RoundedRectSprite, new Vector2(0.03f, 0.06f), new Vector2(0.575f, 0.54f), false);
+            heroBg.type = Image.Type.Sliced;
+            heroBg.raycastTarget = false;
+            Image heroFill = UIStyleHelper.CreatePanel(heroBg.transform, "TimeHeroFill", ColBlue, null, Vector2.zero, new Vector2(1f, 0.16f), false);
+            heroFill.raycastTarget = false;
             Text heroHeader = UIStyleHelper.CreateLabel(
                 heroBg.transform, "TimeHeroHeader", "TAHMİNİ SÜRE", UITypography.HelperMin, UITypography.HelperMax,
-                new Color(0.76f, 0.96f, 0.94f, 0.96f), TextAnchor.MiddleCenter,
+                ColTextSub, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.62f), new Vector2(0.96f, 0.96f));
+            heroHeader.raycastTarget = false;
             Text heroVal = UIStyleHelper.CreateLabel(
                 heroBg.transform, "TimeHeroValue", "05:00", UITypography.BigNumberMin, UITypography.BigNumberMax,
                 Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.15f), new Vector2(0.96f, 0.66f));
+                new Vector2(0.04f, 0.15f), new Vector2(0.96f, 0.66f), UIFontWeight.Bold);
+            heroVal.raycastTarget = false;
             heroBg.gameObject.SetActive(false);
 
-            Button pBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Primary", "", ColGreen, _cardSprite, new Vector2(0.59f, 0.10f), new Vector2(0.78f, 0.90f), out Text pLbl, UITypography.ButtonMin, UITypography.ButtonMax);
-            Button sBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Secondary", "", ColBlue, _cardSprite, new Vector2(0.80f, 0.10f), new Vector2(0.98f, 0.90f), out Text sLbl, UITypography.ButtonMin, UITypography.ButtonMax);
+            Button pBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Primary", "", ColGreen, UIKenneySkin.PillSprite, new Vector2(0.59f, 0.10f), new Vector2(0.78f, 0.90f), out Text pLbl, UITypography.ButtonMin, UITypography.ButtonMax);
+            Button sBtn = UIStyleHelper.CreateButton(go.transform, "Btn_Secondary", "", ColBlue, UIKenneySkin.PillSprite, new Vector2(0.80f, 0.10f), new Vector2(0.98f, 0.90f), out Text sLbl, UITypography.ButtonMin, UITypography.ButtonMax);
+            if (pLbl != null) pLbl.color = Color.white;
+            if (sLbl != null) sLbl.color = Color.white;
 
             var card = new PooledCard
             {

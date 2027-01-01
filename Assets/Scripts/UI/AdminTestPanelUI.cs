@@ -18,15 +18,20 @@ namespace CourierEmpire.UI
             Transform root = panelSettingsSub.transform;
             if (root.Find("Admin_Test_Box") != null) return;
 
-            Sprite cardSpr = UIKenneySkin.CardOutline != null ? UIKenneySkin.CardOutline : UIKenneySkin.CardSurface;
+            // Settings_ModalCard (0.22-0.78) altinda, "KAYDI SIFIRLA" butonunu hic kapatmayan konum
             Image box = UIStyleHelper.CreatePanel(
-                root, "Admin_Test_Box", ModernPalette.CardSoft, cardSpr,
-                new Vector2(0.06f, 0.24f), new Vector2(0.94f, 0.44f), false);
+                root, "Admin_Test_Box", UITheme.Current.pillBg, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0.05f, 0.03f), new Vector2(0.95f, 0.19f), false);
+            box.type = Image.Type.Sliced;
+            box.pixelsPerUnitMultiplier = 1f;
+            Outline boxOut = box.gameObject.AddComponent<Outline>();
+            boxOut.effectColor = UITheme.Current.glassBorder;
+            boxOut.effectDistance = new Vector2(1.2f, -1.2f);
             ModernUIKit.AddSoftShadow(box.gameObject, -2.5f);
 
             UIStyleHelper.CreateLabel(
                 box.transform, "AdminTitle", "ADMIN / TEST PANELİ",
-                14, 18, ModernPalette.HeaderNavy, TextAnchor.MiddleCenter,
+                13, 17, UITheme.Current.glassSubtitleText, TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.94f), UIFontWeight.Bold);
 
             Button btnGold = ModernUIKit.CreateModernButton(

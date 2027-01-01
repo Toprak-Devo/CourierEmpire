@@ -103,6 +103,8 @@ namespace CourierEmpire.Vehicles
     public class HiredDriverUnit
     {
         public int driverId;
+        public string uniqueId = Guid.NewGuid().ToString("N");
+        [NonSerialized] public bool isHired;
         public string driverName;
         public string specialtyLabel;
         public float speedBonus = 1.0f;
@@ -1071,13 +1073,13 @@ namespace CourierEmpire.Vehicles
             else if (companyLvl < 20)
                 _availableCandidates.Add(CreateDriverCandidateForTier(20, companyLvl));
 
-            // Elmas ile alinabilen garantili 1 VIP sofor adayi
-            string vfName = FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)];
-            string vlName = LastNames[UnityEngine.Random.Range(0, LastNames.Length)];
+            // Elmas ile alinabilen garantili 1 VIP sofor adayi (cakismasiz Ad Soyad + GUID)
             _availableCandidates.Add(new HiredDriverUnit
             {
                 driverId = _nextDriverIdCounter++,
-                driverName = $"{vfName} {vlName} (VIP)",
+                uniqueId = Guid.NewGuid().ToString("N"),
+                isHired = false,
+                driverName = GenerateUniqueDriverName(isVip: true),
                 specialtyLabel = "[VIP Elmas] Efsane Kurye (+%18 Hız, +%22 Gelir)",
                 speedBonus = 1.18f,
                 rewardBonus = 1.22f,
@@ -1092,10 +1094,38 @@ namespace CourierEmpire.Vehicles
             if (notify) OnFleetChanged?.Invoke();
         }
 
+        /// <summary>
+        /// Mevcut ise alinmis soforler ve aday havuzunda bulunmayan benzersiz bir "Ad Soyad" uretir.
+        /// Tum kombinasyonlar dolarsa sonuna "#2", "#3" gibi benzersiz bir ek getirir.
+        /// </summary>
+        private string GenerateUniqueDriverName(bool isVip)
+        {
+            string suffix = isVip ? " (VIP)" : "";
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                string candidate = $"{FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)]} {LastNames[UnityEngine.Random.Range(0, LastNames.Length)]}{suffix}";
+                if (!IsDriverNameTaken(candidate))
+                    return candidate;
+            }
+            string baseName = $"{FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)]} {LastNames[UnityEngine.Random.Range(0, LastNames.Length)]}";
+            int n = 2;
+            while (IsDriverNameTaken($"{baseName} #{n}{suffix}")) n++;
+            return $"{baseName} #{n}{suffix}";
+        }
+
+        private bool IsDriverNameTaken(string fullName)
+        {
+            if (string.IsNullOrEmpty(fullName)) return false;
+            for (int i = 0; i < _hiredDrivers.Count; i++)
+                if (_hiredDrivers[i] != null && _hiredDrivers[i].driverName == fullName) return true;
+            for (int i = 0; i < _availableCandidates.Count; i++)
+                if (_availableCandidates[i] != null && _availableCandidates[i].driverName == fullName) return true;
+            return false;
+        }
+
         private HiredDriverUnit CreateDriverCandidateForTier(int tierReq, int companyLvl)
         {
-            string fName = FirstNames[UnityEngine.Random.Range(0, FirstNames.Length)];
-            string lName = LastNames[UnityEngine.Random.Range(0, LastNames.Length)];
+            string uniqueName = GenerateUniqueDriverName(isVip: false);
             float spdBonus = 1.0f;
             float rewBonus = 1.0f;
             int spec = (int)DriverSpecialization.None;
@@ -1140,7 +1170,9 @@ namespace CourierEmpire.Vehicles
             return new HiredDriverUnit
             {
                 driverId = _nextDriverIdCounter++,
-                driverName = $"{fName} {lName}",
+                uniqueId = Guid.NewGuid().ToString("N"),
+                isHired = false,
+                driverName = uniqueName,
                 specialtyLabel = label,
                 speedBonus = spdBonus,
                 rewardBonus = rewBonus,

@@ -28,6 +28,7 @@ namespace CourierEmpire.UI
             public Text SecondaryButtonLabel;
             public double RequiredCost;
             public bool IsPurchaseRow;
+            public string CandidateUniqueId;
         }
 
         private sealed class VehiclePickerCard
@@ -48,6 +49,7 @@ namespace CourierEmpire.UI
         [SerializeField] private Sprite rowSprite = null;
 
         private readonly List<PooledRow> _rowPool = new List<PooledRow>(16);
+        private readonly HashSet<string> _hiringInFlightKeys = new HashSet<string>();
         private int _activeRowCount;
         private int _lastDisplayedSecond = -1;
         private int _lastCandidateCount = -1;
@@ -189,9 +191,9 @@ namespace CourierEmpire.UI
 
             if (timerHeaderText != null)
             {
-                UIStyleHelper.SetAnchors(timerHeaderText.GetComponent<RectTransform>(), new Vector2(0.03f, 0.785f), new Vector2(0.49f, 0.860f));
+                UIStyleHelper.SetAnchors(timerHeaderText.GetComponent<RectTransform>(), new Vector2(0.03f, 0.748f), new Vector2(0.49f, 0.808f));
                 timerHeaderText.alignment = TextAnchor.MiddleLeft;
-                timerHeaderText.color = DesignSystem.ColorTokens.Text.Primary; // #1F2937 on Pampas #F4F2EE
+                timerHeaderText.color = UITheme.Current.glassSubtitleText; // #9FB4C7 koyu zeminde net okunur
                 timerHeaderText.fontStyle = FontStyle.Normal;
                 timerHeaderText.resizeTextMinSize = 11;
                 timerHeaderText.resizeTextMaxSize = 16;
@@ -201,13 +203,13 @@ namespace CourierEmpire.UI
             _btnInstantRefresh = UIStyleHelper.CreateButton(
                 transform, "Btn_Gem_Refresh_Pool", $"YENİLE\n({FleetManager.INSTANT_REFRESH_GEM_COST} Elmas)",
                 UIPalette.Gem, rowSprite,
-                new Vector2(0.50f, 0.785f), new Vector2(0.735f, 0.860f), out _, 11, 15);
+                new Vector2(0.50f, 0.748f), new Vector2(0.735f, 0.808f), out _, 11, 15);
             _btnInstantRefresh.onClick.AddListener(HandleInstantRefreshClicked);
 
             Button btnAdRefresh = UIStyleHelper.CreateButton(
                 transform, "Btn_Ad_Refresh_Pool", "REKLAM\nİZLE",
                 new Color(0.145f, 0.675f, 0.455f, 1f), rowSprite,
-                new Vector2(0.750f, 0.785f), new Vector2(0.97f, 0.860f), out _, 11, 15);
+                new Vector2(0.750f, 0.748f), new Vector2(0.97f, 0.808f), out _, 11, 15);
             btnAdRefresh.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -221,20 +223,20 @@ namespace CourierEmpire.UI
 
             _btnTabDrivers = UIStyleHelper.CreateButton(
                 transform, "SubTab_Drivers", "ŞOFÖRLER", ColTabActive, rowSprite,
-                new Vector2(0.03f, 0.695f), new Vector2(0.49f, 0.770f), out _, 14, 20);
+                new Vector2(0.03f, 0.678f), new Vector2(0.49f, 0.736f), out _, 14, 20);
             _imgTabDrivers = _btnTabDrivers.GetComponent<Image>();
             _btnTabDrivers.onClick.AddListener(() => SetSubTab(false));
 
             _btnTabManagers = UIStyleHelper.CreateButton(
                 transform, "SubTab_Managers", "YÖNETİCİLER", ColTabInactive, rowSprite,
-                new Vector2(0.51f, 0.695f), new Vector2(0.97f, 0.770f), out _, 14, 20);
+                new Vector2(0.51f, 0.678f), new Vector2(0.97f, 0.736f), out _, 14, 20);
             _imgTabManagers = _btnTabManagers.GetComponent<Image>();
             _btnTabManagers.onClick.AddListener(() => SetSubTab(true));
 
             Transform scrollTr = transform.Find("Driver_ScrollView");
             if (scrollTr != null)
             {
-                UIStyleHelper.SetAnchors(scrollTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.680f));
+                UIStyleHelper.SetAnchors(scrollTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.665f));
             }
 
             UpdateSubTabVisuals();
@@ -286,7 +288,7 @@ namespace CourierEmpire.UI
                 {
                     row.ButtonImage.color = canAfford ? ColBtnBuy : ColBtnDisabled;
                 }
-                row.ActionButton.interactable = true;
+                row.ActionButton.interactable = !row.IsPurchaseRow || string.IsNullOrEmpty(row.CandidateUniqueId) || !_hiringInFlightKeys.Contains(row.CandidateUniqueId);
             }
         }
 
@@ -313,6 +315,7 @@ namespace CourierEmpire.UI
 
         private void Update()
         {
+            if (!gameObject.activeInHierarchy) return;
             EnsureEventSubscriptions();
             var fleet = FleetManager.Instance;
             if (fleet == null || timerHeaderText == null) return;
@@ -501,6 +504,9 @@ namespace CourierEmpire.UI
             {
                 HiredDriverUnit cand = fleet.AvailableCandidates[i];
                 int capturedCandId = cand.driverId;
+                if (string.IsNullOrEmpty(cand.uniqueId))
+                    cand.uniqueId = System.Guid.NewGuid().ToString("N");
+                string capturedUniqueId = cand.uniqueId;
                 bool levelLocked = curPlayerLvl < cand.requiredPlayerLevel;
                 bool isGemHire = cand.hireGemCost > 0;
                 bool canAffordAndSlot = !levelLocked && (isGemHire
@@ -552,11 +558,34 @@ namespace CourierEmpire.UI
                                 return;
                             }
                         }
-                        if (FleetManager.Instance != null && FleetManager.Instance.TryHireCandidateById(capturedCandId))
+                        if (_hiringInFlightKeys.Contains(capturedUniqueId))
+                            return;
+                        _hiringInFlightKeys.Add(capturedUniqueId);
+
+                        bool hired = false;
+                        try
+                        {
+                            if (FleetManager.Instance != null)
+                                hired = FleetManager.Instance.TryHireCandidateByUniqueId(capturedUniqueId);
+                            else
+                                Debug.LogWarning("[DriverPoolPanelUI] FleetManager.Instance bulunamadi!");
+                        }
+                        finally
+                        {
+                            _hiringInFlightKeys.Remove(capturedUniqueId);
+                        }
+
+                        if (hired)
                         {
                             AudioManager.Instance?.PlayPurchaseSuccess();
                             SaveManager.Instance?.SaveGame();
                             UIManager.Instance?.ShowToast($"{cand.driverName} işe alındı! Araç Ata ile araç seçebilirsin.", isWarning: false);
+                            RebuildList();
+                        }
+                        else
+                        {
+                            Debug.LogWarning($"[DriverPoolPanelUI] Aday işe alınamadı veya zaten alınmış (id={capturedUniqueId}, name={cand.driverName}).");
+                            UIManager.Instance?.ShowToast("Bu aday işe alınamadı, liste yenileniyor.", isWarning: true);
                             RebuildList();
                         }
                     });
@@ -616,6 +645,7 @@ namespace CourierEmpire.UI
             else
             {
                 UIStyleHelper.SetAnchors(row.ActionButton.GetComponent<RectTransform>(), new Vector2(0.69f, 0.12f), new Vector2(0.98f, 0.88f));
+                row.SecondaryButton.onClick.RemoveAllListeners();
                 row.SecondaryButton.gameObject.SetActive(false);
             }
 

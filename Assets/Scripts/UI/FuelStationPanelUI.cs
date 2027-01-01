@@ -224,6 +224,34 @@ namespace CourierEmpire.UI
             string moneyLine = moneyOk ? $"Maliyet: ₺{cost:N0} ✓" : $"Maliyet: ₺{cost:N0} (Bakiye: ₺{balance:N0})";
             _txtReqStatus.text = $"{lvlLine}\n{moneyLine}";
 
+            var bcm = BuildingConstructionManager.Instance;
+            bool isReady = bcm != null && bcm.IsReadyToComplete(WorldBuildingKind.FuelStation);
+            bool isUpgrading = bcm != null && bcm.IsUpgrading(WorldBuildingKind.FuelStation);
+            Image btnImg = _btnUpgrade.GetComponent<Image>();
+
+            if (isReady)
+            {
+                _txtButtonLabel.text = "YÜKSELTMEYİ BİTİR";
+                _btnUpgrade.interactable = true;
+                if (btnImg != null) btnImg.color = new Color(0.063f, 0.725f, 0.506f, 1f);
+                _txtUpgradeHint.text = "İnşaat tamamlandı! Seviyeyi almak için dokun.";
+                return;
+            }
+            if (isUpgrading)
+            {
+                float rem = bcm.GetRemainingUpgradeSeconds(WorldBuildingKind.FuelStation);
+                int gems = BuildingConstructionManager.GetSpeedUpDiamondCost(rem);
+                _txtButtonLabel.text = gems <= 0
+                    ? "ÜCRETSİZ BİTİR"
+                    : $"İNŞAATTA • {BuildingConstructionManager.FormatCountdown(rem)} (⚡ {gems} Elmas)";
+                _btnUpgrade.interactable = true;
+                if (btnImg != null) btnImg.color = gems <= 0
+                    ? new Color(0.063f, 0.725f, 0.506f, 1f)
+                    : new Color(0.851f, 0.467f, 0.024f, 1f);
+                _txtUpgradeHint.text = gems <= 0 ? "Son 10 saniye ücretsiz!" : "Dokunarak elmasla hızlandır.";
+                return;
+            }
+
             _txtButtonLabel.text = $"BİNA Lv.{curLv + 1} YÜKSELT (₺{cost:N0})";
             _btnUpgrade.interactable = canUpgrade;
             _txtUpgradeHint.text = canUpgrade ? string.Empty : reason;
@@ -232,20 +260,48 @@ namespace CourierEmpire.UI
         private void HandleUpgradeClicked()
         {
             var fs = FuelStationManager.EnsureInstance();
-            if (fs.TryUpgradeStation())
+            var bcm = BuildingConstructionManager.EnsureInstance();
+
+            if (bcm.IsReadyToComplete(WorldBuildingKind.FuelStation))
             {
-                SaveManager.Instance?.SaveGame();
-                UIManager.Instance?.ShowInfoToast($"Benzin İstasyonu Sv.{fs.StationLevel} oldu! (Yakıt -%{fs.FuelDiscountPercent:0.#})");
-                CloseFuelStation();
-                MapManager.FocusAndAnimateBusinessInWorld("biz_fuel_station");
+                bcm.ClaimCompletedUpgrade(WorldBuildingKind.FuelStation);
+                RefreshView();
                 return;
             }
-            else
+
+            if (bcm.IsUpgrading(WorldBuildingKind.FuelStation))
             {
-                fs.CanUpgradeStation(out string reason);
-                UIManager.Instance?.ShowInfoToast($"Yükseltme yapılamadı: {reason}");
+                if (!bcm.TryInstantFinishWithGems(WorldBuildingKind.FuelStation))
+                {
+                    var fb = _btnUpgrade != null ? _btnUpgrade.GetComponent<UIButtonFeedback>() : null;
+                    if (fb == null && _btnUpgrade != null) fb = _btnUpgrade.gameObject.AddComponent<UIButtonFeedback>();
+                    fb?.TriggerErrorShake();
+                }
                 RefreshView();
+                return;
             }
+
+            if (fs.CanUpgradeStation(out string reason))
+            {
+                double cost = fs.GetUpgradeCost();
+                if (EconomyManager.Instance != null && EconomyManager.Instance.SpendMoney(cost))
+                {
+                    int nextLvl = fs.StationLevel + 1;
+                    float dur = BuildingConstructionManager.GetUpgradeDurationSeconds(nextLvl);
+                    bcm.StartTimedUpgrade(WorldBuildingKind.FuelStation, nextLvl, () =>
+                    {
+                        fs.ApplyTimedUpgradeLevel(nextLvl);
+                        SaveManager.Instance?.SaveGame();
+                    });
+                    SaveManager.Instance?.SaveGame();
+                    UIManager.Instance?.ShowInfoToast($"Benzin İstasyonu Sv.{nextLvl} inşaatı başladı ({BuildingConstructionManager.FormatCountdown(dur)})");
+                    RefreshView();
+                    return;
+                }
+            }
+
+            UIManager.Instance?.ShowInfoToast($"Yükseltme yapılamadı: {reason}");
+            RefreshView();
         }
     }
 }

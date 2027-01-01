@@ -807,7 +807,7 @@ namespace CourierEmpire.Employees
             Vector3 targetPos = _activeRoadPath[_currentPathIndex];
             targetPos.y = transform.position.y;
 
-            float effectiveSpeed = moveSpeed * _personalSpeedBonus * _dirtSpeedMultiplier * _wearSpeedMultiplier;
+            float effectiveSpeed = moveSpeed * _personalSpeedBonus * _dirtSpeedMultiplier * _wearSpeedMultiplier * World.MapBonusManager.GlobalTurboSpeedMultiplier;
 
             // Sivil sehir trafigi kontrolu: onde yavaslayan arac varsa trafige takil ve gecikme biriktir
             bool inTraffic = _isVisualVisible && CityTrafficManager.IsBlockedByTrafficAhead(transform.position, transform.forward, 3.8f);

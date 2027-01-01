@@ -118,6 +118,15 @@ namespace CourierEmpire.Warehouse
             return true;
         }
 
+        public void ApplyTimedUpgradeLevel(int targetLevel)
+        {
+            int clamped = Mathf.Clamp(targetLevel, WarehouseLevel, MaxWarehouseLevel);
+            if (clamped <= WarehouseLevel) return;
+            WarehouseLevel = clamped;
+            UpdateVisualScale(true);
+            OnWarehouseUpgraded?.Invoke(WarehouseLevel);
+        }
+
         private void UpdateVisualScale(bool rebuildNavGrid)
         {
             if (warehouseBuildingRoot == null) return;

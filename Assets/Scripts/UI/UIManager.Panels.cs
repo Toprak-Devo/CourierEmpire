@@ -22,8 +22,19 @@ namespace CourierEmpire.UI
 {
     public partial class UIManager : MonoBehaviour
     {
+        private UIRollingNumber _cachedXpRoll;
+        private UIRollingNumber _cachedMoneyRoll;
+        private string _cachedCompanyName;
+        private int _lastRefreshFrame = -1;
+
         public void RefreshAllUI()
         {
+            // Ayni kare icinde birden fazla event (OnMoneyChanged + OnStateChanged + OnOrderCompleted)
+            // tetiklendiginde UI'nin 3-4 kez ust uste rebuild olmasini engelle
+            int frame = Time.frameCount;
+            if (_lastRefreshFrame == frame) return;
+            _lastRefreshFrame = frame;
+
             var eco = EconomyManager.Instance;
             var fleet = FleetManager.Instance;
             var wh = WarehouseManager.Instance;
@@ -41,11 +52,32 @@ namespace CourierEmpire.UI
                 ? OfflineManager.Instance.CalculateEarningsForDuration(3600)
                 : Math.Round(fleet.ActiveCourierCount * 3600.0 * eco.GetGlobalIncomeMultiplier());
 
-            // 1. Ust HUD (Birlesik 2 Satirli)
+            // 1. Ust HUD (Birlesik 2 Satirli — cache'lenmis UIRollingNumber ile sifir GetComponent)
             if (txtCompanyLevel != null) txtCompanyLevel.text = $"Lv.{companyLevel}";
-            if (txtXpProgress != null) txtXpProgress.text = $"{xpInLevel:N0} / {xpToNext:N0}";
+            if (txtXpProgress != null)
+            {
+                if (_cachedXpRoll == null)
+                {
+                    _cachedXpRoll = txtXpProgress.GetComponent<UIRollingNumber>();
+                    if (_cachedXpRoll == null) _cachedXpRoll = txtXpProgress.gameObject.AddComponent<UIRollingNumber>();
+                }
+                _cachedXpRoll.Configure("", $" / {xpToNext:N0}", 0.32f);
+                _cachedXpRoll.SetValue(xpInLevel);
+            }
             if (sliderCompanyXp != null) sliderCompanyXp.value = xpProgress;
-            if (txtMoney != null) txtMoney.text = NumberFormatter.FormatMoneyCompact(eco.CurrentMoney);
+            if (txtMoney != null)
+            {
+                if (_cachedMoneyRoll == null)
+                {
+                    _cachedMoneyRoll = txtMoney.GetComponent<UIRollingNumber>();
+                    if (_cachedMoneyRoll == null)
+                    {
+                        _cachedMoneyRoll = txtMoney.gameObject.AddComponent<UIRollingNumber>();
+                        _cachedMoneyRoll.Configure("₺", "", 0.35f);
+                    }
+                }
+                _cachedMoneyRoll.SetValue(eco.CurrentMoney);
+            }
             SetGems(eco.CurrentGems);
             if (btnDailyGift != null) btnDailyGift.gameObject.SetActive(false);
             if (dailyGiftBadge != null) dailyGiftBadge.SetActive(eco.IsDailyGiftAvailable);
@@ -56,8 +88,9 @@ namespace CourierEmpire.UI
                 if (_topHud.DailyIncomeText != null) _topHud.DailyIncomeText.text = NumberFormatter.FormatMoneyCompact(eco.TotalEarned);
                 SetNextRewardCountdown(eco.GetTimeUntilNextDailyGift(), eco.IsDailyGiftAvailable);
 
-                string companyName = PlayerPrefs.GetString(PREF_COMPANY_NAME, "CourierBoss");
-                SetPlayerDisplayName(companyName);
+                if (string.IsNullOrEmpty(_cachedCompanyName))
+                    _cachedCompanyName = PlayerPrefs.GetString(PREF_COMPANY_NAME, "CourierBoss");
+                SetPlayerDisplayName(_cachedCompanyName);
             }
 
             var simMgr = CompanySimulationManager.Instance;
@@ -226,18 +259,24 @@ namespace CourierEmpire.UI
             root.transform.SetParent(panelVehicles.transform, false);
             RectTransform rootRt = root.GetComponent<RectTransform>();
             rootRt.anchorMin = new Vector2(0f, 0f);
-            rootRt.anchorMax = new Vector2(1f, 0.692f);
+            rootRt.anchorMax = new Vector2(1f, 0.806f);
             rootRt.offsetMin = Vector2.zero;
             rootRt.offsetMax = Vector2.zero;
 
-            // Acilir-kapanir sirket filtre dropdown butonu (raycastTarget=TRUE sart! Yoksa tiklama islemez!)
+            // Acilir-kapanir bolge filtre dropdown butonu (sol %53, "+ Arac Satin Al" ile yan yana)
+            Sprite pillSpr = UIKenneySkin.PillSprite != null ? UIKenneySkin.PillSprite : _sharedCardSprite;
             Sprite spr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : _sharedCardSprite;
             Image toggleImg = UIStyleHelper.CreatePanel(
                 root.transform, "Btn_Company_Filter_Dropdown",
-                new Color(0.161f, 0.239f, 0.333f, 1f), null,
-                new Vector2(0f, 0.916f), new Vector2(1f, 1f), true);
+                UITheme.Current.pillBg, pillSpr,
+                new Vector2(0.03f, 0.920f), new Vector2(0.54f, 1f), true);
+            toggleImg.type = Image.Type.Sliced;
+            toggleImg.pixelsPerUnitMultiplier = 1f;
+            Outline filtOl = toggleImg.gameObject.AddComponent<Outline>();
+            filtOl.effectColor = UITheme.Current.glassBorder;
+            filtOl.effectDistance = new Vector2(1f, -1f);
             _txtVehicleFilterToggle = UIStyleHelper.CreateLabel(
-                toggleImg.transform, "Lbl", "Bölge Seç: Tümü  ▾", 19, 26,
+                toggleImg.transform, "Lbl", "Bölge: Tümü  ▾", 14, 20,
                 Color.white, TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.Bold);
             _txtVehicleFilterToggle.fontStyle = FontStyle.Bold;
@@ -446,7 +485,7 @@ namespace CourierEmpire.UI
                 }
             }
             string arrow = _isVehicleFilterDropdownOpen ? "▴" : "▾";
-            _txtVehicleFilterToggle.text = $"Bölge Seç: {name}  {arrow}";
+            _txtVehicleFilterToggle.text = $"Bölge: {name}  {arrow}";
         }
 
         private void CreateOwnedVehicleCard(OwnedVehicleUnit unit, VehicleTierConfig tier, string compId, RegionManager regMgr)
@@ -630,29 +669,51 @@ namespace CourierEmpire.UI
                     _quickManageOverlay = null;
                 });
 
-            // Ozet bilgi karti
+            // Header'i 1px yukselt & koyu temaya uyarla
+            Image cardBg = card.GetComponent<Image>();
+            if (cardBg != null)
+            {
+                cardBg.sprite = UIKenneySkin.RoundedRectSprite;
+                cardBg.type = Image.Type.Sliced;
+                cardBg.pixelsPerUnitMultiplier = 1f;
+                cardBg.color = UITheme.Current.backdropColor;
+            }
+            Transform qHdr = card.transform.Find("Uniform_ModalHeader");
+            if (qHdr != null)
+            {
+                RectTransform hRt = qHdr.GetComponent<RectTransform>();
+                if (hRt != null) hRt.offsetMax = new Vector2(0f, 1f);
+            }
+
+            // Madde madde, yuksek kontrastli arac bilgi karti
             Image infoBox = UIStyleHelper.CreatePanel(
-                card.transform, "InfoBox", DesignSystem.ColorTokens.Surface.Card, spr,
-                new Vector2(0.05f, 0.50f), new Vector2(0.95f, 0.84f), false);
-            infoBox.pixelsPerUnitMultiplier = 0.95f;
+                card.transform, "InfoBox", UITheme.Current.glassCardBg, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0.05f, 0.43f), new Vector2(0.95f, 0.85f), false);
+            infoBox.type = Image.Type.Sliced;
+            infoBox.pixelsPerUnitMultiplier = 1f;
+            Outline infoOl = infoBox.gameObject.AddComponent<Outline>();
+            infoOl.effectColor = UITheme.Current.glassBorder;
+            infoOl.effectDistance = new Vector2(1.2f, -1.2f);
+            ModernUIKit.AddSoftShadow(infoBox.gameObject, -2.5f);
 
             string ideal = Delivery.DeliveryManager.GetIdealCargoLabelForTier(unit.tierIndex);
             string spd = tier != null ? $"{tier.speedMultiplier:0.0}x" : "1.0x";
-            UIStyleHelper.CreateLabel(
-                infoBox.transform, "InfoTxt",
-                $"Şoför: {drvName}\n" +
-                $"Hız: {spd}  •  İdeal Kargo: {ideal}\n" +
-                $"Teslimat: {unit.deliveriesCompleted:N0}  •  Toplam Gelir: {NumberFormatter.FormatMoneyCompact(unit.totalEarned)}\n" +
-                $"Bağlı Şirket: {compName}",
-                14, 19, DesignSystem.ColorTokens.Text.Primary, TextAnchor.MiddleLeft,
-                new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f), UIFontWeight.Regular);
+            Color valGold = new Color(1.000f, 0.880f, 0.400f, 1f);
+            Color lblCol = UITheme.Current.glassSubtitleText;
+            CreateVehicleInfoRow(infoBox.transform, "Row_Driver", "•  Şoför", drvName, lblCol, Color.white, 0.80f, 0.94f);
+            CreateVehicleInfoRow(infoBox.transform, "Row_Speed", "•  Hız", spd, lblCol, Color.white, 0.65f, 0.79f);
+            CreateVehicleInfoRow(infoBox.transform, "Row_Ideal", "•  İdeal Kargo", ideal, lblCol, new Color(0.40f, 0.91f, 1f, 1f), 0.50f, 0.64f);
+            CreateVehicleInfoRow(infoBox.transform, "Row_Deliveries", "•  Teslimat", $"{unit.deliveriesCompleted:N0}", lblCol, Color.white, 0.35f, 0.49f);
+            CreateVehicleInfoRow(infoBox.transform, "Row_Earned", "•  Toplam Gelir", NumberFormatter.FormatMoneyCompact(unit.totalEarned), lblCol, valGold, 0.20f, 0.34f);
+            CreateVehicleInfoRow(infoBox.transform, "Row_Company", "•  Bağlı Şirket", compName, lblCol, Color.white, 0.05f, 0.19f);
 
             // 4 Hizli Aksiyon Butonu (2x2 duzen)
             Button btnSwitchComp = ModernUIKit.CreateModernButton(
                 card.transform, "Btn_SwitchCompany", "ŞİRKET\nDEĞİŞTİR",
                 ModernButtonVariant.Primary,
-                new Vector2(0.05f, 0.27f), new Vector2(0.48f, 0.45f),
-                out _, "company", true, 13, 17);
+                new Vector2(0.05f, 0.25f), new Vector2(0.48f, 0.39f),
+                out Text lblSwitchComp, "company", true, 12, 16);
+            StyleQuickManagePill(btnSwitchComp, lblSwitchComp, null);
             btnSwitchComp.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -663,10 +724,11 @@ namespace CourierEmpire.UI
             });
 
             Button btnAssignDriver = ModernUIKit.CreateModernButton(
-                card.transform, "Btn_AssignDriver", "ŞOFÖR\nATA",
+                card.transform, "Btn_AssignDriver", "ŞOFÖR ATA",
                 ModernButtonVariant.Upgrade,
-                new Vector2(0.52f, 0.27f), new Vector2(0.95f, 0.45f),
-                out _, "users", true, 13, 17);
+                new Vector2(0.52f, 0.25f), new Vector2(0.95f, 0.39f),
+                out Text lblAssignDrv, "users", true, 12, 16);
+            StyleQuickManagePill(btnAssignDriver, lblAssignDrv, null);
             btnAssignDriver.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -686,10 +748,11 @@ namespace CourierEmpire.UI
             });
 
             Button btnRepair = ModernUIKit.CreateModernButton(
-                card.transform, "Btn_QuickRepair", "TAMİR\nATÖLYESİ",
+                card.transform, "Btn_QuickRepair", "TAMİR ATÖLYESİ",
                 ModernButtonVariant.Secondary,
-                new Vector2(0.05f, 0.05f), new Vector2(0.48f, 0.23f),
-                out _, "repair", true, 13, 17);
+                new Vector2(0.05f, 0.08f), new Vector2(0.48f, 0.22f),
+                out Text lblRepair, "repair", true, 11, 15);
+            StyleQuickManagePill(btnRepair, lblRepair, new Color(0.243f, 0.365f, 0.510f, 1f));
             btnRepair.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -699,31 +762,99 @@ namespace CourierEmpire.UI
             });
 
             bool isIdleInGarage = unit.assignedDriverId < 0 && !unit.isInMaintenance && !unit.isInCarWash && !unit.isOutOfService && !unit.isOnCorporateContract;
-            Button btnGarage = ModernUIKit.CreateModernButton(
-                card.transform, "Btn_SendToGarage",
-                isIdleInGarage ? "GARAJDA\n(MÜSAİT)" : "GARAJA\nÇEK",
-                isIdleInGarage ? ModernButtonVariant.Disabled : ModernButtonVariant.Repair,
-                new Vector2(0.52f, 0.05f), new Vector2(0.95f, 0.23f),
-                out _, "home", true, 13, 17);
-            btnGarage.onClick.AddListener(() =>
+            bool canSellInGarage = isIdleInGarage && !unit.isOnCorporateContract && !unit.isInCarWash && !unit.isInMaintenance;
+            if (canSellInGarage)
             {
-                AudioManager.Instance?.PlayClick();
-                if (unit.isOnCorporateContract)
+                double resale = FleetManager.Instance != null ? FleetManager.Instance.GetVehicleResaleValue(unit) : 0;
+                Button btnSell = ModernUIKit.CreateModernButton(
+                    card.transform, "Btn_SellVehicle", $"SAT ({NumberFormatter.FormatMoneyCompact(resale)})",
+                    ModernButtonVariant.Danger,
+                    new Vector2(0.52f, 0.08f), new Vector2(0.95f, 0.22f),
+                    out Text lblSell, "coin", true, 12, 16);
+                StyleQuickManagePill(btnSell, lblSell, null);
+                btnSell.onClick.AddListener(() =>
                 {
-                    ShowToast("Bu araç şu an Kurumsal İlanda görevde.", isWarning: true);
-                    return;
-                }
-                if (unit.assignedDriverId < 0)
+                    AudioManager.Instance?.PlayClick();
+                    if (FleetManager.Instance == null) return;
+                    if (FleetManager.Instance.OwnedVehicles.Count <= 1)
+                    {
+                        ShowToast("Filoda en az 1 araç kalmalı.", isWarning: true);
+                        return;
+                    }
+                    ShowSellVehicleConfirmModal(unit, tier);
+                });
+            }
+            else
+            {
+                Button btnGarage = ModernUIKit.CreateModernButton(
+                    card.transform, "Btn_SendGarage",
+                    isIdleInGarage ? "GARAJDA" : "GARAJA ÇEK",
+                    isIdleInGarage ? ModernButtonVariant.Disabled : ModernButtonVariant.Repair,
+                    new Vector2(0.52f, 0.08f), new Vector2(0.95f, 0.22f),
+                    out Text lblGarage, "home", true, 12, 16);
+                StyleQuickManagePill(btnGarage, lblGarage, null);
+                btnGarage.onClick.AddListener(() =>
                 {
-                    ShowToast("Bu araç zaten garajda müsait (Kurumsal İlan alabilir).", isWarning: false);
-                    return;
-                }
-                if (FleetManager.Instance == null) return;
-                ShowSendToGarageConfirmModal(unit, tier);
-            });
+                    AudioManager.Instance?.PlayClick();
+                    if (unit.isOnCorporateContract)
+                    {
+                        ShowToast("Bu araç şu an Kurumsal İlanda görevde.", isWarning: true);
+                        return;
+                    }
+                    if (unit.assignedDriverId < 0)
+                    {
+                        ShowToast("Bu araç zaten garajda müsait (Kurumsal İlan alabilir).", isWarning: false);
+                        return;
+                    }
+                    if (FleetManager.Instance == null) return;
+                    ShowSendToGarageConfirmModal(unit, tier);
+                });
+            }
 
             _quickManageOverlay = scrim.gameObject;
             _quickManageOverlay.transform.SetAsLastSibling();
+        }
+
+        private static void CreateVehicleInfoRow(
+            Transform parent, string name, string label, string value,
+            Color labelCol, Color valueCol, float yMin, float yMax)
+        {
+            UIStyleHelper.CreateLabel(
+                parent, name + "_Lbl", label,
+                13, 17, labelCol, TextAnchor.MiddleLeft,
+                new Vector2(0.05f, yMin), new Vector2(0.48f, yMax), UIFontWeight.SemiBold);
+            UIStyleHelper.CreateLabel(
+                parent, name + "_Val", value,
+                13, 18, valueCol, TextAnchor.MiddleRight,
+                new Vector2(0.48f, yMin), new Vector2(0.95f, yMax), UIFontWeight.Bold);
+        }
+
+        private static void StyleQuickManagePill(Button btn, Text lbl, Color? bgOverride)
+        {
+            if (btn == null) return;
+            Image img = btn.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = UIKenneySkin.PillSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 1f;
+                if (bgOverride.HasValue) img.color = bgOverride.Value;
+            }
+            Outline ol = btn.GetComponent<Outline>();
+            if (ol != null) ol.effectColor = new Color(1f, 1f, 1f, 0.28f);
+            ModernUIKit.AddSoftShadow(btn.gameObject, -2f);
+            if (lbl != null)
+            {
+                lbl.color = Color.white;
+                lbl.fontStyle = FontStyle.Bold;
+                lbl.resizeTextForBestFit = true;
+            }
+            Transform ico = btn.transform.Find("BtnIcon");
+            if (ico != null)
+            {
+                Image icoImg = ico.GetComponent<Image>();
+                if (icoImg != null) icoImg.color = Color.white;
+            }
         }
 
         private GameObject _garageConfirmOverlay;
@@ -813,6 +944,101 @@ namespace CourierEmpire.UI
             _garageConfirmOverlay.transform.SetAsLastSibling();
         }
 
+        private GameObject _sellConfirmOverlay;
+
+        private void ShowSellVehicleConfirmModal(OwnedVehicleUnit unit, VehicleTierConfig tier)
+        {
+            if (unit == null) return;
+            if (_sellConfirmOverlay != null)
+            {
+                Destroy(_sellConfirmOverlay);
+                _sellConfirmOverlay = null;
+            }
+
+            double payoutPreview = FleetManager.Instance != null ? FleetManager.Instance.GetVehicleResaleValue(unit) : 0;
+            string vehName = !string.IsNullOrEmpty(unit.displayName) ? unit.displayName : (tier != null ? tier.tierName : "Araç");
+
+            Image scrim = UIStyleHelper.CreatePanel(
+                transform, "Sell_Vehicle_Confirm_Overlay", new Color(0.02f, 0.05f, 0.12f, 0.78f), null,
+                Vector2.zero, Vector2.one, true);
+            Button scrimBtn = scrim.gameObject.AddComponent<Button>();
+            scrimBtn.transition = Selectable.Transition.None;
+            scrimBtn.onClick.AddListener(() =>
+            {
+                if (_sellConfirmOverlay != null) Destroy(_sellConfirmOverlay);
+                _sellConfirmOverlay = null;
+            });
+
+            Image card = UIStyleHelper.CreatePanel(
+                scrim.transform, "ConfirmCard", UITheme.Current.glassCardBg, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0.07f, 0.34f), new Vector2(0.93f, 0.66f), true);
+            card.type = Image.Type.Sliced;
+            card.pixelsPerUnitMultiplier = 1f;
+            Outline cOut = card.gameObject.AddComponent<Outline>();
+            cOut.effectColor = UITheme.Current.glassBorder;
+            cOut.effectDistance = new Vector2(1.5f, -1.5f);
+            ModernUIKit.AddSoftShadow(card.gameObject, -6f);
+
+            Image hdr = UIStyleHelper.CreatePanel(
+                card.transform, "Hdr", UITheme.Current.closeRed, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0.04f, 0.75f), new Vector2(0.96f, 0.94f), false);
+            hdr.type = Image.Type.Sliced;
+            UIStyleHelper.CreateLabel(
+                hdr.transform, "Title", "ARACI SAT?", 16, 22, Color.white, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, UIFontWeight.Bold);
+
+            Text msg = UIStyleHelper.CreateLabel(
+                card.transform, "Msg",
+                $"<b>{vehName}</b> aracını <b>₺{payoutPreview:N0}</b> karşılığında satmak istediğine emin misin?\nBu işlem geri alınamaz.",
+                14, 19, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.28f), new Vector2(0.94f, 0.71f), UIFontWeight.Regular);
+            msg.supportRichText = true;
+
+            Button btnCancel = ModernUIKit.CreateModernButton(
+                card.transform, "Btn_CancelSell", "VAZGEÇ",
+                ModernButtonVariant.Secondary,
+                new Vector2(0.05f, 0.07f), new Vector2(0.47f, 0.23f),
+                out _, null, true, 14, 18);
+            btnCancel.onClick.AddListener(() =>
+            {
+                if (_sellConfirmOverlay != null) Destroy(_sellConfirmOverlay);
+                _sellConfirmOverlay = null;
+            });
+
+            Button btnConfirm = ModernUIKit.CreateModernButton(
+                card.transform, "Btn_ConfirmSell", "EVET, SAT",
+                ModernButtonVariant.Danger,
+                new Vector2(0.53f, 0.07f), new Vector2(0.95f, 0.23f),
+                out _, "coin", true, 14, 18);
+            btnConfirm.onClick.AddListener(() =>
+            {
+                if (_sellConfirmOverlay != null) Destroy(_sellConfirmOverlay);
+                _sellConfirmOverlay = null;
+
+                string err = "";
+                double paid = 0;
+                if (FleetManager.Instance != null && FleetManager.Instance.TrySellVehicleForTrade(unit.unitId, out paid, out err))
+                {
+                    if (_quickManageOverlay != null)
+                    {
+                        Destroy(_quickManageOverlay);
+                        _quickManageOverlay = null;
+                    }
+                    AudioManager.Instance?.PlayCoin();
+                    SaveManager.Instance?.SaveGame();
+                    RefreshAllUI();
+                    ShowToast($"Araç satıldı! (+₺{paid:N0})", isWarning: false);
+                }
+                else
+                {
+                    ShowToast(string.IsNullOrEmpty(err) ? "Araç satılamadı." : err, isWarning: true);
+                }
+            });
+
+            _sellConfirmOverlay = scrim.gameObject;
+            _sellConfirmOverlay.transform.SetAsLastSibling();
+        }
+
         private void CycleVehicleCompany(OwnedVehicleUnit unit)
         {
             var regMgr = RegionManager.Instance;
@@ -867,7 +1093,7 @@ namespace CourierEmpire.UI
             _btnDepotFleetUpgrade = ModernUIKit.CreateModernButton(
                 panelWarehouses.transform, "Btn_Depot_FleetUpgrade", "FİLO YÜKSELT",
                 ModernButtonVariant.Upgrade,
-                new Vector2(0.04f, 0.675f), new Vector2(0.96f, 0.755f),
+                new Vector2(0.04f, 0.652f), new Vector2(0.96f, 0.722f),
                 out _txtDepotFleetUpgrade, "up", true, 16, 22);
             _imgDepotFleetUpgrade = _btnDepotFleetUpgrade.GetComponent<Image>();
             _btnDepotFleetUpgrade.onClick.AddListener(() =>
@@ -900,7 +1126,7 @@ namespace CourierEmpire.UI
                 Transform ch = whRoot.GetChild(i);
                 if (ch == null) continue;
                 string n = ch.name;
-                if (n == "Uniform_ModalHeader" || n == "Btn_Depot_FleetUpgrade" || n == "Depot_Insights_Section")
+                if (n == "Uniform_ModalHeader" || n == "Warehouses_Summary_Pills" || n == "Btn_Depot_FleetUpgrade" || n == "Depot_Insights_Section")
                     continue;
                 if (btnUpgradeWarehouse != null && (ch == btnUpgradeWarehouse.transform || ch.IsChildOf(btnUpgradeWarehouse.transform)))
                     continue;
@@ -911,47 +1137,64 @@ namespace CourierEmpire.UI
             root.transform.SetParent(panelWarehouses.transform, false);
             RectTransform rt = root.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.04f, 0.03f);
-            rt.anchorMax = new Vector2(0.96f, 0.655f);
+            rt.anchorMax = new Vector2(0.96f, 0.732f);
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            Sprite cardSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : _sharedCardSprite;
+            Color depotCardBg = new Color(0.118f, 0.227f, 0.322f, 0.96f);   // #1E3A52 yumusatilmis petrol mavi
+            Color depotBorder = new Color(0.357f, 0.537f, 0.659f, 0.50f);   // #5B89A8 ince acik cerceve
 
-            // 1. Kapasite & Doluluk Cubuklari (Arac Slotu + Sofor Kadrosu)
-            Image capCard = UIStyleHelper.CreatePanel(root.transform, "Capacity_Card", new Color(0.106f, 0.212f, 0.365f, 0.96f), cardSpr,
-                new Vector2(0f, 0.66f), new Vector2(1f, 1f), false);
-            capCard.pixelsPerUnitMultiplier = 0.9f;
+            // 0. 3'lu Kompakt Ozet Bilgi Satiri (Toplam Arac, Toplam Sofor, Acik Bolge)
+            GameObject statsRow = new GameObject("Depot_QuickStats_Row", typeof(RectTransform));
+            statsRow.transform.SetParent(root.transform, false);
+            UIStyleHelper.SetAnchors(statsRow.GetComponent<RectTransform>(), new Vector2(0f, 0.865f), new Vector2(1f, 0.985f));
+            CreateDepotQuickStatPill(statsRow.transform, "QStat_Vehicles", "Toplam Araç", new Vector2(0f, 0f), new Vector2(0.32f, 1f), depotCardBg, depotBorder);
+            CreateDepotQuickStatPill(statsRow.transform, "QStat_Drivers", "Toplam Şoför", new Vector2(0.34f, 0f), new Vector2(0.66f, 1f), depotCardBg, depotBorder);
+            CreateDepotQuickStatPill(statsRow.transform, "QStat_Regions", "Açık Bölge", new Vector2(0.68f, 0f), new Vector2(1f, 1f), depotCardBg, depotBorder);
+
+            // 1. Kapasite & Doluluk Cubuklari (daha siki padding)
+            Image capCard = UIStyleHelper.CreatePanel(root.transform, "Capacity_Card", depotCardBg, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0f, 0.63f), new Vector2(1f, 0.84f), false);
+            capCard.type = Image.Type.Sliced;
+            capCard.pixelsPerUnitMultiplier = 1f;
+            Outline capOl = capCard.gameObject.AddComponent<Outline>();
+            capOl.effectColor = depotBorder;
+            capOl.effectDistance = new Vector2(1.2f, -1.2f);
             ModernUIKit.AddSoftShadow(capCard.gameObject, -2f);
 
-            _txtDepotVehCap = UIStyleHelper.CreateLabel(capCard.transform, "VehLbl", "Araç Slotu: 0/0", 14, 18,
-                new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft, new Vector2(0.04f, 0.72f), new Vector2(0.96f, 0.94f), UIFontWeight.Regular);
-            _depotVehSlider = CreateSimpleDepotBar(capCard.transform, "VehBar", new Color(0.129f, 0.588f, 0.953f, 1f),
-                new Vector2(0.04f, 0.56f), new Vector2(0.96f, 0.71f));
+            _txtDepotVehCap = UIStyleHelper.CreateLabel(capCard.transform, "VehLbl", "Araç Slotu: 0/0", 13, 17,
+                new Color(1f, 1f, 0.96f, 1f), TextAnchor.MiddleLeft, new Vector2(0.04f, 0.72f), new Vector2(0.96f, 0.95f), UIFontWeight.SemiBold);
+            _depotVehSlider = CreateSimpleDepotBar(capCard.transform, "VehBar", UITheme.Current.secondaryBlue,
+                new Vector2(0.04f, 0.55f), new Vector2(0.96f, 0.70f));
 
-            _txtDepotDrvCap = UIStyleHelper.CreateLabel(capCard.transform, "DrvLbl", "Şoför Kadrosu: 0/0", 14, 18,
-                new Color(1f, 1f, 0.941f, 1f), TextAnchor.MiddleLeft, new Vector2(0.04f, 0.29f), new Vector2(0.96f, 0.51f), UIFontWeight.Regular);
-            _depotDrvSlider = CreateSimpleDepotBar(capCard.transform, "DrvBar", new Color(0.145f, 0.675f, 0.455f, 1f),
-                new Vector2(0.04f, 0.13f), new Vector2(0.96f, 0.28f));
+            _txtDepotDrvCap = UIStyleHelper.CreateLabel(capCard.transform, "DrvLbl", "Şoför Kadrosu: 0/0", 13, 17,
+                new Color(1f, 1f, 0.96f, 1f), TextAnchor.MiddleLeft, new Vector2(0.04f, 0.28f), new Vector2(0.96f, 0.51f), UIFontWeight.SemiBold);
+            _depotDrvSlider = CreateSimpleDepotBar(capCard.transform, "DrvBar", UITheme.Current.primaryGreen,
+                new Vector2(0.04f, 0.11f), new Vector2(0.96f, 0.26f));
 
-            // 2. Kargo Cikis / Yukleme Hizi Karti
-            Image spdCard = UIStyleHelper.CreatePanel(root.transform, "LoadingSpeed_Card", new Color(0.165f, 0.310f, 0.475f, 0.96f), cardSpr,
-                new Vector2(0f, 0.48f), new Vector2(1f, 0.635f), false);
-            spdCard.pixelsPerUnitMultiplier = 0.9f;
+            // 2. Kargo Cikis / Yukleme Hizi (ince, sik kapsul pill)
+            Image spdCard = UIStyleHelper.CreatePanel(root.transform, "LoadingSpeed_Card", depotCardBg, UIKenneySkin.PillSprite,
+                new Vector2(0f, 0.54f), new Vector2(1f, 0.608f), false);
+            spdCard.type = Image.Type.Sliced;
+            spdCard.pixelsPerUnitMultiplier = 1f;
+            Outline spdOl = spdCard.gameObject.AddComponent<Outline>();
+            spdOl.effectColor = depotBorder;
+            spdOl.effectDistance = new Vector2(1.1f, -1.1f);
             _txtDepotLoadingSpeed = UIStyleHelper.CreateLabel(spdCard.transform, "SpeedTxt",
-                "Kargo Yükleme Hızı: +%0  (Depo seviyesiyle artar)", 14, 18,
-                new Color(0.890f, 0.949f, 0.992f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.Regular);
+                "Kargo Yükleme Hızı: +%0  (Depo seviyesiyle artar)", 13, 17,
+                new Color(0.91f, 0.96f, 1f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.SemiBold);
 
-            // 4. Kurulu Lojistik Sirketleri Ozeti (tiklayinca Araclar ekranini o sirkete filtreler)
-            UIStyleHelper.CreateLabel(root.transform, "CompaniesTitle", "KURULU LOJİSTİK ŞİRKETLERİ", 13, 17,
-                DesignSystem.ColorTokens.Text.Primary, TextAnchor.MiddleLeft,
-                new Vector2(0.01f, 0.405f), new Vector2(0.99f, 0.465f), UIFontWeight.SemiBold);
+            // 4. Kurulu Lojistik Sirketleri Ozeti (genis alan, buyuk ve net okunakli baslik)
+            UIStyleHelper.CreateLabel(root.transform, "CompaniesTitle", "KURULU LOJİSTİK ŞİRKETLERİ", 19, 25,
+                UITheme.Current.glassSubtitleText, TextAnchor.MiddleLeft,
+                new Vector2(0.01f, 0.456f), new Vector2(0.99f, 0.518f), UIFontWeight.Bold);
 
             GameObject compScroll = new GameObject("Depot_Companies_List", typeof(RectTransform), typeof(VerticalLayoutGroup));
             compScroll.transform.SetParent(root.transform, false);
             RectTransform csRt = compScroll.GetComponent<RectTransform>();
             csRt.anchorMin = new Vector2(0f, 0f);
-            csRt.anchorMax = new Vector2(1f, 0.395f);
+            csRt.anchorMax = new Vector2(1f, 0.450f);
             csRt.offsetMin = Vector2.zero;
             csRt.offsetMax = Vector2.zero;
             VerticalLayoutGroup cvl = compScroll.GetComponent<VerticalLayoutGroup>();
@@ -963,6 +1206,40 @@ namespace CourierEmpire.UI
 
             _depotCompaniesContent = compScroll.transform;
             _depotInsightsRoot = root;
+        }
+
+        private static void CreateDepotQuickStatPill(Transform parent, string name, string title, Vector2 aMin, Vector2 aMax, Color bgCol, Color borderCol)
+        {
+            Image pill = UIStyleHelper.CreatePanel(parent, name, bgCol, UIKenneySkin.RoundedRectSprite, aMin, aMax, false);
+            pill.type = Image.Type.Sliced;
+            pill.pixelsPerUnitMultiplier = 1f;
+            Outline ol = pill.gameObject.AddComponent<Outline>();
+            ol.effectColor = borderCol;
+            ol.effectDistance = new Vector2(1.2f, -1.2f);
+            ModernUIKit.AddSoftShadow(pill.gameObject, -2f);
+            UIStyleHelper.CreateLabel(pill.transform, "Lbl", title, 15, 21, new Color(0.749f, 0.831f, 0.902f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.58f), new Vector2(0.96f, 0.94f), UIFontWeight.SemiBold);
+            UIStyleHelper.CreateLabel(pill.transform, "Val", "-", 22, 32, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.60f), UIFontWeight.Bold);
+        }
+
+        private static void ApplyDepotPillButtonStyle(Button btn, Color bgCol)
+        {
+            if (btn == null) return;
+            Image img = btn.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = UIKenneySkin.PillSprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 1f;
+                img.color = bgCol;
+            }
+            Outline ol = btn.GetComponent<Outline>();
+            if (ol == null) ol = btn.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(1f, 1f, 1f, 0.32f);
+            ol.effectDistance = new Vector2(1f, -1f);
+            if (btn.GetComponent<Shadow>() == null)
+                ModernUIKit.AddSoftShadow(btn.gameObject, -3f);
         }
 
         private Slider CreateSimpleDepotBar(Transform parent, string name, Color fillColor, Vector2 anchorMin, Vector2 anchorMax)
@@ -988,6 +1265,158 @@ namespace CourierEmpire.UI
             return s;
         }
 
+        private Coroutine _depotUpgradeTimerCo;
+        private GameObject _depotSpeedUpRow;
+        private Button _btnDepotSpeedUpGem;
+        private Text _txtDepotSpeedUpGem;
+        private Button _btnDepotSpeedUpAd;
+        private Text _txtDepotSpeedUpAd;
+
+        private void EnsureDepotSpeedUpButtons()
+        {
+            if (panelWarehouses == null || _depotSpeedUpRow != null) return;
+
+            _depotSpeedUpRow = new GameObject("Depot_SpeedUp_Row", typeof(RectTransform));
+            _depotSpeedUpRow.transform.SetParent(panelWarehouses.transform, false);
+            UIStyleHelper.SetAnchors(_depotSpeedUpRow.GetComponent<RectTransform>(),
+                new Vector2(0.03f, 0.696f), new Vector2(0.97f, 0.742f));
+
+            _btnDepotSpeedUpGem = ModernUIKit.CreateModernButton(
+                _depotSpeedUpRow.transform, "Btn_DepotSpeedUp_Gem", "⚡ 1 Elmas",
+                ModernButtonVariant.Repair,
+                new Vector2(0f, 0f), new Vector2(0.49f, 1f),
+                out _txtDepotSpeedUpGem, "", true, 15, 20);
+            _btnDepotSpeedUpGem.interactable = true;
+            _btnDepotSpeedUpGem.onClick.AddListener(() =>
+            {
+                var bcm = World.BuildingConstructionManager.Instance;
+                if (bcm == null || !bcm.IsUpgrading(World.WorldBuildingKind.Depot)) return;
+                if (!bcm.TryInstantFinishWithGems(World.WorldBuildingKind.Depot))
+                {
+                    var fb = _btnDepotSpeedUpGem.GetComponent<UIButtonFeedback>();
+                    if (fb == null) fb = _btnDepotSpeedUpGem.gameObject.AddComponent<UIButtonFeedback>();
+                    fb.TriggerErrorShake();
+                }
+                else
+                {
+                    RefreshAllUI();
+                }
+            });
+
+            _btnDepotSpeedUpAd = ModernUIKit.CreateModernButton(
+                _depotSpeedUpRow.transform, "Btn_DepotSpeedUp_Ad", "▶ -%50 Süre",
+                ModernButtonVariant.Primary,
+                new Vector2(0.51f, 0f), new Vector2(1f, 1f),
+                out _txtDepotSpeedUpAd, "", true, 15, 20);
+            _btnDepotSpeedUpAd.interactable = true;
+            _btnDepotSpeedUpAd.onClick.AddListener(() =>
+            {
+                var bcm = World.BuildingConstructionManager.Instance;
+                if (bcm == null || !bcm.IsUpgrading(World.WorldBuildingKind.Depot)) return;
+                if (!bcm.SpeedUpWithAd(World.WorldBuildingKind.Depot))
+                {
+                    var fb = _btnDepotSpeedUpAd.GetComponent<UIButtonFeedback>();
+                    if (fb == null) fb = _btnDepotSpeedUpAd.gameObject.AddComponent<UIButtonFeedback>();
+                    fb.TriggerErrorShake();
+                    AudioManager.Instance?.PlayError();
+                }
+                RefreshDepotSpeedUpUI();
+            });
+
+            _depotSpeedUpRow.SetActive(false);
+        }
+
+        private void RefreshDepotSpeedUpUI()
+        {
+            var bcm = World.BuildingConstructionManager.Instance;
+            bool isReady = bcm != null && bcm.IsReadyToComplete(World.WorldBuildingKind.Depot);
+            bool isUpgrading = bcm != null && bcm.IsUpgrading(World.WorldBuildingKind.Depot);
+            if (_depotSpeedUpRow == null) return;
+            _depotSpeedUpRow.SetActive(isUpgrading && !isReady);
+            if (!isUpgrading) return;
+
+            if (isReady)
+            {
+                if (txtUpgradeWarehouse != null)
+                {
+                    txtUpgradeWarehouse.text = "YÜKSELTMEYİ BİTİR";
+                    txtUpgradeWarehouse.color = Color.white;
+                }
+                if (btnUpgradeWarehouse != null)
+                    ApplyDepotPillButtonStyle(btnUpgradeWarehouse, new Color(0.063f, 0.725f, 0.506f, 1f)); // #10B981
+                return;
+            }
+
+            _depotSpeedUpRow.transform.SetAsLastSibling();
+            float rem = bcm.GetRemainingUpgradeSeconds(World.WorldBuildingKind.Depot);
+            int gemCost = World.BuildingConstructionManager.GetSpeedUpDiamondCost(rem);
+            bool isFree = gemCost <= 0;
+            bool canAffordGem = isFree || (EconomyManager.Instance != null && EconomyManager.Instance.CanAffordGems(gemCost));
+
+            if (txtUpgradeWarehouse != null)
+                txtUpgradeWarehouse.text = $"İNŞAATTA • {World.BuildingConstructionManager.FormatCountdown(rem)}";
+
+            if (_btnDepotSpeedUpGem != null && _txtDepotSpeedUpGem != null)
+            {
+                _btnDepotSpeedUpGem.interactable = true;
+                Color freeGreen = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981
+                Color gemBlue = new Color(0.169f, 0.612f, 0.949f, 1f);   // #2B9CF2
+                Color dimSlate = new Color(0.173f, 0.267f, 0.349f, 1f);  // #2C4459
+                Color targetCol = isFree ? freeGreen : (canAffordGem ? gemBlue : dimSlate);
+                Image gemImg = _btnDepotSpeedUpGem.GetComponent<Image>();
+                if (gemImg != null)
+                {
+                    gemImg.sprite = UIKenneySkin.PillSprite;
+                    gemImg.type = Image.Type.Sliced;
+                    gemImg.pixelsPerUnitMultiplier = 1f;
+                    gemImg.color = targetCol;
+                }
+                _txtDepotSpeedUpGem.text = isFree ? "ÜCRETSİZ BİTİR" : $"⚡ {gemCost} Elmas";
+                _txtDepotSpeedUpGem.color = Color.white;
+            }
+
+            if (_btnDepotSpeedUpAd != null && _txtDepotSpeedUpAd != null)
+            {
+                int leftAds = bcm.GetRemainingAdSpeedUps(World.WorldBuildingKind.Depot);
+                bool canAd = leftAds > 0;
+                _btnDepotSpeedUpAd.interactable = canAd;
+                _btnDepotSpeedUpAd.gameObject.SetActive(canAd);
+                if (canAd)
+                {
+                    Image adImg = _btnDepotSpeedUpAd.GetComponent<Image>();
+                    if (adImg != null)
+                    {
+                        adImg.sprite = UIKenneySkin.PillSprite;
+                        adImg.type = Image.Type.Sliced;
+                        adImg.pixelsPerUnitMultiplier = 1f;
+                        adImg.color = new Color(0.545f, 0.361f, 0.965f, 1f); // #8B5CF6
+                    }
+                    _txtDepotSpeedUpAd.text = $"▶ -%50 Süre ({leftAds}/2)";
+                    _txtDepotSpeedUpAd.color = Color.white;
+                }
+            }
+        }
+
+        private void EnsureDepotUpgradeTimerTick()
+        {
+            if (_depotUpgradeTimerCo != null) return;
+            _depotUpgradeTimerCo = StartCoroutine(DepotUpgradeTimerRoutine());
+        }
+
+        private System.Collections.IEnumerator DepotUpgradeTimerRoutine()
+        {
+            var wait = new WaitForSecondsRealtime(1f);
+            while (_activeTab == GameTab.Warehouses
+                && World.BuildingConstructionManager.Instance != null
+                && World.BuildingConstructionManager.Instance.IsUpgrading(World.WorldBuildingKind.Depot))
+            {
+                RefreshDepotSpeedUpUI();
+                yield return wait;
+            }
+            _depotUpgradeTimerCo = null;
+            if (_activeTab == GameTab.Warehouses) RefreshWarehousesPanel();
+        }
+
         private void RefreshWarehousesPanel()
         {
             var eco = EconomyManager.Instance;
@@ -1005,30 +1434,56 @@ namespace CourierEmpire.UI
                 btnUpgradeWarehouse = ModernUIKit.CreateModernButton(
                     panelWarehouses.transform, "Btn_UpgradeWarehouse_Modern", "DEPO YÜKSELT",
                     ModernButtonVariant.Repair,
-                    new Vector2(0.04f, 0.775f), new Vector2(0.96f, 0.865f),
+                    new Vector2(0.04f, 0.735f), new Vector2(0.96f, 0.808f),
                     out txtUpgradeWarehouse, "up", true, 16, 22);
                 btnUpgradeWarehouse.onClick.AddListener(() =>
                 {
                     var whInst = WarehouseManager.Instance;
                     var ecoInst = EconomyManager.Instance;
-                    if (whInst == null || whInst.IsMaxLevel) return;
+                    var bcm = World.BuildingConstructionManager.EnsureInstance();
+                    if (whInst == null) return;
+
+                    if (bcm.IsReadyToComplete(World.WorldBuildingKind.Depot))
+                    {
+                        bcm.ClaimCompletedUpgrade(World.WorldBuildingKind.Depot);
+                        RefreshAllUI();
+                        return;
+                    }
+
+                    if (bcm.IsUpgrading(World.WorldBuildingKind.Depot))
+                    {
+                        float rem = bcm.GetRemainingUpgradeSeconds(World.WorldBuildingKind.Depot);
+                        ShowToast($"Depo inşaat halinde. Kalan süre: {World.BuildingConstructionManager.FormatCountdown(rem)}", isWarning: true);
+                        return;
+                    }
+
+                    if (whInst.IsMaxLevel) return;
                     double upCost = whInst.GetUpgradeCost();
                     if (ecoInst == null || !ecoInst.CanAfford(upCost))
                     {
                         ShowToast($"Depo yükseltme için ₺{upCost:N0} gerekli.", isWarning: true);
                         return;
                     }
-                    if (whInst.TryUpgradeWarehouse())
+                    if (!ecoInst.SpendMoney(upCost)) return;
+
+                    int targetLvl = whInst.WarehouseLevel + 1;
+                    float dur = World.BuildingConstructionManager.GetUpgradeDurationSeconds(targetLvl);
+                    if (bcm.StartTimedUpgrade(World.WorldBuildingKind.Depot, targetLvl, () =>
                     {
-                        AudioManager.Instance?.PlayUpgrade();
+                        whInst.ApplyTimedUpgradeLevel(targetLvl);
                         SaveManager.Instance?.SaveGame();
                         RefreshAllUI();
-                        ShowToast($"Depo Sv.{whInst.WarehouseLevel} oldu! Kapasite: {whInst.MaxCourierCapacity} Araç, {whInst.MaxDriverCapacity} Şoför", isWarning: false);
-                        SwitchTab(GameTab.Home);
-                        MapManager.FocusAndAnimateBusinessInWorld("biz_depot");
+                    }))
+                    {
+                        SaveManager.Instance?.SaveGame();
+                        RefreshAllUI();
+                        ShowToast($"Depo Sv.{targetLvl} inşaatı başladı ({World.BuildingConstructionManager.FormatCountdown(dur)})", isWarning: false);
+                        EnsureDepotUpgradeTimerTick();
                     }
                 });
             }
+
+            EnsureDepotSpeedUpButtons();
 
             if (btnUpgradeWarehouse != null && txtUpgradeWarehouse != null)
             {
@@ -1038,7 +1493,23 @@ namespace CourierEmpire.UI
                     new Vector2(0.04f, 0.775f), new Vector2(0.96f, 0.865f));
                 Image whBg = btnUpgradeWarehouse.GetComponent<Image>();
                 btnUpgradeWarehouse.interactable = true;
-                if (wh.IsMaxLevel)
+                bool isDepotReady = World.BuildingConstructionManager.Instance != null
+                    && World.BuildingConstructionManager.Instance.IsReadyToComplete(World.WorldBuildingKind.Depot);
+                bool isDepotUpgrading = World.BuildingConstructionManager.Instance != null
+                    && World.BuildingConstructionManager.Instance.IsUpgrading(World.WorldBuildingKind.Depot);
+                if (isDepotReady)
+                {
+                    if (whBg != null) whBg.color = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981
+                    txtUpgradeWarehouse.text = "YÜKSELTMEYİ BİTİR";
+                }
+                else if (isDepotUpgrading)
+                {
+                    float rem = World.BuildingConstructionManager.Instance.GetRemainingUpgradeSeconds(World.WorldBuildingKind.Depot);
+                    if (whBg != null) whBg.color = new Color(0.851f, 0.467f, 0.024f, 1f); // amber #D97706
+                    txtUpgradeWarehouse.text = $"İNŞAATTA • {World.BuildingConstructionManager.FormatCountdown(rem)}";
+                    EnsureDepotUpgradeTimerTick();
+                }
+                else if (wh.IsMaxLevel)
                 {
                     if (whBg != null) whBg.color = ColGreen;
                     txtUpgradeWarehouse.text = $"DEPO MAX (Sv.{wh.WarehouseLevel})  •  {wh.MaxCourierCapacity} Araç, {wh.MaxDriverCapacity} Şoför";
@@ -1052,15 +1523,36 @@ namespace CourierEmpire.UI
                 }
                 txtUpgradeWarehouse.color = DesignSystem.ColorTokens.Text.OnDark;
             }
+            RefreshDepotSpeedUpUI();
 
+            // Yan yana kompakt yukseltme butonlari (sol: DEPO YUKSELT, sag: FILO YUKSELT)
+            Color inactiveBlueGray = new Color(0.173f, 0.267f, 0.349f, 1f); // #2C4459 okunakli pasif ton
+            if (btnUpgradeWarehouse != null)
+            {
+                UIStyleHelper.SetAnchors(btnUpgradeWarehouse.GetComponent<RectTransform>(),
+                    new Vector2(0.03f, 0.748f), new Vector2(0.49f, 0.808f));
+                bool isDepotUpgrading = World.BuildingConstructionManager.Instance != null
+                    && World.BuildingConstructionManager.Instance.IsUpgrading(World.WorldBuildingKind.Depot);
+                bool canWh = wh != null && !wh.IsMaxLevel && eco != null && eco.CanAfford(wh.GetUpgradeCost());
+                Color pillColor = isDepotUpgrading
+                    ? new Color(0.851f, 0.467f, 0.024f, 1f)
+                    : (canWh ? UITheme.Current.primaryGreen : inactiveBlueGray);
+                ApplyDepotPillButtonStyle(btnUpgradeWarehouse, pillColor);
+                if (txtUpgradeWarehouse != null) txtUpgradeWarehouse.color = Color.white;
+            }
             EnsureDepotFleetUpgradeButton();
             if (_btnDepotFleetUpgrade != null && _txtDepotFleetUpgrade != null && fleet != null)
             {
                 UIStyleHelper.SetAnchors(_btnDepotFleetUpgrade.GetComponent<RectTransform>(),
-                    new Vector2(0.04f, 0.675f), new Vector2(0.96f, 0.755f));
+                    new Vector2(0.51f, 0.748f), new Vector2(0.97f, 0.808f));
                 bool canFlt = fleet.CanUpgradeFleet(out string fltReason);
-                if (_imgDepotFleetUpgrade != null) _imgDepotFleetUpgrade.color = canFlt ? ModernPalette.UpgradeBlue : ColDisabled;
-                _txtDepotFleetUpgrade.text = $"FİLO YÜKSELT  •  {fltReason}";
+                ApplyDepotPillButtonStyle(_btnDepotFleetUpgrade, canFlt ? UITheme.Current.secondaryBlue : inactiveBlueGray);
+                string cleanReason = string.IsNullOrEmpty(fltReason) ? "" : fltReason.Trim();
+                if (cleanReason.StartsWith("FİLO YÜKSELT"))
+                    _txtDepotFleetUpgrade.text = cleanReason;
+                else
+                    _txtDepotFleetUpgrade.text = string.IsNullOrEmpty(cleanReason) ? "FİLO YÜKSELT" : $"FİLO YÜKSELT  •  {cleanReason}";
+                _txtDepotFleetUpgrade.color = Color.white;
             }
 
             if (_cityHubButtons != null)
@@ -1072,6 +1564,24 @@ namespace CourierEmpire.UI
             }
 
             EnsureDepotInsightsSection();
+            if (_depotInsightsRoot != null && fleet != null)
+            {
+                Transform qRow = _depotInsightsRoot.transform.Find("Depot_QuickStats_Row");
+                if (qRow != null)
+                {
+                    int totReg = reg != null && reg.Regions != null ? reg.Regions.Count : 0;
+                    int openReg = 0;
+                    if (reg != null && reg.Regions != null)
+                    {
+                        for (int ri = 0; ri < reg.Regions.Count; ri++)
+                            if (reg.Regions[ri] != null && reg.Regions[ri].isUnlocked) openReg++;
+                    }
+                    int drvCount = fleet.HiredDrivers != null ? fleet.HiredDrivers.Count : 0;
+                    SetSummaryVal(qRow, "QStat_Vehicles/Val", fleet.TotalOwnedVehicles.ToString());
+                    SetSummaryVal(qRow, "QStat_Drivers/Val", drvCount.ToString());
+                    SetSummaryVal(qRow, "QStat_Regions/Val", totReg > 0 ? $"{openReg}/{totReg}" : $"{openReg}");
+                }
+            }
             if (_depotVehSlider != null && _txtDepotVehCap != null && fleet != null)
             {
                 int curV = fleet.TotalOwnedVehicles;
@@ -1125,19 +1635,23 @@ namespace CourierEmpire.UI
                         string capturedId = r.regionId;
                         GameObject row = new GameObject($"CompRow_{r.regionId}", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
                         row.transform.SetParent(_depotCompaniesContent, false);
-                        row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 64f);
-                        row.GetComponent<LayoutElement>().preferredHeight = 64f;
+                        row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 82f);
+                        row.GetComponent<LayoutElement>().preferredHeight = 82f;
                         Image rImg = row.GetComponent<Image>();
-                        rImg.sprite = rowSpr;
+                        rImg.sprite = UIKenneySkin.RoundedRectSprite != null ? UIKenneySkin.RoundedRectSprite : rowSpr;
                         rImg.type = Image.Type.Sliced;
-                        rImg.color = DesignSystem.ColorTokens.Surface.Card;
+                        rImg.pixelsPerUnitMultiplier = 1f;
+                        rImg.color = new Color(0.118f, 0.227f, 0.322f, 0.96f); // #1E3A52
+                        Outline rOl = row.AddComponent<Outline>();
+                        rOl.effectColor = new Color(0.357f, 0.537f, 0.659f, 0.50f); // #5B89A8
+                        rOl.effectDistance = new Vector2(1.1f, -1.1f);
                         UIStyleHelper.CreateLabel(row.transform, "Lbl",
-                            $"{r.regionName} Lojistik  •  {vehCount} Araç\n{compDeliveries:N0} Teslimat  •  {NumberFormatter.FormatMoneyCompact(compEarned)}",
-                            13, 17, DesignSystem.ColorTokens.Text.Primary, TextAnchor.MiddleLeft,
-                            new Vector2(0.04f, 0.08f), new Vector2(0.80f, 0.92f), UIFontWeight.Regular);
-                        UIStyleHelper.CreateLabel(row.transform, "Arrow", "GÖR >", 13, 16,
-                            DesignSystem.ColorTokens.Brand.Primary, TextAnchor.MiddleRight,
-                            new Vector2(0.78f, 0.08f), new Vector2(0.96f, 0.92f), UIFontWeight.Regular);
+                            $"{r.regionName} Lojistik  •  {vehCount} Araç",
+                            20, 26, Color.white, TextAnchor.MiddleLeft,
+                            new Vector2(0.04f, 0.06f), new Vector2(0.77f, 0.94f), UIFontWeight.Bold);
+                        UIStyleHelper.CreateLabel(row.transform, "Arrow", "GÖR >", 19, 24,
+                            new Color(0.310f, 0.765f, 0.969f, 1f), TextAnchor.MiddleRight,
+                            new Vector2(0.77f, 0.06f), new Vector2(0.96f, 0.94f), UIFontWeight.Bold);
                         Button b = row.AddComponent<Button>();
                         b.targetGraphic = rImg;
                         b.onClick.AddListener(() =>

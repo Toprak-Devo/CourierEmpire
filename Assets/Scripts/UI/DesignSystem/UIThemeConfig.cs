@@ -68,6 +68,21 @@ namespace CourierEmpire.UI
         public Color disabledText = new Color(0.420f, 0.475f, 0.555f, 1f);
         public Color gemAccent = new Color(0.486f, 0.227f, 0.929f, 1f);       // #7C3AED Elmas Mor
 
+        [Header("Merkezi Koyu Glass Tema Paleti (MainUITheme)")]
+        public Color backdropColor = new Color(0.055f, 0.122f, 0.184f, 1f);      // #0E1F2F
+        public Color backdropTopColor = new Color(0.098f, 0.212f, 0.310f, 1f);   // #19364F
+        public Color glassCardBg = new Color(0.102f, 0.184f, 0.259f, 0.90f);     // #1A2F42 (~%90 alfa)
+        public Color glassBorder = new Color(0.290f, 0.455f, 0.569f, 0.45f);     // #4A7491 (%45 alfa)
+        public Color pillBg = new Color(0.071f, 0.137f, 0.200f, 0.95f);          // #122333
+        public Color primaryGreen = new Color(0.165f, 0.780f, 0.478f, 1f);       // #2AC77A
+        public Color secondaryBlue = new Color(0.169f, 0.612f, 0.949f, 1f);      // #2B9CF2
+        public Color closeRed = new Color(0.910f, 0.298f, 0.298f, 1f);           // #E84C4C
+        public Color goldBadge = new Color(0.965f, 0.725f, 0.231f, 1f);          // #F6B93B
+        public Color lockedCardBg = new Color(0.149f, 0.204f, 0.259f, 0.92f);    // #263442
+        public Color glassTitleText = new Color(1.000f, 1.000f, 1.000f, 1f);     // #FFFFFF
+        public Color glassSubtitleText = new Color(0.624f, 0.706f, 0.780f, 1f);  // #9FB4C7
+        public Color glassValueText = new Color(1.000f, 1.000f, 1.000f, 1f);     // #FFFFFF
+
         [Header("Tipografi Boyutlari (1080x1920 Referans Canvas)")]
         public int sizeH1 = 42;
         public int sizeH2 = 34;

@@ -90,32 +90,73 @@ namespace CourierEmpire.EditorTools
                     updatedCount++;
                 }
 
-                // Avatar cercevesi
+                // Avatar cercevesi (koyu lacivert #14283B + ince parlak cerceve + ortalanmis SV rozeti)
                 Transform avatarFrame = top.Find("ProfileAvatar_Frame");
                 if (avatarFrame != null)
                 {
-                    StyleSliced(avatarFrame.gameObject, roundedSpr, 1f, null);
-                    EnsureShadow(avatarFrame.gameObject, -2f);
+                    StyleSliced(avatarFrame.gameObject, roundedSpr, 1f, new Color(0.078f, 0.157f, 0.231f, 0.98f));
+                    EnsureOutlineColor(avatarFrame.gameObject, new Color(0.376f, 0.757f, 0.898f, 0.68f), new Vector2(1.4f, -1.4f));
+                    EnsureShadow(avatarFrame.gameObject, -3f);
                     Transform lvlBadge = avatarFrame.Find("LevelBadge");
-                    if (lvlBadge != null) StyleSliced(lvlBadge.gameObject, roundedSpr, 1f, null);
+                    if (lvlBadge != null)
+                    {
+                        RectTransform lRt = lvlBadge.GetComponent<RectTransform>();
+                        if (lRt != null)
+                        {
+                            Undo.RecordObject(lRt, "Center LevelBadge");
+                            lRt.anchorMin = new Vector2(0.12f, -0.14f);
+                            lRt.anchorMax = new Vector2(0.88f, 0.24f);
+                            lRt.offsetMin = Vector2.zero;
+                            lRt.offsetMax = Vector2.zero;
+                        }
+                        StyleSliced(lvlBadge.gameObject, pillSpr, 1f, null);
+                    }
                     updatedCount++;
                 }
 
-                // Sirket adi kontrast ve genis alan (sag ust market butonu kaldirildi)
+                // Sirket adi koyu yari saydam kapsul rozet icinde (#0E1F2F, %88 alfa, #4A7491 border)
                 Transform playerNameTr = top.Find("Txt_PlayerName");
                 if (playerNameTr != null)
                 {
+                    Transform namePillTr = top.Find("PlayerName_Pill");
+                    if (namePillTr == null)
+                    {
+                        GameObject npGo = new GameObject("PlayerName_Pill", typeof(RectTransform), typeof(Image));
+                        Undo.RegisterCreatedObjectUndo(npGo, "Create PlayerName_Pill");
+                        npGo.transform.SetParent(top, false);
+                        RectTransform npRt = npGo.GetComponent<RectTransform>();
+                        npRt.anchorMin = new Vector2(0.168f, 0.838f);
+                        npRt.anchorMax = new Vector2(0.600f, 0.962f);
+                        npRt.offsetMin = Vector2.zero;
+                        npRt.offsetMax = Vector2.zero;
+                        Image npImg = npGo.GetComponent<Image>();
+                        npImg.sprite = pillSpr;
+                        npImg.type = Image.Type.Sliced;
+                        npImg.pixelsPerUnitMultiplier = 1f;
+                        npImg.color = new Color(0.055f, 0.122f, 0.184f, 0.88f);
+                        npImg.raycastTarget = false;
+                        EnsureOutlineColor(npGo, new Color(0.290f, 0.455f, 0.569f, 0.65f), new Vector2(1.1f, -1.1f));
+                        EnsureShadow(npGo, -2f);
+                        namePillTr = npGo.transform;
+                    }
+                    playerNameTr.SetParent(namePillTr, false);
                     RectTransform pnRt = playerNameTr.GetComponent<RectTransform>();
                     if (pnRt != null)
                     {
-                        Undo.RecordObject(pnRt, "Widen PlayerName");
-                        pnRt.anchorMin = new Vector2(0.168f, 0.834f);
-                        pnRt.anchorMax = new Vector2(0.975f, 0.964f);
+                        pnRt.anchorMin = new Vector2(0.06f, 0.06f);
+                        pnRt.anchorMax = new Vector2(0.94f, 0.94f);
                         pnRt.offsetMin = Vector2.zero;
                         pnRt.offsetMax = Vector2.zero;
                     }
-                    EnsureOutline(playerNameTr.gameObject, new Color(0.02f, 0.05f, 0.12f, 0.88f));
-                    EnsureShadow(playerNameTr.gameObject, -2f);
+                    Text pTxt = playerNameTr.GetComponent<Text>();
+                    if (pTxt != null)
+                    {
+                        pTxt.color = Color.white;
+                        pTxt.alignment = TextAnchor.MiddleCenter;
+                        pTxt.fontStyle = FontStyle.Bold;
+                        pTxt.resizeTextMinSize = 15;
+                        pTxt.resizeTextMaxSize = 20;
+                    }
                     updatedCount++;
                 }
 

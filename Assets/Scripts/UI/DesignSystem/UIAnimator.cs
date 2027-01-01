@@ -36,16 +36,52 @@ namespace CourierEmpire.UI
             _targetScale = _baseScale;
         }
 
+        private Coroutine _shakeCoroutine;
+
         public void OnPointerDown(PointerEventData eventData)
         {
             if (_button != null && !_button.interactable)
             {
-                Audio.AudioManager.Instance?.PlayCancelOrError();
+                TriggerErrorShake();
                 return;
             }
             CaptureBase();
             _targetScale = _baseScale * 0.94f;
-            Audio.AudioManager.Instance?.PlayUIClick();
+        }
+
+        /// <summary>
+        /// Yetersiz bakiye veya kilitli buton tiklandiginda yatay titreme (~0.20s, ±6px),
+        /// hafif kirmizi parlama ve yumusak hata sesi oynatir.
+        /// </summary>
+        public void TriggerErrorShake(float amplitude = 6f, float duration = 0.20f)
+        {
+            Audio.AudioManager.Instance?.PlayError();
+            if (_shakeCoroutine != null) StopCoroutine(_shakeCoroutine);
+            _shakeCoroutine = StartCoroutine(ErrorShakeRoutine(amplitude, duration));
+        }
+
+        private System.Collections.IEnumerator ErrorShakeRoutine(float amplitude, float duration)
+        {
+            RectTransform rt = transform as RectTransform;
+            Vector2 origPos = rt != null ? rt.anchoredPosition : Vector2.zero;
+            Image img = GetComponent<Image>();
+            Color origCol = img != null ? img.color : Color.white;
+            Color flashCol = new Color(0.95f, 0.30f, 0.30f, origCol.a);
+
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                float norm = Mathf.Clamp01(t / duration);
+                float offsetX = Mathf.Sin(norm * Mathf.PI * 5f) * amplitude * (1f - norm);
+                if (rt != null) rt.anchoredPosition = origPos + new Vector2(offsetX, 0f);
+                if (img != null) img.color = Color.Lerp(flashCol, origCol, norm);
+                yield return null;
+            }
+
+            if (rt != null) rt.anchoredPosition = origPos;
+            if (img != null) img.color = origCol;
+            _shakeCoroutine = null;
         }
 
         public void OnPointerUp(PointerEventData eventData)

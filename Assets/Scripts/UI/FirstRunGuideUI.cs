@@ -89,10 +89,13 @@ namespace CourierEmpire.UI
             GameObject card = new GameObject("Guide_Pill_Card", typeof(RectTransform), typeof(Image));
             card.transform.SetParent(canvasParent, false);
             RectTransform rt = card.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.03f, 0.706f);
-            rt.anchorMax = new Vector2(0.74f, 0.750f);
+            rt.anchorMin = new Vector2(0.03f, 0.712f);
+            rt.anchorMax = new Vector2(0.74f, 0.758f);
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
+
+            SafeAreaFitter safe = card.AddComponent<SafeAreaFitter>();
+            safe.Configure(top: true, bottom: false);
 
             Image bg = card.GetComponent<Image>();
             bg.sprite = pillSpr;

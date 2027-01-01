@@ -118,6 +118,8 @@ namespace CourierEmpire.UI
                     var bar = _animatedBars[i];
                     if (bar.fillRt == null) continue;
                     float cur = _lastBarRatios.TryGetValue(bar.key, out float prev) ? prev : 0f;
+                    // Hedefe ulasmis bar'larda anchor yeniden yazarak Canvas'i dirty etme
+                    if (Mathf.Abs(bar.targetRatio - cur) < 0.001f) continue;
                     float next = Mathf.Lerp(cur, bar.targetRatio, Mathf.Clamp01(udt * 8f));
                     if (Mathf.Abs(bar.targetRatio - next) < 0.002f) next = bar.targetRatio;
                     _lastBarRatios[bar.key] = next;
@@ -194,52 +196,68 @@ namespace CourierEmpire.UI
                 CloseHub();
             });
 
-            Sprite sheetSpr = UIKenneySkin.CardSurface != null ? UIKenneySkin.CardSurface : _cardSprite;
-            Image card = UIStyleHelper.CreatePanel(
-                rootOverlay.transform, "HubCard", DesignSystem.ColorTokens.Background.Main, sheetSpr,
-                new Vector2(0.025f, 0.045f), new Vector2(0.975f, 0.955f), true);
-            card.pixelsPerUnitMultiplier = 1.15f;
-            // Sikisik cerceve kaldirildi — Pampas uzerinde ferah tam genislik gorunum
+            UIThemeConfig theme = UITheme.Current;
+            Sprite pillSpr = UIKenneySkin.PillSprite != null ? UIKenneySkin.PillSprite : _cardSprite;
+            Sprite roundSpr = UIKenneySkin.RoundedRectSprite != null ? UIKenneySkin.RoundedRectSprite : _cardSprite;
 
-            // 1. Modern Koyu Lacivert Baslik
-            ModernUIKit.CreateModernHeader(
+            Image card = UIStyleHelper.CreatePanel(
+                rootOverlay.transform, "HubCard", theme.backdropColor, null,
+                Vector2.zero, Vector2.one, true);
+            card.gameObject.AddComponent<UIThemedElement>().Configure(UIElementThemeRole.BackdropBg, theme, false);
+
+            // 1. Ortak Modern Koyu Petrol Baslik (UIPanelHeader standardi)
+            ModernModalTheme.ApplyUniformShell(
                 card.transform,
                 "ŞİRKET",
                 "Operasyon • Sözleşme • Hedefler",
                 "company",
                 _closeSprite,
-                () => { AudioManager.Instance?.PlayClick(); CloseHub(); },
-                new Vector2(0.02f, 0.895f), new Vector2(0.98f, 0.985f));
+                () => { AudioManager.Instance?.PlayClick(); CloseHub(); });
 
             // 2. 3 KPI StatCard (Itibar, Memnuniyet, Yakit Fiyati)
             _statReputation = ModernUIKit.CreateStatCard(
                 card.transform, "Stat_Rep", "İTİBAR", "%60", "star",
-                ModernPalette.AmberGold,
-                new Vector2(0.02f, 0.812f), new Vector2(0.330f, 0.884f));
+                theme.goldBadge,
+                new Vector2(0.025f, 0.812f), new Vector2(0.332f, 0.880f));
 
             _statSatisfaction = ModernUIKit.CreateStatCard(
                 card.transform, "Stat_Sat", "MEMNUNİYET", "%68", "medal",
-                ModernPalette.RepairGreen,
-                new Vector2(0.345f, 0.812f), new Vector2(0.655f, 0.884f));
+                theme.primaryGreen,
+                new Vector2(0.347f, 0.812f), new Vector2(0.653f, 0.880f));
 
             _statFuelPrice = ModernUIKit.CreateStatCard(
                 card.transform, "Stat_Fuel", "YAKIT", "₺38/L", "fast",
-                ModernPalette.UpgradeBlue,
-                new Vector2(0.670f, 0.812f), new Vector2(0.98f, 0.884f));
+                theme.secondaryBlue,
+                new Vector2(0.668f, 0.812f), new Vector2(0.975f, 0.880f));
 
-            // 3. 4 Sekme Butonu
-            float tabW = 0.96f / TabTitles.Length;
+            // Ust 3 KPI kartini koyu PillBg (#122333) + ince border (#4A7491) + beyaz deger ile temala
+            StyleDarkKpiCard(card.transform.Find("Stat_Rep"), theme);
+            StyleDarkKpiCard(card.transform.Find("Stat_Sat"), theme);
+            StyleDarkKpiCard(card.transform.Find("Stat_Fuel"), theme);
+
+            // 3. Yuvarlatilmis Pill Sekme Butonlari
+            float tabW = 0.95f / TabTitles.Length;
             for (int i = 0; i < TabTitles.Length; i++)
             {
                 int idx = i;
-                float xMin = 0.02f + i * tabW + 0.005f;
-                float xMax = 0.02f + (i + 1) * tabW - 0.005f;
+                float xMin = 0.025f + i * tabW + 0.006f;
+                float xMax = 0.025f + (i + 1) * tabW - 0.006f;
                 _tabButtons[i] = ModernUIKit.CreateModernButton(
                     card.transform, $"Tab_{i}", TabTitles[i],
                     ModernButtonVariant.Secondary,
-                    new Vector2(xMin, 0.742f), new Vector2(xMax, 0.802f),
+                    new Vector2(xMin, 0.742f), new Vector2(xMax, 0.800f),
                     out _tabLabels[i], null, true, 14, 19);
                 _tabBgs[i] = _tabButtons[i].GetComponent<Image>();
+                if (_tabBgs[i] != null)
+                {
+                    _tabBgs[i].sprite = pillSpr;
+                    _tabBgs[i].type = Image.Type.Sliced;
+                    _tabBgs[i].pixelsPerUnitMultiplier = 1f;
+                }
+                Outline tOut = _tabButtons[i].GetComponent<Outline>();
+                if (tOut == null) tOut = _tabButtons[i].gameObject.AddComponent<Outline>();
+                tOut.effectColor = theme.glassBorder;
+                tOut.effectDistance = new Vector2(1f, -1f);
                 _tabButtons[i].onClick.AddListener(() =>
                 {
                     AudioManager.Instance?.PlayClick();
@@ -248,12 +266,38 @@ namespace CourierEmpire.UI
                 });
             }
 
-            // 3b. Kurumsal Ilanlar (B2B) — 2. El Ticaret artik alt menude
+            // 3b. Kurumsal Ilanlar (B2B) — ikon yazinin hemen solunda ortali (HorizontalLayoutGroup)
             Button btnCorporate = ModernUIKit.CreateModernButton(
                 card.transform, "Btn_Company_Corporate", "KURUMSAL İLANLAR",
                 ModernButtonVariant.Upgrade,
-                new Vector2(0.02f, 0.676f), new Vector2(0.98f, 0.732f),
-                out _, "company", true, 13, 18);
+                new Vector2(0.025f, 0.674f), new Vector2(0.975f, 0.730f),
+                out Text corpLbl, "company", true, 14, 19);
+            Image corpImg = btnCorporate.GetComponent<Image>();
+            if (corpImg != null)
+            {
+                corpImg.sprite = roundSpr;
+                corpImg.type = Image.Type.Sliced;
+                corpImg.pixelsPerUnitMultiplier = 1f;
+                corpImg.color = new Color(0.118f, 0.227f, 0.322f, 0.96f); // #1E3A52
+            }
+            Outline corpOut = btnCorporate.GetComponent<Outline>();
+            if (corpOut == null) corpOut = btnCorporate.gameObject.AddComponent<Outline>();
+            corpOut.effectColor = theme.glassBorder;
+            corpOut.effectDistance = new Vector2(1.2f, -1.2f);
+            if (corpLbl != null) corpLbl.color = Color.white;
+            // Ikonu metnin hemen soluna ortala
+            Transform corpIco = btnCorporate.transform.Find("BtnIcon");
+            if (corpIco != null)
+            {
+                UIStyleHelper.SetAnchors(corpIco.GetComponent<RectTransform>(), new Vector2(0.31f, 0.22f), new Vector2(0.365f, 0.78f));
+                Image ci = corpIco.GetComponent<Image>();
+                if (ci != null) ci.preserveAspect = true;
+            }
+            if (corpLbl != null)
+            {
+                UIStyleHelper.SetAnchors(corpLbl.rectTransform, new Vector2(0.375f, 0.08f), new Vector2(0.73f, 0.92f));
+                corpLbl.alignment = TextAnchor.MiddleLeft;
+            }
             btnCorporate.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
@@ -298,11 +342,16 @@ namespace CourierEmpire.UI
                 }
             }
 
+            UIThemeConfig theme = UITheme.Current;
             for (int i = 0; i < _tabButtons.Length; i++)
             {
                 bool active = i == _activeTab;
-                if (_tabBgs[i] != null) _tabBgs[i].color = active ? ModernPalette.PrimaryTeal : ModernPalette.CardWhite;
-                if (_tabLabels[i] != null) _tabLabels[i].color = active ? Color.white : ModernPalette.TextInk;
+                if (_tabBgs[i] != null) _tabBgs[i].color = active ? theme.secondaryBlue : theme.pillBg;
+                if (_tabLabels[i] != null)
+                {
+                    _tabLabels[i].color = active ? Color.white : new Color(0.847f, 0.902f, 0.949f, 1f); // #D8E6F2
+                    _tabLabels[i].fontStyle = active ? FontStyle.Bold : FontStyle.Normal;
+                }
             }
 
             ClearDynamicItems();
@@ -315,13 +364,124 @@ namespace CourierEmpire.UI
                 case 2: y = BuildGoalsTab(y); break;
             }
 
+            EnforceDarkCardContrast(_scrollContent, theme);
+
             if (_scrollContent != null)
                 _scrollContent.sizeDelta = new Vector2(0f, Mathf.Max(300f, Mathf.Abs(y) + 22f));
         }
 
+        private static void StyleDarkKpiCard(Transform kpiTr, UIThemeConfig theme)
+        {
+            if (kpiTr == null || theme == null) return;
+            Image bg = kpiTr.GetComponent<Image>();
+            if (bg != null)
+            {
+                bg.sprite = UIKenneySkin.RoundedRectSprite != null ? UIKenneySkin.RoundedRectSprite : bg.sprite;
+                bg.type = Image.Type.Sliced;
+                bg.pixelsPerUnitMultiplier = 1f;
+                bg.color = theme.pillBg; // #122333
+                bg.raycastTarget = false;
+            }
+            Outline ol = kpiTr.GetComponent<Outline>();
+            if (ol == null) ol = kpiTr.gameObject.AddComponent<Outline>();
+            ol.effectColor = theme.glassBorder; // #4A7491
+            ol.effectDistance = new Vector2(1.1f, -1.1f);
+
+            Text[] txts = kpiTr.GetComponentsInChildren<Text>(true);
+            for (int i = 0; i < txts.Length; i++)
+            {
+                string n = txts[i].gameObject.name.ToLowerInvariant();
+                if (n.Contains("val") || n.Contains("num"))
+                {
+                    txts[i].color = Color.white;
+                    txts[i].fontStyle = FontStyle.Bold;
+                }
+                else
+                {
+                    txts[i].color = theme.glassSubtitleText; // #9FB4C7
+                }
+            }
+        }
+
+        /// <summary>
+        /// Koyu lacivert kartlar (#1A2F42) uzerinde kalan koyu gri/siyah yazilari ve pasif
+        /// buton arka planlarini yuksek kontrastli beyaz (#FFFFFF) ve acik gri-mavi (#BFD4E6) yapar.
+        /// </summary>
+        private static void EnforceDarkCardContrast(Transform container, UIThemeConfig theme)
+        {
+            if (container == null || theme == null) return;
+
+            Color subLight = new Color(0.749f, 0.831f, 0.902f, 1f); // #BFD4E6
+            Color disabledTxt = new Color(0.847f, 0.902f, 0.949f, 1f); // #D8E6F2
+
+            // Pasif/koyu ya da soluk beyaz butonlari #263442 + #D8E6F2 yap
+            Button[] btns = container.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < btns.Length; i++)
+            {
+                Button b = btns[i];
+                if (b == null) continue;
+                Image bImg = b.GetComponent<Image>();
+                if (bImg != null)
+                {
+                    Color c = bImg.color;
+                    float lum = (c.r + c.g + c.b) / 3f;
+                    bool isNeutralGray = Mathf.Abs(c.r - c.g) < 0.08f && Mathf.Abs(c.g - c.b) < 0.08f;
+                    if (!b.interactable || (isNeutralGray && lum > 0.55f))
+                    {
+                        bImg.color = theme.lockedCardBg; // #263442
+                        Text[] bTxts = b.GetComponentsInChildren<Text>(true);
+                        for (int j = 0; j < bTxts.Length; j++)
+                            bTxts[j].color = disabledTxt;
+                    }
+                    else
+                    {
+                        Text[] bTxts = b.GetComponentsInChildren<Text>(true);
+                        for (int j = 0; j < bTxts.Length; j++)
+                        {
+                            float tl = (bTxts[j].color.r + bTxts[j].color.g + bTxts[j].color.b) / 3f;
+                            if (tl < 0.55f) bTxts[j].color = Color.white;
+                        }
+                    }
+                }
+            }
+
+            // Kart icindeki kalan koyu metinleri yuksek kontrasta cevir
+            Text[] texts = container.GetComponentsInChildren<Text>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                Text t = texts[i];
+                if (t == null) continue;
+                Color c = t.color;
+                float lum = (c.r + c.g + c.b) / 3f;
+                if (lum < 0.55f)
+                {
+                    string n = t.gameObject.name.ToLowerInvariant();
+                    bool isTitle = n.Contains("title") || n.Contains("name") || n.Contains("header") || t.fontStyle == FontStyle.Bold;
+                    t.color = isTitle ? Color.white : subLight;
+                }
+                t.raycastTarget = false;
+            }
+        }
+
         private GameObject AddCard(float yTop, float height, Color bgColor)
         {
-            GameObject card = ModernUIKit.CreateModernCard(_scrollContent, $"HubCard_{_dynamicObjects.Count}", yTop, height, bgColor);
+            UIThemeConfig theme = UITheme.Current;
+            // Eski acik gri/beyaz kart renklerini koyu glass CardBg (#1A2F42) ile degistir
+            float lum = (bgColor.r + bgColor.g + bgColor.b) / 3f;
+            Color finalBg = lum > 0.65f ? theme.glassCardBg : bgColor;
+            GameObject card = ModernUIKit.CreateModernCard(_scrollContent, $"HubCard_{_dynamicObjects.Count}", yTop, height, finalBg);
+            Image cImg = card.GetComponent<Image>();
+            if (cImg != null)
+            {
+                cImg.sprite = UIKenneySkin.RoundedRectSprite != null ? UIKenneySkin.RoundedRectSprite : cImg.sprite;
+                cImg.type = Image.Type.Sliced;
+                cImg.pixelsPerUnitMultiplier = 1f;
+                cImg.raycastTarget = false;
+            }
+            Outline ol = card.GetComponent<Outline>();
+            if (ol == null) ol = card.AddComponent<Outline>();
+            ol.effectColor = theme.glassBorder;
+            ol.effectDistance = new Vector2(1.1f, -1.1f);
             _dynamicObjects.Add(card);
             return card;
         }
@@ -338,13 +498,13 @@ namespace CourierEmpire.UI
             rt.sizeDelta = new Vector2(0f, 46f);
 
             UIStyleHelper.CreatePanel(
-                go.transform, "Accent", ModernPalette.PrimaryTeal, UIKenneySkin.ButtonFlat,
+                go.transform, "Accent", UITheme.Current.secondaryBlue, UIKenneySkin.PillSprite,
                 new Vector2(0f, 0.18f), new Vector2(0.014f, 0.82f), false);
 
             UIStyleHelper.CreateLabel(
                 go.transform, "Txt", title,
-                18, 23, DesignSystem.ColorTokens.Text.Primary,
-                TextAnchor.MiddleLeft, new Vector2(0.032f, 0.04f), new Vector2(0.98f, 0.96f));
+                18, 23, new Color(0.847f, 0.910f, 0.961f, 1f),
+                TextAnchor.MiddleLeft, new Vector2(0.032f, 0.04f), new Vector2(0.98f, 0.96f), UIFontWeight.Bold);
 
             _dynamicObjects.Add(go);
             return yTop - 52f;
@@ -385,7 +545,30 @@ namespace CourierEmpire.UI
                 float satStart = _lastBarRatios.TryGetValue(satKey, out float prevS) ? prevS : satTarget;
                 var bar = ModernUIKit.CreateModernProgressBar(
                     satCard.transform, "SatBar", satStart, barCol,
-                    new Vector2(0.03f, 0.12f), new Vector2(0.80f, 0.34f));
+                    new Vector2(0.03f, 0.14f), new Vector2(0.80f, 0.29f));
+                Transform satBarTr = satCard.transform.Find("SatBar");
+                if (satBarTr != null)
+                {
+                    Image trackImg = satBarTr.GetComponent<Image>();
+                    if (trackImg != null)
+                    {
+                        trackImg.sprite = UIKenneySkin.PillSprite;
+                        trackImg.type = Image.Type.Sliced;
+                        trackImg.pixelsPerUnitMultiplier = 1f;
+                        trackImg.color = new Color(0.071f, 0.137f, 0.200f, 0.96f); // #122333
+                    }
+                }
+                if (bar.FillRect != null)
+                {
+                    Image fillImg = bar.FillRect.GetComponent<Image>();
+                    if (fillImg != null)
+                    {
+                        fillImg.sprite = UIKenneySkin.PillSprite;
+                        fillImg.type = Image.Type.Sliced;
+                        fillImg.pixelsPerUnitMultiplier = 1f;
+                        fillImg.color = barCol;
+                    }
+                }
                 _animatedBars.Add(new AnimatedBarEntry { key = satKey, fillRt = bar.FillRect, targetRatio = satTarget, anchorFromRight = false });
 
                 UIStyleHelper.CreateLabel(
@@ -403,34 +586,67 @@ namespace CourierEmpire.UI
                 for (int i = 0; i < comm.UrgentOffers.Count; i++)
                 {
                     var u = comm.UrgentOffers[i];
-                    GameObject card = AddCard(y, 178f, ModernPalette.CardWarm);
+                    GameObject card = AddCard(y, 178f, new Color(0.118f, 0.173f, 0.227f, 0.98f)); // #1E2C3A
+                    Outline uOut = card.GetComponent<Outline>();
+                    if (uOut == null) uOut = card.AddComponent<Outline>();
+                    uOut.effectColor = new Color(0.961f, 0.620f, 0.043f, 0.65f); // #F59E0B %65 alfa
+                    uOut.effectDistance = new Vector2(1.4f, -1.4f);
+
+                    // Sol kenar ince dikey kehribar vurgu cizgisi
+                    UIStyleHelper.CreatePanel(
+                        card.transform, "UrgentLeftBar", new Color(0.961f, 0.620f, 0.043f, 1f), UIKenneySkin.PillSprite,
+                        new Vector2(0.008f, 0.14f), new Vector2(0.018f, 0.86f), false);
 
                     UIStyleHelper.CreateLabel(
                         card.transform, "Title", $"ACİL • {u.clientName}",
-                        20, 25, ModernPalette.DangerRed,
-                        TextAnchor.MiddleLeft, new Vector2(0.03f, 0.68f), new Vector2(0.66f, 0.94f));
+                        20, 25, new Color(0.984f, 0.749f, 0.141f, 1f), // #FBBF24 Bold
+                        TextAnchor.MiddleLeft, new Vector2(0.035f, 0.68f), new Vector2(0.66f, 0.94f), UIFontWeight.Bold);
 
-                    ModernUIKit.CreateCountdownBadge(
-                        card.transform, "OfferCountdown", u.remainingSeconds,
-                        new Vector2(0.68f, 0.69f), new Vector2(0.97f, 0.93f));
-
+                    // Geri sayim hapi: son 10 saniyede #EF4444 kirmizi, ustunde #D97706 kehribar
+                    Color cdColor = u.remainingSeconds <= 10f
+                        ? new Color(0.937f, 0.267f, 0.267f, 1f)  // #EF4444
+                        : new Color(0.851f, 0.467f, 0.024f, 1f); // #D97706
+                    Image cdPill = UIStyleHelper.CreatePanel(
+                        card.transform, "OfferCountdown", cdColor, UIKenneySkin.PillSprite,
+                        new Vector2(0.68f, 0.69f), new Vector2(0.97f, 0.93f), false);
+                    cdPill.type = Image.Type.Sliced;
                     UIStyleHelper.CreateLabel(
-                        card.transform, "Reward", $"Ödül: +₺{u.reward:N0}  •  Teslimat Limiti: {u.timeLimitSeconds:0} sn",
-                        16, 20, ModernPalette.TextInk,
-                        TextAnchor.MiddleLeft, new Vector2(0.03f, 0.38f), new Vector2(0.64f, 0.64f));
+                        cdPill.transform, "Txt", $"{Mathf.Max(0, Mathf.CeilToInt(u.remainingSeconds))} sn",
+                        14, 18, Color.white, TextAnchor.MiddleCenter,
+                        Vector2.zero, Vector2.one, UIFontWeight.Bold);
+
+                    Text rewLbl = UIStyleHelper.CreateLabel(
+                        card.transform, "Reward",
+                        $"Ödül: <color=#34D399>+₺{u.reward:N0}</color>  •  Teslimat Limiti: {u.timeLimitSeconds:0} sn",
+                        16, 20, Color.white,
+                        TextAnchor.MiddleLeft, new Vector2(0.035f, 0.38f), new Vector2(0.64f, 0.64f), UIFontWeight.SemiBold);
+                    rewLbl.supportRichText = true;
 
                     UIStyleHelper.CreateLabel(
                         card.transform, "Sub",
                         u.isAccepted ? "Kuryeye atandı! Yolda tamamlanıyor." : "Süre dolmadan kabul ederek ekstra gelir kazan.",
-                        14, 18, ModernPalette.TextMuted,
-                        TextAnchor.MiddleLeft, new Vector2(0.03f, 0.10f), new Vector2(0.64f, 0.36f));
+                        14, 18, new Color(0.749f, 0.831f, 0.902f, 1f), // #BFD4E6
+                        TextAnchor.MiddleLeft, new Vector2(0.035f, 0.10f), new Vector2(0.64f, 0.36f), UIFontWeight.Regular);
 
                     string offerId = u.offerId;
                     Button btn = ModernUIKit.CreateModernButton(
                         card.transform, "BtnAccept", u.isAccepted ? "SIRADA" : "KABUL ET",
-                        u.isAccepted ? ModernButtonVariant.Repair : ModernButtonVariant.Primary,
+                        u.isAccepted ? ModernButtonVariant.Secondary : ModernButtonVariant.Upgrade,
                         new Vector2(0.66f, 0.12f), new Vector2(0.97f, 0.56f),
-                        out _, u.isAccepted ? "check" : "fast", !u.isAccepted, 15, 20);
+                        out Text acceptLbl, u.isAccepted ? "check" : "fast", !u.isAccepted, 15, 20);
+                    Image accImg = btn.GetComponent<Image>();
+                    if (accImg != null)
+                    {
+                        accImg.sprite = UIKenneySkin.PillSprite;
+                        accImg.type = Image.Type.Sliced;
+                        accImg.pixelsPerUnitMultiplier = 1f;
+                        if (!u.isAccepted) accImg.color = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981
+                    }
+                    if (acceptLbl != null)
+                    {
+                        acceptLbl.color = Color.white;
+                        acceptLbl.fontStyle = FontStyle.Bold;
+                    }
                     btn.onClick.AddListener(() =>
                     {
                         AudioManager.Instance?.PlayClick();
@@ -460,9 +676,13 @@ namespace CourierEmpire.UI
             GameObject refuelAllCard = AddCard(y, 132f, ModernPalette.CardMint);
             float fuelPrice = sim != null ? sim.GetEffectiveFuelPricePerLitre(out _) : CompanySimulationManager.BASE_FUEL_PRICE;
             UIStyleHelper.CreateLabel(
-                refuelAllCard.transform, "Info", $"İstasyon Litre Fiyatı: ₺{fuelPrice:0}\nTüm filonun yakıt depolarını tek tıkla doldur.",
-                16, 20, ModernPalette.TextInk,
-                TextAnchor.MiddleLeft, new Vector2(0.03f, 0.10f), new Vector2(0.60f, 0.90f));
+                refuelAllCard.transform, "InfoTitle", $"İstasyon Litre Fiyatı: ₺{fuelPrice:0}",
+                16, 20, Color.white,
+                TextAnchor.MiddleLeft, new Vector2(0.03f, 0.50f), new Vector2(0.60f, 0.90f), UIFontWeight.Bold);
+            UIStyleHelper.CreateLabel(
+                refuelAllCard.transform, "InfoSub", "Tüm filonun yakıt depolarını tek tıkla doldur.",
+                13, 17, new Color(0.749f, 0.831f, 0.902f, 1f),
+                TextAnchor.MiddleLeft, new Vector2(0.03f, 0.12f), new Vector2(0.60f, 0.52f), UIFontWeight.Regular);
             Button btnAllFuel = ModernUIKit.CreateModernButton(
                 refuelAllCard.transform, "BtnRefuelAll", "TÜMÜNÜ DOLDUR",
                 ModernButtonVariant.Primary,

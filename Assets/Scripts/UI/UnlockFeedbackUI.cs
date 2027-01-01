@@ -30,9 +30,13 @@ namespace CourierEmpire.UI
         private UnlockLockedPopupUI _popup;
 
         private GameObject _goalPill;
+        private RectTransform _goalPillRt;
         private Text _txtGoalHeader;
         private Text _txtGoalProgress;
         private ModernProgressBarHandle _goalBar;
+        private GameObject _goalBadgeGo;
+        private Text _txtCollapseArrow;
+        private bool _isGoalCollapsed;
         private CompiledUnlockEntry _currentGoal;
 
         private bool _homeVisible = true;
@@ -348,15 +352,20 @@ namespace CourierEmpire.UI
 
         private void BuildNextGoalPill()
         {
-            Sprite cardSpr = UIKenneySkin.ButtonFlat != null ? UIKenneySkin.ButtonFlat : UIKenneySkin.CardSurface;
-            // Yuksek opaklikli kart, ince parlak border ve hafif drop shadow (yolla karismasin)
+            Sprite cardSpr = UIKenneySkin.RoundedRectSprite != null ? UIKenneySkin.RoundedRectSprite : UIKenneySkin.ButtonFlat;
+            // Ust HUD'un (0.825-1.000) hemen altinda, SafeArea uyumlu konum
             Image pill = UIStyleHelper.CreatePanel(
                 transform, "Next_Unlock_Goal_Pill", new Color(0.055f, 0.105f, 0.185f, 0.96f), cardSpr,
-                new Vector2(0.03f, 0.758f), new Vector2(0.625f, 0.812f), true);
-            pill.pixelsPerUnitMultiplier = 1.35f;
+                new Vector2(0.03f, 0.770f), new Vector2(0.680f, 0.818f), true);
+            pill.type = Image.Type.Sliced;
+            pill.pixelsPerUnitMultiplier = 1f;
+            _goalPillRt = pill.rectTransform;
+
+            SafeAreaFitter safe = pill.gameObject.AddComponent<SafeAreaFitter>();
+            safe.Configure(top: true, bottom: false);
 
             Outline pillOut = pill.gameObject.AddComponent<Outline>();
-            pillOut.effectColor = new Color(0.376f, 0.757f, 0.898f, 0.42f); // #60C1E5 yumusak parlak cerceve
+            pillOut.effectColor = new Color(0.376f, 0.757f, 0.898f, 0.48f); // #60C1E5 yumusak parlak cerceve
             pillOut.effectDistance = new Vector2(1.25f, -1.25f);
 
             Shadow pillSh = pill.gameObject.AddComponent<Shadow>();
@@ -369,6 +378,11 @@ namespace CourierEmpire.UI
             btn.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
+                if (_isGoalCollapsed)
+                {
+                    SetGoalCollapsed(false);
+                    return;
+                }
                 if (_hasDynamicGoal && _dynamicGoalAction != null)
                 {
                     _dynamicGoalAction.Invoke();
@@ -377,31 +391,84 @@ namespace CourierEmpire.UI
                 if (_currentGoal != null) _popup?.Show(_currentGoal);
             });
 
-            // Hedef / yildiz rozeti (placeholder "?" yerine temiz hedef ikonu)
+            // Hedef / yildiz rozeti
             Image badge = UIStyleHelper.CreatePanel(
-                pill.transform, "GoalIconBadge", new Color(0.129f, 0.588f, 0.953f, 1f), UIKenneySkin.ButtonFlat,
-                new Vector2(0.025f, 0.14f), new Vector2(0.145f, 0.86f), false);
-            badge.pixelsPerUnitMultiplier = 2.0f;
+                pill.transform, "GoalIconBadge", new Color(0.129f, 0.588f, 0.953f, 1f), UIKenneySkin.PillSprite,
+                new Vector2(0.025f, 0.14f), new Vector2(0.135f, 0.86f), false);
+            badge.type = Image.Type.Sliced;
             UIKenneyIcons.PlaceIcon(
                 badge.transform, "star", Color.white,
                 new Vector2(0.18f, 0.18f), new Vector2(0.82f, 0.82f), "GoalIco");
+            _goalBadgeGo = badge.gameObject;
 
             _txtGoalHeader = UIStyleHelper.CreateLabel(
                 pill.transform, "Header", UnlockLocalization.Get("ui.next_goal"),
                 11, 14, new Color(0.65f, 0.84f, 0.98f, 1f), TextAnchor.MiddleLeft,
-                new Vector2(0.17f, 0.56f), new Vector2(0.96f, 0.92f), UIFontWeight.Bold);
+                new Vector2(0.155f, 0.56f), new Vector2(0.855f, 0.92f), UIFontWeight.Bold);
 
             _txtGoalProgress = UIStyleHelper.CreateLabel(
                 pill.transform, "Progress", string.Empty,
                 12, 16, Color.white, TextAnchor.MiddleLeft,
-                new Vector2(0.17f, 0.27f), new Vector2(0.96f, 0.60f), UIFontWeight.SemiBold);
+                new Vector2(0.155f, 0.27f), new Vector2(0.855f, 0.60f), UIFontWeight.SemiBold);
 
             _goalBar = ModernUIKit.CreateModernProgressBar(
                 pill.transform, "GoalBar", 0f, new Color(0.376f, 0.757f, 0.898f, 1f),
-                new Vector2(0.17f, 0.08f), new Vector2(0.955f, 0.23f), false);
+                new Vector2(0.155f, 0.08f), new Vector2(0.855f, 0.23f), false);
+
+            // Gizlenebilir / daraltilabilir ok butonu (▲ / ▼)
+            Image toggleBg = UIStyleHelper.CreatePanel(
+                pill.transform, "Btn_ToggleCollapse", new Color(0.14f, 0.24f, 0.36f, 0.92f), UIKenneySkin.PillSprite,
+                new Vector2(0.875f, 0.20f), new Vector2(0.975f, 0.80f), true);
+            toggleBg.type = Image.Type.Sliced;
+            _txtCollapseArrow = UIStyleHelper.CreateLabel(
+                toggleBg.transform, "Arrow", "▲",
+                12, 16, new Color(0.85f, 0.94f, 1f, 1f), TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, UIFontWeight.Bold);
+            Button toggleBtn = toggleBg.gameObject.AddComponent<Button>();
+            toggleBtn.targetGraphic = toggleBg;
+            toggleBtn.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                SetGoalCollapsed(!_isGoalCollapsed);
+            });
 
             _goalPill = pill.gameObject;
             _goalPill.SetActive(false);
+        }
+
+        private void SetGoalCollapsed(bool collapsed)
+        {
+            _isGoalCollapsed = collapsed;
+            if (_goalPillRt != null)
+            {
+                _goalPillRt.anchorMin = new Vector2(0.03f, 0.770f);
+                _goalPillRt.anchorMax = new Vector2(collapsed ? 0.165f : 0.680f, 0.818f);
+                _goalPillRt.offsetMin = Vector2.zero;
+                _goalPillRt.offsetMax = Vector2.zero;
+            }
+            if (_txtGoalHeader != null) _txtGoalHeader.gameObject.SetActive(!collapsed);
+            if (_txtGoalProgress != null) _txtGoalProgress.gameObject.SetActive(!collapsed);
+            if (_goalBar.FillRect != null && _goalBar.FillRect.parent != null && _goalBar.FillRect.parent.parent != null)
+                _goalBar.FillRect.parent.parent.gameObject.SetActive(!collapsed);
+            if (_goalBadgeGo != null)
+            {
+                RectTransform bRt = _goalBadgeGo.GetComponent<RectTransform>();
+                if (bRt != null)
+                {
+                    bRt.anchorMin = new Vector2(collapsed ? 0.08f : 0.025f, 0.14f);
+                    bRt.anchorMax = new Vector2(collapsed ? 0.48f : 0.135f, 0.86f);
+                }
+            }
+            if (_txtCollapseArrow != null)
+            {
+                _txtCollapseArrow.text = collapsed ? "▼" : "▲";
+                RectTransform tRt = _txtCollapseArrow.transform.parent.GetComponent<RectTransform>();
+                if (tRt != null)
+                {
+                    tRt.anchorMin = new Vector2(collapsed ? 0.54f : 0.875f, 0.20f);
+                    tRt.anchorMax = new Vector2(collapsed ? 0.94f : 0.975f, 0.80f);
+                }
+            }
         }
     }
 }

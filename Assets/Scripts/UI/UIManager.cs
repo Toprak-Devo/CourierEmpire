@@ -623,13 +623,24 @@ namespace CourierEmpire.UI
         {
             if (_toastBannerRoot != null) return;
 
+            Sprite pillSpr = UIKenneySkin.PillSprite != null ? UIKenneySkin.PillSprite : _sharedCardSprite;
             Image card = UIStyleHelper.CreatePanel(
-                transform, "Toast_Notification_Banner", UIPalette.Danger, _sharedCardSprite,
-                new Vector2(0.10f, 0.785f), new Vector2(0.90f, 0.855f), false);
+                transform, "Toast_Notification_Banner", UIPalette.Danger, pillSpr,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), false);
+            card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            card.rectTransform.anchoredPosition = Vector2.zero;
+            card.rectTransform.sizeDelta = new Vector2(420f, 84f);
+            card.type = Image.Type.Sliced;
+            card.pixelsPerUnitMultiplier = 1f;
+
+            Outline toastOut = card.gameObject.AddComponent<Outline>();
+            toastOut.effectColor = new Color(1f, 1f, 1f, 0.45f);
+            toastOut.effectDistance = new Vector2(1.2f, -1.2f);
+            ModernUIKit.AddSoftShadow(card.gameObject, -4f);
 
             Canvas c = card.gameObject.AddComponent<Canvas>();
             c.overrideSorting = true;
-            c.sortingOrder = 75;
+            c.sortingOrder = 120;
 
             _toastCanvasGroup = card.gameObject.AddComponent<CanvasGroup>();
             _toastCanvasGroup.blocksRaycasts = false;
@@ -639,7 +650,11 @@ namespace CourierEmpire.UI
             _toastBannerText = UIStyleHelper.CreateLabel(
                 card.transform, "ToastText", "", UITypography.CardTitleMin, UITypography.CardTitleMax,
                 Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.92f));
+                new Vector2(0f, 0f), new Vector2(1f, 1f), UIFontWeight.Bold);
+            _toastBannerText.rectTransform.offsetMin = new Vector2(36f, 10f);
+            _toastBannerText.rectTransform.offsetMax = new Vector2(-36f, -10f);
+            _toastBannerText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _toastBannerText.verticalOverflow = VerticalWrapMode.Overflow;
 
             _toastBannerRoot = card.gameObject;
             _toastBannerRoot.SetActive(false);
@@ -668,7 +683,19 @@ namespace CourierEmpire.UI
             if (_toastBannerBg != null)
                 _toastBannerBg.color = bgColor;
             if (_toastBannerText != null)
+            {
                 _toastBannerText.text = message;
+                // Genisligi uyari metnine gore siki ve dengeli ayarla
+                RectTransform cardRt = _toastBannerRoot.GetComponent<RectTransform>();
+                if (cardRt != null)
+                {
+                    float prefW = _toastBannerText.preferredWidth;
+                    float targetW = Mathf.Clamp(prefW + 84f, 240f, 940f);
+                    float maxTextW = targetW - 72f;
+                    float prefH = prefW > maxTextW ? 116f : 82f;
+                    cardRt.sizeDelta = new Vector2(targetW, prefH);
+                }
+            }
 
             _toastBannerRoot.transform.SetAsLastSibling();
             _toastBannerRoot.SetActive(true);
@@ -680,33 +707,50 @@ namespace CourierEmpire.UI
         private IEnumerator ToastRoutine(float holdSeconds)
         {
             RectTransform rt = _toastBannerRoot.GetComponent<RectTransform>();
+            if (rt != null) rt.anchoredPosition = new Vector2(0f, -24f);
+
             float t = 0f;
-            const float inDur = 0.16f;
+            const float inDur = 0.18f;
             while (t < inDur)
             {
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / inDur);
                 float ease = 1f - Mathf.Pow(1f - k, 3f);
                 if (_toastCanvasGroup != null) _toastCanvasGroup.alpha = ease;
-                if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(0.88f, 1f, ease);
+                if (rt != null)
+                {
+                    rt.localScale = Vector3.one * Mathf.Lerp(0.90f, 1f, ease);
+                    rt.anchoredPosition = new Vector2(0f, Mathf.Lerp(-24f, 0f, ease));
+                }
                 yield return null;
             }
             if (_toastCanvasGroup != null) _toastCanvasGroup.alpha = 1f;
-            if (rt != null) rt.localScale = Vector3.one;
+            if (rt != null)
+            {
+                rt.localScale = Vector3.one;
+                rt.anchoredPosition = Vector2.zero;
+            }
 
             yield return new WaitForSecondsRealtime(holdSeconds);
 
+            // Yukariya dogru kayarak solma efekti
             t = 0f;
-            const float outDur = 0.22f;
+            const float outDur = 0.38f;
             while (t < outDur)
             {
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / outDur);
+                float easeIn = k * k;
                 if (_toastCanvasGroup != null) _toastCanvasGroup.alpha = 1f - k;
-                if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(1f, 0.94f, k);
+                if (rt != null)
+                {
+                    rt.localScale = Vector3.one * Mathf.Lerp(1f, 0.96f, k);
+                    rt.anchoredPosition = new Vector2(0f, Mathf.Lerp(0f, 120f, easeIn));
+                }
                 yield return null;
             }
 
+            if (rt != null) rt.anchoredPosition = Vector2.zero;
             if (_toastBannerRoot != null) _toastBannerRoot.SetActive(false);
             _toastCoroutine = null;
         }
@@ -1269,36 +1313,16 @@ namespace CourierEmpire.UI
 
             Transform root = panelVehicles.transform;
             ModernModalTheme.ApplyUniformShell(
-                root, "ARAÇ FİLOSU", "Filo & Lojistik Şirketleri", "fast", closeIconSprite,
+                root, "ARAÇLAR", "Filo & Yükseltme", "fast", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
-            // Arac Satin Al ekrani ile birebir ayni temiz acik zemin ve lacivert ust baslik
-            Image panelBg = root.GetComponent<Image>();
-            if (panelBg != null)
-            {
-                panelBg.sprite = null;
-                panelBg.type = Image.Type.Simple;
-                panelBg.color = new Color(0.922f, 0.941f, 0.961f, 1f); // #EBF0F5
-            }
+            ApplyCommonGlassChrome(root, "Vehicles_Summary_Pills", "Toplam Araç", "fast", "Günlük Bakım", "repair");
+            RefreshCommonSummaryPills(GameTab.Vehicles);
 
             Transform hdrTr = root.Find("Uniform_ModalHeader");
             if (hdrTr != null)
             {
                 UIStyleHelper.SetAnchors(hdrTr.GetComponent<RectTransform>(), new Vector2(0f, 0.890f), new Vector2(1f, 1f));
-                Image hdrBg = hdrTr.GetComponent<Image>();
-                if (hdrBg != null)
-                {
-                    hdrBg.sprite = null;
-                    hdrBg.type = Image.Type.Simple;
-                    hdrBg.color = new Color(0.110f, 0.239f, 0.408f, 1f); // #1C3D68
-                }
-                Transform iconChip = hdrTr.Find("IconChip");
-                if (iconChip != null)
-                {
-                    UIStyleHelper.SetAnchors(iconChip.GetComponent<RectTransform>(), new Vector2(0.025f, 0.18f), new Vector2(0.130f, 0.82f));
-                    Image chipImg = iconChip.GetComponent<Image>();
-                    if (chipImg != null) chipImg.color = new Color(0.149f, 0.294f, 0.478f, 1f); // #264B7A
-                }
                 Transform titleTr = hdrTr.Find("Title");
                 if (titleTr != null)
                 {
@@ -1312,7 +1336,6 @@ namespace CourierEmpire.UI
                         ht.resizeTextForBestFit = true;
                         ht.resizeTextMinSize = 28;
                         ht.resizeTextMaxSize = 48;
-                        ht.color = Color.white;
                     }
                 }
                 Transform subHdrTr = hdrTr.Find("Sub");
@@ -1327,43 +1350,19 @@ namespace CourierEmpire.UI
                         st.resizeTextForBestFit = true;
                         st.resizeTextMinSize = 16;
                         st.resizeTextMaxSize = 26;
-                        st.color = new Color(0.765f, 0.835f, 0.910f, 1f); // #C3D5E8
                     }
                 }
                 Transform closeTr = hdrTr.Find("BtnClose");
                 if (closeTr != null)
-                {
                     UIStyleHelper.SetAnchors(closeTr.GetComponent<RectTransform>(), new Vector2(0.862f, 0.19f), new Vector2(0.972f, 0.81f));
-                    Image cbImg = closeTr.GetComponent<Image>();
-                    if (cbImg != null)
-                    {
-                        cbImg.color = new Color(0.871f, 0.259f, 0.259f, 1f); // #DE4242
-                        cbImg.pixelsPerUnitMultiplier = 1.1f;
-                    }
-                }
             }
 
+            // Ustteki ortak ApplyCommonGlassChrome renklerini koru
+            ApplyCommonGlassChrome(root, "Vehicles_Summary_Pills", "Toplam Araç", "fast", "Günlük Bakım", "repair");
+
+            // Tekrara dusen Sub metnini gizle (bilgi zaten ust ozet kapsullerinde var)
             Transform subTr = root.Find("Sub");
-            if (subTr != null)
-            {
-                UIStyleHelper.SetAnchors(subTr.GetComponent<RectTransform>(), new Vector2(0.035f, 0.800f), new Vector2(0.965f, 0.872f));
-                Text subTxt = subTr.GetComponent<Text>();
-                if (subTxt != null)
-                {
-                    subTxt.color = Color.white;
-                    subTxt.font = UITheme.FontBold;
-                    subTxt.fontStyle = FontStyle.Bold;
-                }
-                if (root.Find("Vehicles_SummaryCard") == null)
-                {
-                    Image sumCard = UIStyleHelper.CreatePanel(
-                        root, "Vehicles_SummaryCard", new Color(0.169f, 0.286f, 0.431f, 1f), UIKenneySkin.ButtonFlat,
-                        new Vector2(0.008f, 0.790f), new Vector2(0.992f, 0.880f), false);
-                    sumCard.pixelsPerUnitMultiplier = 1.6f;
-                    sumCard.transform.SetSiblingIndex(subTr.GetSiblingIndex());
-                    ModernUIKit.AddSoftShadow(sumCard.gameObject, -3f);
-                }
-            }
+            if (subTr != null) subTr.gameObject.SetActive(false);
             if (txtFleetHeader != null)
             {
                 txtFleetHeader.color = Color.white;
@@ -1373,19 +1372,26 @@ namespace CourierEmpire.UI
 
             if (btnOpenVehicleGallery != null)
             {
-                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.020f, 0.706f), new Vector2(0.980f, 0.778f));
+                // Bolge filtresiyle yan yana sag (%43) genislikte zumrut yesili yuvarlatilmis pill buton
+                UIStyleHelper.SetAnchors(btnOpenVehicleGallery.GetComponent<RectTransform>(), new Vector2(0.56f, 0.742f), new Vector2(0.97f, 0.806f));
+                btnOpenVehicleGallery.transform.SetAsLastSibling();
                 Image galBtnImg = btnOpenVehicleGallery.GetComponent<Image>();
                 if (galBtnImg != null)
                 {
-                    if (UIKenneySkin.ButtonFlat != null) { galBtnImg.sprite = UIKenneySkin.ButtonFlat; galBtnImg.type = Image.Type.Sliced; }
-                    galBtnImg.pixelsPerUnitMultiplier = 0.95f;
-                    galBtnImg.color = new Color(0.149f, 0.729f, 0.424f, 1f); // #26BA6C
+                    galBtnImg.sprite = UIKenneySkin.PillSprite;
+                    galBtnImg.type = Image.Type.Sliced;
+                    galBtnImg.pixelsPerUnitMultiplier = 1f;
+                    galBtnImg.color = UITheme.Current.primaryGreen;
                 }
+                Outline gOut = btnOpenVehicleGallery.GetComponent<Outline>();
+                if (gOut == null) gOut = btnOpenVehicleGallery.gameObject.AddComponent<Outline>();
+                gOut.effectColor = new Color(0.75f, 1f, 0.88f, 0.45f);
+                gOut.effectDistance = new Vector2(1f, -1f);
                 Shadow sh = btnOpenVehicleGallery.GetComponent<Shadow>();
                 if (sh == null) sh = btnOpenVehicleGallery.gameObject.AddComponent<Shadow>();
-                sh.effectColor = new Color(0.094f, 0.522f, 0.294f, 1f); // #18854B
-                sh.effectDistance = new Vector2(0f, -4f);
-                BoostButtonLabel(txtOpenVehicleGallery, 18, 25);
+                sh.effectColor = new Color(0.06f, 0.38f, 0.22f, 0.85f);
+                sh.effectDistance = new Vector2(0f, -3f);
+                BoostButtonLabel(txtOpenVehicleGallery, 14, 20);
                 if (txtOpenVehicleGallery != null)
                 {
                     txtOpenVehicleGallery.color = Color.white;
@@ -1439,9 +1445,260 @@ namespace CourierEmpire.UI
         private void EnhanceDriversPanel()
         {
             if (panelDrivers == null) return;
+            Transform root = panelDrivers.transform;
             ModernModalTheme.ApplyUniformShell(
-                panelDrivers.transform, "ŞOFÖRLER", "Ekip & Atama", "users", closeIconSprite,
+                root, "ŞOFÖRLER", "Ekip & Atama", "users", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
+
+            ApplyCommonGlassChrome(root, "Drivers_Summary_Pills", "Aktif Şoför", "users", "Maaş Gideri", "coin");
+            RefreshCommonSummaryPills(GameTab.Drivers);
+        }
+
+        /// <summary>
+        /// Ortak UIThemeConfig + UIThemedElement katmanini bir yönetim paneline uygular.
+        /// Mevcut buton event'lerine ve dinamik liste kodlarina dokunmaz.
+        /// </summary>
+        private static void ApplyCommonGlassChrome(
+            Transform root, string summaryRowName,
+            string leftLabel, string leftIcon,
+            string rightLabel, string rightIcon)
+        {
+            if (root == null) return;
+            UIThemeConfig theme = UITheme.Current;
+
+            // Alt Canvas izolasyonu: yonetim paneli ici rebuild/scroll islemleri ana HUD Canvas'i kirletmez
+            if (root.GetComponent<Canvas>() == null)
+            {
+                root.gameObject.AddComponent<Canvas>();
+                root.gameObject.AddComponent<GraphicRaycaster>();
+            }
+
+            Image bg = root.GetComponent<Image>();
+            if (bg == null) bg = root.gameObject.AddComponent<Image>();
+            bg.sprite = null;
+            bg.type = Image.Type.Simple;
+            bg.color = theme.backdropColor;
+            UIThemedElement bgThemed = root.GetComponent<UIThemedElement>();
+            if (bgThemed == null) bgThemed = root.gameObject.AddComponent<UIThemedElement>();
+            bgThemed.Configure(UIElementThemeRole.BackdropBg, theme, false);
+
+            Transform hdrTr = root.Find("Uniform_ModalHeader");
+            if (hdrTr != null)
+            {
+                Image hdrBg = hdrTr.GetComponent<Image>();
+                if (hdrBg != null)
+                {
+                    hdrBg.sprite = null;
+                    hdrBg.type = Image.Type.Simple;
+                    hdrBg.color = new Color(0.078f, 0.157f, 0.231f, 1f); // #14283B modern koyu petrol header
+                }
+                Outline hdrOl = hdrTr.GetComponent<Outline>();
+                if (hdrOl != null) hdrOl.enabled = false;
+
+                // Alt kenarda ince parlak ayirici cizgi (#4A7491, alfa %35)
+                if (hdrTr.Find("HeaderBottomDivider") == null)
+                {
+                    Image div = UIStyleHelper.CreatePanel(
+                        hdrTr, "HeaderBottomDivider", new Color(0.290f, 0.455f, 0.569f, 0.35f), null,
+                        new Vector2(0f, 0f), new Vector2(1f, 0.03f), false);
+                    div.raycastTarget = false;
+                }
+
+                Transform iconChip = hdrTr.Find("IconChip");
+                if (iconChip != null)
+                {
+                    Image icImg = iconChip.GetComponent<Image>();
+                    if (icImg != null)
+                    {
+                        icImg.sprite = UIKenneySkin.RoundedRectSprite;
+                        icImg.type = Image.Type.Sliced;
+                        icImg.pixelsPerUnitMultiplier = 1f;
+                        icImg.raycastTarget = true;
+                    }
+                    UIThemedElement icThemed = iconChip.GetComponent<UIThemedElement>();
+                    if (icThemed == null) icThemed = iconChip.gameObject.AddComponent<UIThemedElement>();
+                    icThemed.Configure(UIElementThemeRole.SecondaryBtn, theme, false);
+                    if (iconChip.Find("TopSheen") == null)
+                    {
+                        UIStyleHelper.CreatePanel(
+                            iconChip, "TopSheen", new Color(1f, 1f, 1f, 0.22f), UIKenneySkin.RoundedRectSprite,
+                            new Vector2(0.08f, 0.55f), new Vector2(0.92f, 0.92f), false);
+                    }
+
+                    // Sol ok/ikon rozetine geri butonu ozelligi bagla (ok ikonunu sola cevir)
+                    Transform innerIco = iconChip.Find("HeaderIco");
+                    if (innerIco == null) innerIco = iconChip.Find("Icon");
+                    if (innerIco == null && iconChip.childCount > 0)
+                    {
+                        for (int ci = 0; ci < iconChip.childCount; ci++)
+                        {
+                            if (iconChip.GetChild(ci).name != "TopSheen") { innerIco = iconChip.GetChild(ci); break; }
+                        }
+                    }
+                    if (innerIco != null && hdrTr.parent != null && hdrTr.parent.name.ToLowerInvariant().Contains("veh"))
+                    {
+                        innerIco.localScale = new Vector3(-1f, 1f, 1f);
+                    }
+
+                    Button backBtn = iconChip.GetComponent<Button>();
+                    if (backBtn == null)
+                    {
+                        backBtn = iconChip.gameObject.AddComponent<Button>();
+                        backBtn.targetGraphic = icImg;
+                        iconChip.gameObject.AddComponent<UIButtonFeedback>();
+                    }
+                    backBtn.onClick.RemoveAllListeners();
+                    Transform closeRef = hdrTr.Find("BtnClose");
+                    if (closeRef == null) closeRef = hdrTr.Find("Btn_Close");
+                    Button closeBtnRef = closeRef != null ? closeRef.GetComponent<Button>() : null;
+                    backBtn.onClick.AddListener(() =>
+                    {
+                        AudioManager.Instance?.PlayClick();
+                        if (closeBtnRef != null && closeBtnRef.onClick != null)
+                            closeBtnRef.onClick.Invoke();
+                        else if (UIManager.Instance != null)
+                            UIManager.Instance.SwitchTab(GameTab.Home);
+                    });
+                }
+
+                Transform titleTr = hdrTr.Find("Title");
+                if (titleTr != null)
+                {
+                    UIThemedElement tThemed = titleTr.GetComponent<UIThemedElement>();
+                    if (tThemed == null) tThemed = titleTr.gameObject.AddComponent<UIThemedElement>();
+                    tThemed.Configure(UIElementThemeRole.TitleText, theme, false);
+                }
+
+                Transform subTr = hdrTr.Find("Sub");
+                if (subTr == null) subTr = hdrTr.Find("Subtitle");
+                if (subTr != null)
+                {
+                    // UIThemedElement rengi ezmesin; alt baslik buyuk ve net acik mavi-beyaz (#D8E8F5)
+                    UIThemedElement oldSubTheme = subTr.GetComponent<UIThemedElement>();
+                    if (oldSubTheme != null) Destroy(oldSubTheme);
+                    Text sTxt = subTr.GetComponent<Text>();
+                    if (sTxt != null)
+                    {
+                        sTxt.font = UITheme.FontSemiBold;
+                        sTxt.fontStyle = FontStyle.Normal;
+                        sTxt.fontSize = 26;
+                        sTxt.resizeTextForBestFit = true;
+                        sTxt.resizeTextMinSize = 20;
+                        sTxt.resizeTextMaxSize = 28;
+                        sTxt.color = new Color(0.847f, 0.910f, 0.961f, 1f); // #D8E8F5
+                    }
+                }
+
+                Transform closeTr = hdrTr.Find("BtnClose");
+                if (closeTr == null) closeTr = hdrTr.Find("Btn_Close");
+                if (closeTr != null)
+                {
+                    Image cImg = closeTr.GetComponent<Image>();
+                    if (cImg != null)
+                    {
+                        cImg.sprite = UIKenneySkin.RoundedRectSprite;
+                        cImg.type = Image.Type.Sliced;
+                        cImg.pixelsPerUnitMultiplier = 1f;
+                    }
+                    ModernUIKit.AddSoftShadow(closeTr.gameObject, -2.5f);
+                    if (closeTr.Find("TopSheen") == null)
+                    {
+                        UIStyleHelper.CreatePanel(
+                            closeTr, "TopSheen", new Color(1f, 1f, 1f, 0.20f), UIKenneySkin.RoundedRectSprite,
+                            new Vector2(0.08f, 0.56f), new Vector2(0.92f, 0.92f), false);
+                    }
+                    UIThemedElement cThemed = closeTr.GetComponent<UIThemedElement>();
+                    if (cThemed == null) cThemed = closeTr.gameObject.AddComponent<UIThemedElement>();
+                    cThemed.Configure(UIElementThemeRole.CloseBtn, theme, false);
+                }
+            }
+
+            if (root.Find(summaryRowName) == null)
+            {
+                GameObject row = new GameObject(summaryRowName, typeof(RectTransform));
+                row.transform.SetParent(root, false);
+                UIStyleHelper.SetAnchors(row.GetComponent<RectTransform>(), new Vector2(0.03f, 0.822f), new Vector2(0.97f, 0.880f));
+
+                CreateThemedSummaryPill(row.transform, "Pill_Left", leftLabel, leftIcon, new Vector2(0f, 0f), new Vector2(0.488f, 1f), theme);
+                CreateThemedSummaryPill(row.transform, "Pill_Right", rightLabel, rightIcon, new Vector2(0.512f, 0f), new Vector2(1f, 1f), theme);
+            }
+        }
+
+        private static void CreateThemedSummaryPill(
+            Transform parent, string name, string label, string iconKey,
+            Vector2 aMin, Vector2 aMax, UIThemeConfig theme)
+        {
+            Image pill = UIStyleHelper.CreatePanel(
+                parent, name, theme.pillBg, UIKenneySkin.PillSprite, aMin, aMax, false);
+            pill.type = Image.Type.Sliced;
+            pill.pixelsPerUnitMultiplier = 1f;
+            Outline ol = pill.gameObject.AddComponent<Outline>();
+            ol.effectColor = theme.glassBorder;
+            ol.effectDistance = new Vector2(1f, -1f);
+            pill.gameObject.AddComponent<UIThemedElement>().Configure(UIElementThemeRole.PillBg, theme, true);
+
+            UIKenneyIcons.PlaceIcon(pill.transform, iconKey, theme.goldBadge,
+                new Vector2(0.04f, 0.22f), new Vector2(0.14f, 0.78f), "Ico");
+
+            Text lbl = UIStyleHelper.CreateLabel(
+                pill.transform, "Lbl", label,
+                16, 22, new Color(0.847f, 0.902f, 0.949f, 1f), TextAnchor.MiddleLeft,
+                new Vector2(0.16f, 0.10f), new Vector2(0.64f, 0.90f), UIFontWeight.SemiBold);
+
+            Text val = UIStyleHelper.CreateLabel(
+                pill.transform, "Val", "-",
+                18, 24, theme.glassValueText, TextAnchor.MiddleRight,
+                new Vector2(0.62f, 0.10f), new Vector2(0.95f, 0.90f), UIFontWeight.Bold);
+            val.gameObject.AddComponent<UIThemedElement>().Configure(UIElementThemeRole.ValueText, theme, false);
+        }
+
+        private void RefreshCommonSummaryPills(GameTab tab)
+        {
+            if (FleetManager.Instance == null) return;
+            if (tab == GameTab.Vehicles && panelVehicles != null)
+            {
+                Transform row = panelVehicles.transform.Find("Vehicles_Summary_Pills");
+                if (row != null)
+                {
+                    int owned = FleetManager.Instance.OwnedVehicles.Count;
+                    int cap = FleetManager.Instance.MaxVehicleSlots;
+                    double upkeep = owned * 120;
+                    SetSummaryVal(row, "Pill_Left/Val", $"{owned}/{cap}");
+                    SetSummaryVal(row, "Pill_Right/Val", $"₺{upkeep:N0}");
+                }
+            }
+            else if (tab == GameTab.Drivers && panelDrivers != null)
+            {
+                Transform row = panelDrivers.transform.Find("Drivers_Summary_Pills");
+                if (row != null)
+                {
+                    int hired = FleetManager.Instance.HiredDrivers.Count;
+                    int cap = FleetManager.Instance.MaxDriverSlots;
+                    double salary = hired * 90;
+                    SetSummaryVal(row, "Pill_Left/Val", $"{hired}/{cap}");
+                    SetSummaryVal(row, "Pill_Right/Val", $"₺{salary:N0}");
+                }
+            }
+            else if (tab == GameTab.Warehouses && panelWarehouses != null)
+            {
+                Transform row = panelWarehouses.transform.Find("Warehouses_Summary_Pills");
+                if (row != null)
+                {
+                    int whLevel = WarehouseManager.Instance != null ? WarehouseManager.Instance.WarehouseLevel : 1;
+                    int cap = FleetManager.Instance.MaxVehicleSlots;
+                    int used = FleetManager.Instance.OwnedVehicles.Count;
+                    SetSummaryVal(row, "Pill_Left/Val", $"Sv.{whLevel}");
+                    SetSummaryVal(row, "Pill_Right/Val", $"{used} / {cap}");
+                }
+            }
+        }
+
+        private static void SetSummaryVal(Transform row, string path, string value)
+        {
+            Transform tr = row.Find(path);
+            if (tr == null) return;
+            Text txt = tr.GetComponent<Text>();
+            if (txt != null) txt.text = value;
         }
 
         private void EnhanceProfilePanel()
@@ -1731,6 +1988,7 @@ namespace CourierEmpire.UI
                     }
                     PlayerPrefs.SetString(PREF_COMPANY_NAME, newName);
                     PlayerPrefs.Save();
+                    _cachedCompanyName = newName;
                     if (txtProfileTitleName != null) txtProfileTitleName.text = newName;
                     SetPlayerDisplayName(newName);
                     ShowToast(alreadyUsedFree
@@ -1878,22 +2136,22 @@ namespace CourierEmpire.UI
             UIStyleHelper.SetAnchors(root as RectTransform, Vector2.zero, Vector2.one);
 
             Image scrim = panelSettingsSub.GetComponent<Image>();
-            if (scrim != null)
-            {
-                scrim.color = new Color(0.02f, 0.05f, 0.12f, 0.72f);
-                scrim.raycastTarget = true;
-            }
+            if (scrim == null) scrim = panelSettingsSub.AddComponent<Image>();
+            scrim.color = new Color(0.02f, 0.05f, 0.12f, 0.78f);
+            scrim.raycastTarget = true;
 
             if (root.Find("Settings_ModalCard") != null) return;
 
+            // Telefon ekran oranlarina (16:9 / 19.5:9 / 20:9) tam uyumlu ortali modal
             Image card = UIStyleHelper.CreatePanel(
-                root, "Settings_ModalCard", new Color(0.922f, 0.941f, 0.961f, 1f), UIKenneySkin.RoundedRectSprite,
-                new Vector2(0.07f, 0.25f), new Vector2(0.93f, 0.75f), true);
+                root, "Settings_ModalCard", UITheme.Current.glassCardBg, UIKenneySkin.RoundedRectSprite,
+                new Vector2(0.05f, 0.22f), new Vector2(0.95f, 0.78f), true);
             card.type = Image.Type.Sliced;
             card.pixelsPerUnitMultiplier = 1f;
             Outline cardOut = card.gameObject.AddComponent<Outline>();
-            cardOut.effectColor = new Color(0.376f, 0.757f, 0.898f, 0.55f);
+            cardOut.effectColor = UITheme.Current.glassBorder;
             cardOut.effectDistance = new Vector2(1.5f, -1.5f);
+            card.gameObject.AddComponent<UIThemedElement>().Configure(UIElementThemeRole.CardBg, UITheme.Current, true);
             ModernUIKit.AddSoftShadow(card.gameObject, -6f);
 
             // Header
@@ -1920,6 +2178,7 @@ namespace CourierEmpire.UI
             {
                 AudioManager.Instance?.PlayClick();
                 panelSettingsSub.SetActive(false);
+                if (panelProfile != null) panelProfile.SetActive(true);
             });
 
             // Mevcut cocuklari (Row_SFX, Row_Music, Btn_BackProf, Btn_Rst) kompakt modal icine tasi
@@ -1942,10 +2201,49 @@ namespace CourierEmpire.UI
             }
             if (btnRst != null)
             {
+                btnRst.gameObject.SetActive(true);
                 btnRst.SetParent(card.transform, false);
                 UIStyleHelper.SetAnchors(btnRst.GetComponent<RectTransform>(), new Vector2(0.52f, 0.08f), new Vector2(0.94f, 0.22f));
                 Image rImg = btnRst.GetComponent<Image>();
                 if (rImg != null) { rImg.sprite = UIKenneySkin.PillSprite; rImg.type = Image.Type.Sliced; rImg.color = new Color(0.863f, 0.149f, 0.149f, 1f); }
+                Text rTxt = btnRst.GetComponentInChildren<Text>(true);
+                if (rTxt != null) { rTxt.text = "KAYDI SIFIRLA"; rTxt.color = Color.white; rTxt.fontStyle = FontStyle.Bold; }
+            }
+            else
+            {
+                Button newRst = ModernUIKit.CreateModernButton(
+                    card.transform, "Btn_Rst", "KAYDI SIFIRLA",
+                    ModernButtonVariant.Danger,
+                    new Vector2(0.52f, 0.08f), new Vector2(0.94f, 0.22f),
+                    out _, "warning", true, 13, 18);
+                Image nrImg = newRst.GetComponent<Image>();
+                if (nrImg != null) { nrImg.sprite = UIKenneySkin.PillSprite; nrImg.type = Image.Type.Sliced; }
+                newRst.onClick.AddListener(() =>
+                {
+                    if (_confirmResetModal != null)
+                    {
+                        _confirmResetModal.SetActive(true);
+                        _confirmResetModal.transform.SetAsLastSibling();
+                    }
+                    else
+                    {
+                        ExecuteConfirmedReset();
+                    }
+                });
+            }
+
+            // Admin_Test_Box varsa Settings_ModalCard uzerine binmemesi icin altina al
+            Transform adminBox = root.Find("Admin_Test_Box");
+            if (adminBox != null)
+            {
+                UIStyleHelper.SetAnchors(adminBox.GetComponent<RectTransform>(), new Vector2(0.06f, 0.04f), new Vector2(0.94f, 0.20f));
+                Image aImg = adminBox.GetComponent<Image>();
+                if (aImg != null)
+                {
+                    aImg.sprite = UIKenneySkin.RoundedRectSprite;
+                    aImg.type = Image.Type.Sliced;
+                    aImg.color = UITheme.Current.pillBg;
+                }
             }
         }
 
@@ -1959,12 +2257,20 @@ namespace CourierEmpire.UI
             {
                 rowImg.sprite = UIKenneySkin.RoundedRectSprite;
                 rowImg.type = Image.Type.Sliced;
-                rowImg.color = Color.white;
+                rowImg.color = UITheme.Current.pillBg;
+                UIThemedElement rThemed = row.GetComponent<UIThemedElement>();
+                if (rThemed == null) rThemed = row.gameObject.AddComponent<UIThemedElement>();
+                rThemed.Configure(UIElementThemeRole.PillBg, UITheme.Current, true);
             }
             Outline rOut = row.GetComponent<Outline>();
             if (rOut == null) rOut = row.gameObject.AddComponent<Outline>();
-            rOut.effectColor = new Color(0.75f, 0.82f, 0.90f, 0.8f);
+            rOut.effectColor = UITheme.Current.glassBorder;
             rOut.effectDistance = new Vector2(1f, -1f);
+
+            // Satir ici yazilari koyu zeminde net beyaz yap
+            Text[] rowTexts = row.GetComponentsInChildren<Text>(true);
+            for (int i = 0; i < rowTexts.Length; i++)
+                rowTexts[i].color = UITheme.Current.glassTitleText;
 
             // Ikonlari kucult ve kompakt hizala
             Image[] imgs = row.GetComponentsInChildren<Image>(true);
@@ -1983,23 +2289,22 @@ namespace CourierEmpire.UI
         private void EnhanceWarehousesPanel()
         {
             if (panelWarehouses == null) return;
+            Transform root = panelWarehouses.transform;
             ModernModalTheme.ApplyUniformShell(
-                panelWarehouses.transform, "DEPOLAR", "Bölgeler & Kapasite", "company", closeIconSprite,
+                root, "DEPOLAR", "Kapasite & Lojistik", "company", closeIconSprite,
                 () => { AudioManager.Instance?.PlayClick(); SwitchTab(GameTab.Home); });
 
-            Transform headerTr = panelWarehouses.transform.Find("Header");
-            if (headerTr != null)
-            {
-                UIStyleHelper.SetAnchors(headerTr.GetComponent<RectTransform>(), new Vector2(0.10f, 0.86f), new Vector2(0.86f, 0.97f));
-                Text hTxt = headerTr.GetComponent<Text>();
-                if (hTxt != null) hTxt.text = "DEPOLAR & BÖLGELER";
-            }
+            ApplyCommonGlassChrome(root, "Warehouses_Summary_Pills", "Toplam Depo", "company", "Kargo Kapasitesi", "fast");
+            RefreshCommonSummaryPills(GameTab.Warehouses);
 
-            // Tek sutunlu, asagi kaydirilabilir dikey liste (Depo + 4 Bolge + 3 Sehir)
+            Transform headerTr = root.Find("Header");
+            if (headerTr != null) headerTr.gameObject.SetActive(false);
+
+            // Tek sutunlu, asagi kaydirilabilir dikey liste (ozet kapsullerin hemen altinda)
             RectTransform scrollContent = UIStyleHelper.CreateScrollView(
-                panelWarehouses.transform, "Warehouse_ScrollView",
-                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.84f),
-                UIPalette.ScrollSoftBg);
+                root, "Warehouse_ScrollView",
+                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.806f),
+                UITheme.Current.glassCardBg);
 
             float y = -8f;
             float rowH = 104f;
@@ -2592,7 +2897,7 @@ namespace CourierEmpire.UI
         private void HandleStateChanged() => RefreshAllUI();
         private void HandleWarehouseUpgraded(int _) => RefreshAllUI();
         private void HandleVipCrateCollected(Vector3 _, double __) => RefreshAllUI();
-        private void HandleOrderCompleted(DeliveryOrder _) { AudioManager.Instance?.PlayCoin(); RefreshAllUI(); }
+        private void HandleOrderCompleted(DeliveryOrder _) { RefreshAllUI(); }
 
         private void ExecuteConfirmedReset()
         {
@@ -2728,9 +3033,21 @@ namespace CourierEmpire.UI
             }
             _wasModalOpen = !isHome;
 
-            if (panelVehicles != null) panelVehicles.SetActive(tab == GameTab.Vehicles);
-            if (panelDrivers != null) panelDrivers.SetActive(tab == GameTab.Drivers);
-            if (panelWarehouses != null) panelWarehouses.SetActive(tab == GameTab.Warehouses);
+            if (panelVehicles != null)
+            {
+                panelVehicles.SetActive(tab == GameTab.Vehicles);
+                if (tab == GameTab.Vehicles) RefreshCommonSummaryPills(GameTab.Vehicles);
+            }
+            if (panelDrivers != null)
+            {
+                panelDrivers.SetActive(tab == GameTab.Drivers);
+                if (tab == GameTab.Drivers) RefreshCommonSummaryPills(GameTab.Drivers);
+            }
+            if (panelWarehouses != null)
+            {
+                panelWarehouses.SetActive(tab == GameTab.Warehouses);
+                if (tab == GameTab.Warehouses) RefreshCommonSummaryPills(GameTab.Warehouses);
+            }
             if (panelCarWash != null) panelCarWash.SetActive(tab == GameTab.CarWash);
             if (panelProfile != null)
             {

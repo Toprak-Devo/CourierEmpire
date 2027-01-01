@@ -346,15 +346,41 @@ namespace CourierEmpire.UI
             }
             if (_btnHeaderUpgrade != null && _txtHeaderUpgradeLabel != null)
             {
-                _btnHeaderUpgrade.interactable = !hdrMax;
-                _txtHeaderUpgradeLabel.text = hdrMax
-                    ? "MAX\nSEVİYE"
-                    : $"BİNA Lv.{hdrNextCfg.level}\n(₺{hdrNextCfg.upgradeCost:N0})";
-                _txtHeaderUpgradeLabel.color = hdrMax ? ModernPalette.TextMuted : Color.white;
-                if (_imgHeaderUpgradeBg != null)
-                    _imgHeaderUpgradeBg.color = hdrMax
-                        ? ModernPalette.DisabledGray
-                        : (hdrCanUp ? ModernPalette.RepairGreen : UIPalette.SlateInactive);
+                var bcm = CourierEmpire.World.BuildingConstructionManager.Instance;
+                bool isReady = bcm != null && bcm.IsReadyToComplete(CourierEmpire.World.WorldBuildingKind.Workshop);
+                bool isUpgrading = bcm != null && bcm.IsUpgrading(CourierEmpire.World.WorldBuildingKind.Workshop);
+                if (isReady)
+                {
+                    _btnHeaderUpgrade.interactable = true;
+                    _txtHeaderUpgradeLabel.text = "YÜKSELTMEYİ\nBİTİR";
+                    _txtHeaderUpgradeLabel.color = Color.white;
+                    if (_imgHeaderUpgradeBg != null) _imgHeaderUpgradeBg.color = new Color(0.063f, 0.725f, 0.506f, 1f);
+                }
+                else if (isUpgrading)
+                {
+                    float rem = bcm.GetRemainingUpgradeSeconds(CourierEmpire.World.WorldBuildingKind.Workshop);
+                    int gems = CourierEmpire.World.BuildingConstructionManager.GetSpeedUpDiamondCost(rem);
+                    _btnHeaderUpgrade.interactable = true;
+                    _txtHeaderUpgradeLabel.text = gems <= 0
+                        ? "ÜCRETSİZ\nBİTİR"
+                        : $"İNŞAATTA • {CourierEmpire.World.BuildingConstructionManager.FormatCountdown(rem)}\n(⚡ {gems} Elmas)";
+                    _txtHeaderUpgradeLabel.color = Color.white;
+                    if (_imgHeaderUpgradeBg != null) _imgHeaderUpgradeBg.color = gems <= 0
+                        ? new Color(0.063f, 0.725f, 0.506f, 1f)
+                        : new Color(0.851f, 0.467f, 0.024f, 1f);
+                }
+                else
+                {
+                    _btnHeaderUpgrade.interactable = !hdrMax;
+                    _txtHeaderUpgradeLabel.text = hdrMax
+                        ? "MAX\nSEVİYE"
+                        : $"BİNA Lv.{hdrNextCfg.level}\n(₺{hdrNextCfg.upgradeCost:N0})";
+                    _txtHeaderUpgradeLabel.color = hdrMax ? ModernPalette.TextMuted : Color.white;
+                    if (_imgHeaderUpgradeBg != null)
+                        _imgHeaderUpgradeBg.color = hdrMax
+                            ? ModernPalette.DisabledGray
+                            : (hdrCanUp ? ModernPalette.RepairGreen : UIPalette.SlateInactive);
+                }
             }
 
             if (_imgStatusBadge != null) _imgStatusBadge.color = mgr.IsActive ? ModernPalette.RepairGreen : ModernPalette.DangerRed;
@@ -600,24 +626,53 @@ namespace CourierEmpire.UI
         {
             var mgr = RepairShopManager.Instance;
             if (mgr == null) return;
+            var bcm = CourierEmpire.World.BuildingConstructionManager.EnsureInstance();
 
-            if (mgr.TryUpgradeShop(out string msg))
+            if (bcm.IsReadyToComplete(CourierEmpire.World.WorldBuildingKind.Workshop))
             {
-                UIManager.Instance?.ShowToast(msg, isWarning: false);
-                UIManager.Instance?.RefreshAllUI();
-                CloseRepairShop();
-                CourierEmpire.Progression.MapManager.FocusAndAnimateBusinessInWorld("biz_repair_shop");
+                bcm.ClaimCompletedUpgrade(CourierEmpire.World.WorldBuildingKind.Workshop);
+                RefreshAll();
                 return;
             }
 
+            if (bcm.IsUpgrading(CourierEmpire.World.WorldBuildingKind.Workshop))
+            {
+                if (!bcm.TryInstantFinishWithGems(CourierEmpire.World.WorldBuildingKind.Workshop))
+                {
+                    var fb = _btnHeaderUpgrade != null ? _btnHeaderUpgrade.GetComponent<UIButtonFeedback>() : null;
+                    if (fb == null && _btnHeaderUpgrade != null) fb = _btnHeaderUpgrade.gameObject.AddComponent<UIButtonFeedback>();
+                    fb?.TriggerErrorShake();
+                }
+                RefreshAll();
+                return;
+            }
+
+            if (mgr.CanUpgradeShop(out _))
+            {
+                int nextLvl = mgr.ShopLevel + 1;
+                var nextCfg = RepairShopManager.GetLevelConfig(nextLvl);
+                if (EconomyManager.Instance != null && EconomyManager.Instance.SpendMoney(nextCfg.upgradeCost))
+                {
+                    float dur = CourierEmpire.World.BuildingConstructionManager.GetUpgradeDurationSeconds(nextLvl);
+                    bcm.StartTimedUpgrade(CourierEmpire.World.WorldBuildingKind.Workshop, nextLvl, () =>
+                    {
+                        mgr.ApplyTimedUpgradeLevel(nextLvl);
+                    });
+                    CourierEmpire.Save.SaveManager.Instance?.SaveGame();
+                    UIManager.Instance?.ShowToast($"Atölye Sv.{nextLvl} inşaatı başladı ({CourierEmpire.World.BuildingConstructionManager.FormatCountdown(dur)})", isWarning: false);
+                    RefreshAll();
+                    return;
+                }
+            }
+
             bool isMax = mgr.ShopLevel >= mgr.MaxShopLevel;
-            var nextCfg = RepairShopManager.GetLevelConfig(mgr.ShopLevel + 1);
+            var reqCfg = RepairShopManager.GetLevelConfig(mgr.ShopLevel + 1);
             ActionFeedbackManager.ShowBlockedFeedback(
                 ActionRequirementChecker.CheckGenericMoneyOrLevel(
                     "Tamir Atölyesi Yükseltme",
                     isMax,
-                    isMax ? 0 : nextCfg.requiredPlayerLevel,
-                    isMax ? 0 : nextCfg.upgradeCost));
+                    isMax ? 0 : reqCfg.requiredPlayerLevel,
+                    isMax ? 0 : reqCfg.upgradeCost));
         }
 
         private void HandleToggleActiveClicked()

@@ -153,14 +153,14 @@ namespace CourierEmpire.UI
             const float yMin = 0.675f;
             const float yMax = 0.960f;
 
-            // Profil Avatar Cercevesi (parlak mavi, yumusak koseli, ince border + golge)
+            // Profil Avatar Cercevesi (koyu lacivert #14283B, ince parlak cerceve, beyaz bosluk yok)
             Image avatarFrame = UIStyleHelper.CreatePanel(
-                parent, "ProfileAvatar_Frame", new Color(0.129f, 0.588f, 0.953f, 1f), btnSpr,
-                new Vector2(0.014f, 0.648f), new Vector2(0.148f, 0.982f), true);
+                parent, "ProfileAvatar_Frame", new Color(0.078f, 0.157f, 0.231f, 0.98f), btnSpr,
+                new Vector2(0.014f, 0.652f), new Vector2(0.148f, 0.978f), true);
             avatarFrame.type = Image.Type.Sliced;
             avatarFrame.pixelsPerUnitMultiplier = 1f;
             Outline avOut = avatarFrame.gameObject.AddComponent<Outline>();
-            avOut.effectColor = new Color(0.65f, 0.88f, 1f, 0.72f);
+            avOut.effectColor = new Color(0.376f, 0.757f, 0.898f, 0.68f); // #60C1E5 ince cerceve
             avOut.effectDistance = new Vector2(1.4f, -1.4f);
             ModernUIKit.AddSoftShadow(avatarFrame.gameObject, -3f);
 
@@ -175,9 +175,17 @@ namespace CourierEmpire.UI
                 }
             }
 
+            // Mask ile avatar gorselini cerceveye temizce oturt (garip beyaz halka olmasin)
+            Image avatarMask = UIStyleHelper.CreatePanel(
+                avatarFrame.transform, "AvatarMask", new Color(0.078f, 0.157f, 0.231f, 1f), btnSpr,
+                new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f), false);
+            avatarMask.type = Image.Type.Sliced;
+            Mask m = avatarMask.gameObject.AddComponent<Mask>();
+            m.showMaskGraphic = false;
+
             Image avatarImg = UIStyleHelper.CreatePanel(
-                avatarFrame.transform, "ProfileAvatar", Color.white, avatarSpr != null ? avatarSpr : btnSpr,
-                new Vector2(0.08f, 0.08f), new Vector2(0.92f, 0.92f), false);
+                avatarMask.transform, "ProfileAvatar", Color.white, avatarSpr != null ? avatarSpr : btnSpr,
+                new Vector2(0f, 0f), new Vector2(1f, 1f), false);
             avatarImg.preserveAspect = true;
             if (avatarSpr == null)
             {
@@ -192,10 +200,10 @@ namespace CourierEmpire.UI
             if (onProfileClick != null) profBtn.onClick.AddListener(onProfileClick);
             h.ProfileButton = profBtn;
 
-            // Alt-sag Seviye Rozeti (SV. X — altin sarisi, hafif parlak, hafif disari tasan)
+            // Alt kenarda ortalanmis kompakt altin sarisi Seviye Rozeti (SV. X — yuzu/omzu kesmez)
             Image lvlBadge = UIStyleHelper.CreatePanel(
                 avatarFrame.transform, "LevelBadge", ColAmber, pillSpr,
-                new Vector2(0.40f, -0.09f), new Vector2(1.22f, 0.36f), false);
+                new Vector2(0.12f, -0.14f), new Vector2(0.88f, 0.24f), false);
             lvlBadge.type = Image.Type.Sliced;
             lvlBadge.pixelsPerUnitMultiplier = 1f;
             UIStyleHelper.CreatePanel(
@@ -207,18 +215,24 @@ namespace CourierEmpire.UI
             ModernUIKit.AddSoftShadow(lvlBadge.gameObject, -2f);
             h.LevelText = UIStyleHelper.CreateLabel(
                 lvlBadge.transform, "Txt_Level", "Lv.1",
-                11, 16, new Color(0.10f, 0.08f, 0.02f, 1f), TextAnchor.MiddleCenter,
+                11, 15, new Color(0.10f, 0.08f, 0.02f, 1f), TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), UIFontWeight.Bold);
 
-            // Sirket Adi (sag ust market butonu kaldirildigi icin genis alana yayilir)
+            // Sirket Adi koyu yari saydam kapsul rozet icinde (#0E1F2F, %88 alfa, #4A7491 border)
+            Image namePill = UIStyleHelper.CreatePanel(
+                parent, "PlayerName_Pill", new Color(0.055f, 0.122f, 0.184f, 0.88f), pillSpr,
+                new Vector2(0.168f, 0.838f), new Vector2(0.600f, 0.962f), false);
+            namePill.type = Image.Type.Sliced;
+            namePill.pixelsPerUnitMultiplier = 1f;
+            Outline npOut = namePill.gameObject.AddComponent<Outline>();
+            npOut.effectColor = new Color(0.290f, 0.455f, 0.569f, 0.65f); // #4A7491
+            npOut.effectDistance = new Vector2(1.1f, -1.1f);
+            ModernUIKit.AddSoftShadow(namePill.gameObject, -2f);
+
             h.PlayerNameText = UIStyleHelper.CreateLabel(
-                parent, "Txt_PlayerName", "CourierBoss",
-                15, 22, ColTextWhite, TextAnchor.MiddleLeft,
-                new Vector2(0.168f, 0.834f), new Vector2(0.975f, 0.964f), UIFontWeight.Bold);
-            Outline nameOut = h.PlayerNameText.gameObject.AddComponent<Outline>();
-            nameOut.effectColor = new Color(0.02f, 0.05f, 0.12f, 0.88f);
-            nameOut.effectDistance = new Vector2(1.3f, -1.3f);
-            ModernUIKit.AddSoftShadow(h.PlayerNameText.gameObject, -2f);
+                namePill.transform, "Txt_PlayerName", "CourierBoss",
+                15, 20, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f), UIFontWeight.Bold);
 
             h.EditNameButton = null;
 

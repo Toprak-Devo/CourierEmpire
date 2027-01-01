@@ -78,6 +78,27 @@ namespace CourierEmpire.UI
                 });
 
             RefreshBadges(panelProfile);
+
+            // Basarimlar butonu (Profile_Shortcuts_Row ustunde kompakt hap buton + kirmizi bildirim noktasi)
+            Transform oldAch = root.Find("Btn_Profile_Achievements");
+            if (oldAch != null) Object.Destroy(oldAch.gameObject);
+            Button btnAch = UIStyleHelper.CreateButton(
+                root, "Btn_Profile_Achievements", "BAŞARIMLAR & ROZETLER",
+                ColCardFill, UIKenneySkin.PillSprite,
+                new Vector2(0.020f, 0.222f), new Vector2(0.980f, 0.278f), out Text achLbl, 17, 23);
+            Image achBg = btnAch.GetComponent<Image>();
+            if (achBg != null) { achBg.type = Image.Type.Sliced; achBg.pixelsPerUnitMultiplier = 1f; }
+            Outline achOl = btnAch.gameObject.AddComponent<Outline>();
+            achOl.effectColor = ColCardBorder;
+            achOl.effectDistance = new Vector2(1.2f, -1.2f);
+            if (achLbl != null) { achLbl.color = Color.white; achLbl.font = UITheme.FontBold; }
+            btnAch.gameObject.AddComponent<UIButtonFeedback>();
+            btnAch.onClick.AddListener(() =>
+            {
+                AudioManager.Instance?.PlayClick();
+                AchievementPanelUI.EnsureInstance()?.OpenPanel();
+            });
+            RefreshBadges(panelProfile);
         }
 
         private static Button CreateReferenceCard(
@@ -175,6 +196,10 @@ namespace CourierEmpire.UI
 
             Transform btnStreak = row.Find("Btn_Profile_LoginStreak");
             if (btnStreak != null) SetMiniRedDot(btnStreak, "MiniRedDot", streakReady);
+
+            bool achReady = Progression.AchievementManager.Instance != null && Progression.AchievementManager.Instance.HasClaimableAchievement;
+            Transform btnAch = panelProfile.transform.Find("Btn_Profile_Achievements");
+            if (btnAch != null) SetMiniRedDot(btnAch, "MiniRedDot", achReady);
         }
 
         public static void SetMiniRedDot(Transform parent, string dotName, bool show)

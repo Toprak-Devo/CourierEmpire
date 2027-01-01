@@ -49,36 +49,83 @@ namespace CourierEmpire.Vehicles
             return HasDriverVehicleSynergy(driverId, tierIndex) ? 0.85f : 1.0f;
         }
 
+        private bool _isHiringCandidate;
+
+        public bool TryHireCandidateByUniqueId(string uniqueId)
+        {
+            if (string.IsNullOrEmpty(uniqueId)) return false;
+            HiredDriverUnit cand = _availableCandidates.Find(c => c != null && c.uniqueId == uniqueId);
+            if (cand == null) return false;
+            return TryHireCandidateById(cand.driverId);
+        }
+
         public bool TryHireCandidateById(int driverId)
         {
+            // Re-entrancy ve cift tiklama korumasi
+            if (_isHiringCandidate) return false;
             if (!HasFreeDriverSlot) return false;
 
-            int idx = _availableCandidates.FindIndex(c => c.driverId == driverId);
+            int idx = _availableCandidates.FindIndex(c => c != null && c.driverId == driverId);
             if (idx < 0) return false;
 
             HiredDriverUnit candidate = _availableCandidates[idx];
+            if (candidate.isHired) return false;
+
+            // Ayni benzersiz ID veya driverId zaten ise alinmissa engelle
+            bool alreadyExists = _hiredDrivers.Exists(d => d != null &&
+                (d.driverId == candidate.driverId ||
+                 (!string.IsNullOrEmpty(candidate.uniqueId) && d.uniqueId == candidate.uniqueId)));
+            if (alreadyExists)
+            {
+                _availableCandidates.RemoveAt(idx);
+                OnFleetChanged?.Invoke();
+                return false;
+            }
+
             if (GetCompanyLevel() < candidate.requiredPlayerLevel)
                 return false;
-            if (candidate.hireGemCost > 0)
+
+            _isHiringCandidate = true;
+            try
             {
-                if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendGems(candidate.hireGemCost))
+                // Odeme sirasinda OnMoneyChanged/event kaynakli cift alimi engellemek icin once aday isaretlenir ve listeden cikarilir
+                candidate.isHired = true;
+                _availableCandidates.RemoveAt(idx);
+
+                bool paid;
+                if (candidate.hireGemCost > 0)
+                {
+                    paid = EconomyManager.Instance != null && EconomyManager.Instance.SpendGems(candidate.hireGemCost);
+                }
+                else
+                {
+                    paid = EconomyManager.Instance != null && EconomyManager.Instance.SpendMoney(candidate.hireCost);
+                }
+
+                if (!paid)
+                {
+                    candidate.isHired = false;
+                    _availableCandidates.Insert(Mathf.Clamp(idx, 0, _availableCandidates.Count), candidate);
                     return false;
+                }
+
+                if (string.IsNullOrEmpty(candidate.uniqueId))
+                    candidate.uniqueId = Guid.NewGuid().ToString("N");
+
+                candidate.assignedVehicleSlot = -1;
+                candidate.assignedCarWashBayId = -1;
+                candidate.isOnLeave = false;
+                candidate.staffLevel = 1;
+                _hiredDrivers.Add(candidate);
+
+                // Ise alinan sofor otomatik araca atanmaz; "Bosta" olarak havuzda bekler.
+                OnFleetChanged?.Invoke();
+                return true;
             }
-            else if (EconomyManager.Instance == null || !EconomyManager.Instance.SpendMoney(candidate.hireCost))
+            finally
             {
-                return false;
+                _isHiringCandidate = false;
             }
-
-            _availableCandidates.RemoveAt(idx);
-            candidate.assignedVehicleSlot = -1;
-            candidate.assignedCarWashBayId = -1;
-            candidate.isOnLeave = false;
-            candidate.staffLevel = 1;
-            _hiredDrivers.Add(candidate);
-
-            // Ise alinan sofor otomatik araca atanmaz; "Bosta" olarak Soforler ekranindan atanir.
-            OnFleetChanged?.Invoke();
-            return true;
         }
 
         public bool TryAssignHiredDriverToEmptyVehicle(int driverId)
