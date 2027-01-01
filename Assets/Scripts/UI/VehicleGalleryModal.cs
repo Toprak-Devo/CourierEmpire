@@ -516,7 +516,7 @@ namespace CourierEmpire.UI
 
             if (fleet.TrySelectOrUnlockTier(tierIndex))
             {
-                AudioManager.Instance?.PlayUpgrade();
+                AudioManager.Instance?.PlayPurchaseSuccess();
                 SaveManager.Instance?.SaveGame();
                 UIManager.Instance?.ShowToast("Araç satın alındı! Garajda müsait olarak bekliyor.", isWarning: false);
                 RefreshGallery();

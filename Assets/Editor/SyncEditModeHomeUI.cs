@@ -20,14 +20,14 @@ namespace CourierEmpire.EditorTools
         private const string VigTopPath = AssetDir + "/ui_vignette_top.png";
         private const string VigBotPath = AssetDir + "/ui_vignette_bottom.png";
 
-        private static readonly Color ColPillBlue = new Color(0.086f, 0.173f, 0.298f, 0.90f);      // #162C4C
-        private static readonly Color ColSubPillSlate = new Color(0.118f, 0.200f, 0.290f, 0.88f);  // #1E334A
+        private static readonly Color ColGlassNavy = new Color(0.055f, 0.114f, 0.196f, 0.95f);     // tok koyu lacivert
+        private static readonly Color ColSubPillSlate = new Color(0.055f, 0.114f, 0.196f, 0.94f);  // uyumlu alt pill
         private static readonly Color ColActionBlue = new Color(0.051f, 0.278f, 0.631f, 0.98f);    // #0D47A1
-        private static readonly Color ColXpCyan = new Color(0.376f, 0.757f, 0.898f, 1f);           // #60C1E5
-        private static readonly Color ColAddGreen = new Color(0.145f, 0.729f, 0.435f, 1f);         // #25BA6F
-        private static readonly Color ColTrackDark = new Color(0.045f, 0.075f, 0.130f, 0.95f);
+        private static readonly Color ColXpCyan = new Color(0.180f, 0.780f, 0.980f, 1f);           // parlak cyan-blue
+        private static readonly Color ColAddGreen = new Color(0.063f, 0.725f, 0.506f, 1f);         // zumrut yesili #10B981
+        private static readonly Color ColTrackDark = new Color(0.028f, 0.060f, 0.118f, 0.94f);
         private static readonly Color ColBadgeRed = new Color(0.900f, 0.220f, 0.240f, 1f);
-        private static readonly Color ColOutlineCyan = new Color(0.65f, 0.85f, 0.96f, 0.24f);
+        private static readonly Color ColOutlineCyan = new Color(0.450f, 0.820f, 0.960f, 0.34f);
         private static readonly Color ColNavActive = new Color(0.027f, 0.231f, 0.298f, 1f);        // #073B4C
         private static readonly Color ColNavInactiveBg = new Color(1f, 1f, 1f, 0f);
         private static readonly Color ColNavActiveText = new Color(1.000f, 1.000f, 0.941f, 1f);    // #FFFFF0
@@ -101,67 +101,72 @@ namespace CourierEmpire.EditorTools
                     updatedCount++;
                 }
 
-                // Sirket adi kontrast (yaya gecidi uzerinde net okunabilirlik)
+                // Sirket adi kontrast ve genis alan (sag ust market butonu kaldirildi)
                 Transform playerNameTr = top.Find("Txt_PlayerName");
                 if (playerNameTr != null)
                 {
-                    EnsureOutline(playerNameTr.gameObject, new Color(0.02f, 0.05f, 0.12f, 0.85f));
+                    RectTransform pnRt = playerNameTr.GetComponent<RectTransform>();
+                    if (pnRt != null)
+                    {
+                        Undo.RecordObject(pnRt, "Widen PlayerName");
+                        pnRt.anchorMin = new Vector2(0.168f, 0.834f);
+                        pnRt.anchorMax = new Vector2(0.975f, 0.964f);
+                        pnRt.offsetMin = Vector2.zero;
+                        pnRt.offsetMax = Vector2.zero;
+                    }
+                    EnsureOutline(playerNameTr.gameObject, new Color(0.02f, 0.05f, 0.12f, 0.88f));
                     EnsureShadow(playerNameTr.gameObject, -2f);
                     updatedCount++;
                 }
 
-                // XP Bar
+                // XP Bar (tam genis + parlak cyan fill + ust parlaklik)
                 Transform xpBar = top.Find("XP_Bar");
                 if (xpBar != null)
                 {
+                    RectTransform xpRt = xpBar.GetComponent<RectTransform>();
+                    if (xpRt != null)
+                    {
+                        Undo.RecordObject(xpRt, "Widen XP Bar");
+                        xpRt.anchorMin = new Vector2(0.168f, 0.672f);
+                        xpRt.anchorMax = new Vector2(0.978f, 0.822f);
+                        xpRt.offsetMin = Vector2.zero;
+                        xpRt.offsetMax = Vector2.zero;
+                    }
                     StyleSliced(xpBar.gameObject, pillSpr, 1f, ColTrackDark);
+                    EnsureOutline(xpBar.gameObject, ColOutlineCyan);
+                    EnsureShadow(xpBar.gameObject, -2f);
                     Transform fill = xpBar.Find("Fill Area/Fill");
                     if (fill != null) StyleSliced(fill.gameObject, pillSpr, 1f, ColXpCyan);
                     updatedCount++;
                 }
 
-                // Sag ust hizli aksiyon butonu
+                // Sag ust hizli market butonunu kaldir (sepet ikonu artik Elmas kapsulu icinde)
                 Transform quickBtn = top.Find("Btn_QuickContracts");
                 if (quickBtn == null) quickBtn = top.Find("Btn_QuickMarket");
                 if (quickBtn != null)
                 {
-                    StyleSliced(quickBtn.gameObject, roundedSpr, 1.5f, ColActionBlue);
-                    EnsureOutline(quickBtn.gameObject, new Color(0.55f, 0.78f, 1f, 0.35f));
-                    EnsureShadow(quickBtn.gameObject, -2.5f);
-
-                    Transform badge = quickBtn.Find("Badge");
-                    if (badge != null)
-                    {
-                        Image bImg = badge.GetComponent<Image>();
-                        if (bImg != null)
-                        {
-                            Undo.RecordObject(bImg, "Circular Badge");
-                            bImg.sprite = circleSpr;
-                            bImg.type = Image.Type.Simple;
-                            bImg.color = ColBadgeRed;
-                            bImg.raycastTarget = false;
-                            EditorUtility.SetDirty(bImg);
-                        }
-                        EnsureOutline(badge.gameObject, new Color(1f, 1f, 1f, 0.75f));
-                    }
+                    Undo.RecordObject(quickBtn.gameObject, "Hide Quick Market Button");
+                    quickBtn.gameObject.SetActive(false);
                     updatedCount++;
                 }
 
-                // Para & Elmas kapsulleri (daraltilmis, belirgin altin ve turkuaz renkler)
+                // Para & Elmas kapsulleri (cam efektli, daraltilmis, Elmas icinde market sepet ikonu)
                 updatedCount += StyleResourcePill(
                     top.Find("Pill_Money"), pillSpr, "Btn_AddMoney", "Txt_Money",
                     0.09f, 0.47f,
-                    new Color(0.086f, 0.165f, 0.260f, 0.93f),
-                    new Color(1.000f, 0.800f, 0.200f, 0.58f),
+                    ColGlassNavy,
+                    new Color(1.000f, 0.800f, 0.220f, 0.58f),
                     new Color(1.000f, 0.780f, 0.080f, 1.00f),
-                    new Color(1.000f, 0.880f, 0.400f, 1.00f));
+                    new Color(1.000f, 0.880f, 0.400f, 1.00f),
+                    "plus");
                 updatedCount += StyleResourcePill(
                     top.Find("Pill_Gems"), pillSpr, "Btn_AddGems", "Txt_Gems",
                     0.53f, 0.91f,
-                    new Color(0.065f, 0.175f, 0.310f, 0.93f),
-                    new Color(0.180f, 0.840f, 1.000f, 0.62f),
+                    ColGlassNavy,
+                    new Color(0.200f, 0.840f, 1.000f, 0.62f),
                     new Color(0.000f, 0.760f, 1.000f, 1.00f),
-                    new Color(0.400f, 0.910f, 1.000f, 1.00f));
+                    new Color(0.400f, 0.910f, 1.000f, 1.00f),
+                    "cart");
 
                 // Alt KPI kapsulleri
                 updatedCount += StyleSubPill(top.Find("Pill_Reputation"), pillSpr, "Txt_Rep", "60.0%");
@@ -246,7 +251,7 @@ namespace CourierEmpire.EditorTools
 
         private static int StyleResourcePill(
             Transform pill, Sprite pillSpr, string plusBtnName, string valueTextName,
-            float xMin, float xMax, Color bgCol, Color borderCol, Color chipCol, Color textCol)
+            float xMin, float xMax, Color bgCol, Color borderCol, Color chipCol, Color textCol, string actionIconKey)
         {
             if (pill == null) return 0;
             RectTransform rt = pill.GetComponent<RectTransform>();
@@ -297,8 +302,11 @@ namespace CourierEmpire.EditorTools
                     Undo.RecordObject(vTxt, "Color Value Text");
                     vTxt.color = textCol;
                     vTxt.fontStyle = FontStyle.Bold;
+                    vTxt.resizeTextMinSize = 15;
+                    vTxt.resizeTextMaxSize = 22;
                     EditorUtility.SetDirty(vTxt);
                 }
+                EnsureOutlineColor(valTr.gameObject, new Color(textCol.r, textCol.g, textCol.b, 0.55f), new Vector2(0.65f, -0.65f));
                 EnsureShadow(valTr.gameObject, -1.5f);
             }
 
@@ -334,8 +342,27 @@ namespace CourierEmpire.EditorTools
                     sImg.sprite = pillSpr;
                     sImg.type = Image.Type.Sliced;
                     sImg.pixelsPerUnitMultiplier = 1f;
-                    sImg.color = new Color(1f, 1f, 1f, 0.24f);
+                    sImg.color = new Color(1f, 1f, 1f, 0.28f);
                     sImg.raycastTarget = false;
+                }
+
+                // Ikonu guncelle (Elmas icinde 'cart', Para icinde 'plus')
+                Sprite iconSpr = Resources.Load<Sprite>("UI/KenneyIcons/" + actionIconKey);
+                if (iconSpr != null)
+                {
+                    Transform icoTr = plus.Find("PlusIco");
+                    if (icoTr == null) icoTr = plus.Find("ActionIco");
+                    if (icoTr != null)
+                    {
+                        Image icoImg = icoTr.GetComponent<Image>();
+                        if (icoImg != null)
+                        {
+                            Undo.RecordObject(icoImg, "Update Action Icon " + actionIconKey);
+                            icoImg.sprite = iconSpr;
+                            icoImg.color = Color.white;
+                            EditorUtility.SetDirty(icoImg);
+                        }
+                    }
                 }
             }
             return 1;
@@ -406,6 +433,16 @@ namespace CourierEmpire.EditorTools
             img.pixelsPerUnitMultiplier = ppuMult;
             if (colorOverride.HasValue) img.color = colorOverride.Value;
             EditorUtility.SetDirty(img);
+        }
+
+        private static void EnsureOutlineColor(GameObject go, Color color, Vector2 distance)
+        {
+            Outline ol = go.GetComponent<Outline>();
+            if (ol == null) ol = Undo.AddComponent<Outline>(go);
+            else Undo.RecordObject(ol, "Update Outline");
+            ol.effectColor = color;
+            ol.effectDistance = distance;
+            EditorUtility.SetDirty(ol);
         }
 
         private static void EnsureOutline(GameObject go, Color color)

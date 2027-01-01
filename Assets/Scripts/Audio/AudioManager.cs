@@ -169,7 +169,7 @@ namespace CourierEmpire.Audio
         public void PlayClick() => PlayPooled("click", uiClickClips, _clickClip, 0.9f, 0.06f, 0.05f);
         public void PlayTabSwitch() => PlayPooled("tab_switch", uiTabSwitchClips, _clickClip, 0.78f, 0.05f, 0.05f);
         public void PlayCancelOrError() => PlayPooled("error", uiCancelOrErrorClips, _penaltyClip, 0.85f, 0.04f, 0.08f);
-        public void PlayPurchaseSuccess() => PlayPooled("purchase", purchaseSuccessClips, _upgradeClip, 0.95f, 0.05f, 0.06f);
+        public void PlayPurchaseSuccess() => PlayPooled("purchase", purchaseSuccessClips, _upgradeClip, 0.95f, 0f, 0.06f);
         public void PlayCoinReward() => PlayCoin();
         public void PlayCoin() => PlayPooled("coin", coinRewardClips, _coinClip, 0.9f, 0.08f, 0.05f);
         public void PlayQuestComplete() => PlayPooled("quest", xpOrQuestCompleteClips, _applauseClip, 0.85f, 0.04f, 0.12f);

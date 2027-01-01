@@ -52,21 +52,21 @@ namespace CourierEmpire.UI
     /// </summary>
     public static class TopBarModernizer
     {
-        // Deep Ocean & Classic Material Blue & Cyber Cyan uyumlu palet
-        private static readonly Color ColOuterFrame = new Color(0.075f, 0.106f, 0.169f, 0.96f);  // #131B2B
-        private static readonly Color ColOuterBorder = new Color(0.376f, 0.757f, 0.898f, 0.55f); // #60C1E5
-        private static readonly Color ColPillBlue = new Color(0.086f, 0.173f, 0.298f, 0.90f);    // #162C4C yuzen pill
-        private static readonly Color ColSubPillSlate = new Color(0.118f, 0.200f, 0.290f, 0.88f);// #1E334A yuzen alt pill
+        // Deep Ocean & Cyber Cyan uyumlu palet (hafifletilmis cam efekti, daha tok gorunum)
+        private static readonly Color ColGlassNavy = new Color(0.055f, 0.114f, 0.196f, 0.95f);   // tok koyu lacivert
+        private static readonly Color ColOuterBorder = new Color(0.450f, 0.820f, 0.960f, 0.34f); // ince cerceve
+        private static readonly Color ColPillBlue = new Color(0.055f, 0.114f, 0.196f, 0.95f);
+        private static readonly Color ColSubPillSlate = new Color(0.055f, 0.114f, 0.196f, 0.94f);
         private static readonly Color ColActionBlue = new Color(0.051f, 0.278f, 0.631f, 0.98f);  // #0D47A1
-        private static readonly Color ColXpCyan = new Color(0.376f, 0.757f, 0.898f, 1f);         // #60C1E5
+        private static readonly Color ColXpCyan = new Color(0.180f, 0.780f, 0.980f, 1f);         // parlak cyan-blue
         private static readonly Color ColMaterialBlue = new Color(0.129f, 0.588f, 0.953f, 1f);   // #2196F3
-        private static readonly Color ColAddGreen = new Color(0.145f, 0.675f, 0.455f, 1f);       // #25AC74
+        private static readonly Color ColAddGreen = new Color(0.063f, 0.725f, 0.506f, 1f);       // zumrut yesili #10B981
         private static readonly Color ColWarmAccent = new Color(0.949f, 0.463f, 0.369f, 1f);     // #F2765E
         private static readonly Color ColAmber = new Color(0.961f, 0.722f, 0.180f, 1f);          // #F5B82E
         private static readonly Color ColBadgeRed = new Color(0.900f, 0.220f, 0.240f, 1f);
-        private static readonly Color ColTrackDark = new Color(0.045f, 0.075f, 0.130f, 0.95f);
-        private static readonly Color ColTextWhite = new Color(1.000f, 1.000f, 0.941f, 1f); // #FFFFF0
-        private static readonly Color ColTextLightBlue = new Color(0.890f, 0.949f, 0.992f, 1f);  // #E3F2FD
+        private static readonly Color ColTrackDark = new Color(0.028f, 0.060f, 0.118f, 0.88f);
+        private static readonly Color ColTextWhite = new Color(1.000f, 1.000f, 0.960f, 1f);
+        private static readonly Color ColTextLightBlue = new Color(0.860f, 0.940f, 0.995f, 1f);
 
         public static void EnsureCanvasScaler(Transform canvasRoot)
         {
@@ -153,11 +153,16 @@ namespace CourierEmpire.UI
             const float yMin = 0.675f;
             const float yMax = 0.960f;
 
-            // Profil Avatar Cercevesi (yuksekligi artirildi)
+            // Profil Avatar Cercevesi (parlak mavi, yumusak koseli, ince border + golge)
             Image avatarFrame = UIStyleHelper.CreatePanel(
-                parent, "ProfileAvatar_Frame", ColMaterialBlue, btnSpr,
+                parent, "ProfileAvatar_Frame", new Color(0.129f, 0.588f, 0.953f, 1f), btnSpr,
                 new Vector2(0.014f, 0.648f), new Vector2(0.148f, 0.982f), true);
-            ModernUIKit.AddSoftShadow(avatarFrame.gameObject, -2f);
+            avatarFrame.type = Image.Type.Sliced;
+            avatarFrame.pixelsPerUnitMultiplier = 1f;
+            Outline avOut = avatarFrame.gameObject.AddComponent<Outline>();
+            avOut.effectColor = new Color(0.65f, 0.88f, 1f, 0.72f);
+            avOut.effectDistance = new Vector2(1.4f, -1.4f);
+            ModernUIKit.AddSoftShadow(avatarFrame.gameObject, -3f);
 
             Sprite avatarSpr = null;
             if (legacyTopHud != null)
@@ -187,35 +192,50 @@ namespace CourierEmpire.UI
             if (onProfileClick != null) profBtn.onClick.AddListener(onProfileClick);
             h.ProfileButton = profBtn;
 
-            // Alt-sag Seviye Rozeti (Lv. X)
+            // Alt-sag Seviye Rozeti (SV. X — altin sarisi, hafif parlak, hafif disari tasan)
             Image lvlBadge = UIStyleHelper.CreatePanel(
-                avatarFrame.transform, "LevelBadge", ColAmber, btnSpr,
-                new Vector2(0.42f, -0.06f), new Vector2(1.18f, 0.36f), false);
+                avatarFrame.transform, "LevelBadge", ColAmber, pillSpr,
+                new Vector2(0.40f, -0.09f), new Vector2(1.22f, 0.36f), false);
+            lvlBadge.type = Image.Type.Sliced;
+            lvlBadge.pixelsPerUnitMultiplier = 1f;
+            UIStyleHelper.CreatePanel(
+                lvlBadge.transform, "TopSheen", new Color(1f, 1f, 1f, 0.28f), pillSpr,
+                new Vector2(0.08f, 0.56f), new Vector2(0.92f, 0.92f), false);
+            Outline lvOut = lvlBadge.gameObject.AddComponent<Outline>();
+            lvOut.effectColor = new Color(1f, 0.95f, 0.72f, 0.85f);
+            lvOut.effectDistance = new Vector2(1f, -1f);
+            ModernUIKit.AddSoftShadow(lvlBadge.gameObject, -2f);
             h.LevelText = UIStyleHelper.CreateLabel(
                 lvlBadge.transform, "Txt_Level", "Lv.1",
-                11, 16, new Color(0.08f, 0.10f, 0.16f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), UIFontWeight.Regular);
+                11, 16, new Color(0.10f, 0.08f, 0.02f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), UIFontWeight.Bold);
 
-            // Sirket Adi (XP barinin hemen uzerinde, genis — koyu golge + ince dis cizgi ile yuksek kontrast)
+            // Sirket Adi (sag ust market butonu kaldirildigi icin genis alana yayilir)
             h.PlayerNameText = UIStyleHelper.CreateLabel(
                 parent, "Txt_PlayerName", "CourierBoss",
                 15, 22, ColTextWhite, TextAnchor.MiddleLeft,
-                new Vector2(0.165f, 0.832f), new Vector2(0.830f, 0.962f), UIFontWeight.Bold);
+                new Vector2(0.168f, 0.834f), new Vector2(0.975f, 0.964f), UIFontWeight.Bold);
             Outline nameOut = h.PlayerNameText.gameObject.AddComponent<Outline>();
-            nameOut.effectColor = new Color(0.02f, 0.05f, 0.12f, 0.85f);
-            nameOut.effectDistance = new Vector2(1.2f, -1.2f);
+            nameOut.effectColor = new Color(0.02f, 0.05f, 0.12f, 0.88f);
+            nameOut.effectDistance = new Vector2(1.3f, -1.3f);
             ModernUIKit.AddSoftShadow(h.PlayerNameText.gameObject, -2f);
 
             h.EditNameButton = null;
 
-            // Genis ve yuksek XP Progress Bar
+            // Genis ve parlak camgobeği XP Progress Bar (sag ust buton kaldirildigi icin tam genis)
             Image xpTrack = UIStyleHelper.CreatePanel(
                 parent, "XP_Bar", ColTrackDark, pillSpr,
-                new Vector2(0.165f, 0.672f), new Vector2(0.830f, 0.822f), false);
+                new Vector2(0.168f, 0.672f), new Vector2(0.978f, 0.822f), false);
+            xpTrack.type = Image.Type.Sliced;
+            xpTrack.pixelsPerUnitMultiplier = 1f;
+            Outline xpOut = xpTrack.gameObject.AddComponent<Outline>();
+            xpOut.effectColor = new Color(0.45f, 0.82f, 0.96f, 0.40f);
+            xpOut.effectDistance = new Vector2(1f, -1f);
+            ModernUIKit.AddSoftShadow(xpTrack.gameObject, -2f);
 
             GameObject fillArea = new GameObject("Fill Area");
             fillArea.transform.SetParent(xpTrack.transform, false);
-            UIStyleHelper.SetAnchors(fillArea.AddComponent<RectTransform>(), new Vector2(0.012f, 0.12f), new Vector2(0.988f, 0.88f));
+            UIStyleHelper.SetAnchors(fillArea.AddComponent<RectTransform>(), new Vector2(0.010f, 0.12f), new Vector2(0.990f, 0.88f));
 
             GameObject fillGo = new GameObject("Fill");
             fillGo.transform.SetParent(fillArea.transform, false);
@@ -225,6 +245,9 @@ namespace CourierEmpire.UI
             fillImg.pixelsPerUnitMultiplier = 1.0f;
             fillImg.color = ColXpCyan;
             fillImg.raycastTarget = false;
+            UIStyleHelper.CreatePanel(
+                fillGo.transform, "TopSheen", new Color(1f, 1f, 1f, 0.30f), pillSpr,
+                new Vector2(0.02f, 0.54f), new Vector2(0.98f, 0.92f), false);
             RectTransform fillRt = fillImg.rectTransform;
             fillRt.anchorMin = Vector2.zero;
             fillRt.anchorMax = Vector2.one;
@@ -243,15 +266,13 @@ namespace CourierEmpire.UI
             h.XpText = UIStyleHelper.CreateLabel(
                 xpTrack.transform, "Txt_XP", "0 / 100",
                 12, 16, ColTextWhite, TextAnchor.MiddleCenter,
-                new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.96f), UIFontWeight.Regular);
+                new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.96f), UIFontWeight.Bold);
+            ModernUIKit.AddSoftShadow(h.XpText.gameObject, -1.5f);
 
-            // Sag: Tek hizli aksiyon butonu (Sozlesmeler; Gorevler ve Ayarlar kaldirildi)
-            h.ContractsButton = CreateActionSquare(
-                parent, "Btn_QuickMarket", "cart", btnSpr,
-                0.856f, 0.982f, yMin + 0.015f, yMax - 0.015f, onContractsClick,
-                out GameObject cBadge, out Text cBadgeTxt);
-            h.ContractsBadge = cBadge;
-            h.ContractsBadgeText = cBadgeTxt;
+            // Sag ustteki market butonu kaldirildi (sepet ikonu artik Elmas kapsulu icinde)
+            h.ContractsButton = null;
+            h.ContractsBadge = null;
+            h.ContractsBadgeText = null;
 
             h.NotificationsButton = null;
             h.NotificationsBadge = null;
@@ -266,13 +287,13 @@ namespace CourierEmpire.UI
             const float yMin = 0.360f;
             const float yMax = 0.625f;
 
-            Color moneyBg = new Color(0.086f, 0.165f, 0.260f, 0.93f);
-            Color moneyBorder = new Color(1.000f, 0.800f, 0.200f, 0.58f);
+            Color moneyBg = ColGlassNavy;
+            Color moneyBorder = new Color(1.000f, 0.800f, 0.220f, 0.58f);
             Color moneyChip = new Color(1.000f, 0.780f, 0.080f, 1.00f);
             Color moneyText = new Color(1.000f, 0.880f, 0.400f, 1.00f); // #FFE066
 
-            Color gemBg = new Color(0.065f, 0.175f, 0.310f, 0.93f);
-            Color gemBorder = new Color(0.180f, 0.840f, 1.000f, 0.62f);
+            Color gemBg = ColGlassNavy;
+            Color gemBorder = new Color(0.200f, 0.840f, 1.000f, 0.62f);
             Color gemChip = new Color(0.000f, 0.760f, 1.000f, 1.00f);
             Color gemText = new Color(0.400f, 0.910f, 1.000f, 1.00f);   // #66E8FF
 
@@ -283,22 +304,30 @@ namespace CourierEmpire.UI
             PlaceChipIcon(moneyPill.transform, "coin", moneyChip, btnSpr, 0.030f, 0.220f);
             h.MoneyText = UIStyleHelper.CreateLabel(
                 moneyPill.transform, "Txt_Money", "₺0",
-                14, 21, moneyText, TextAnchor.MiddleCenter,
+                15, 22, moneyText, TextAnchor.MiddleCenter,
                 new Vector2(0.23f, 0.08f), new Vector2(0.77f, 0.92f), UIFontWeight.Bold);
+            if (UITheme.FontBold != null) h.MoneyText.font = UITheme.FontBold;
+            Outline moneyBold = h.MoneyText.gameObject.AddComponent<Outline>();
+            moneyBold.effectColor = new Color(moneyText.r, moneyText.g, moneyText.b, 0.55f);
+            moneyBold.effectDistance = new Vector2(0.65f, -0.65f);
             ModernUIKit.AddSoftShadow(h.MoneyText.gameObject, -1.5f);
-            h.AddMoneyButton = CreatePlusButton(moneyPill.transform, "Btn_AddMoney", btnSpr, onAddMoneyClick);
+            h.AddMoneyButton = CreateRoundActionButton(moneyPill.transform, "Btn_AddMoney", "plus", onAddMoneyClick);
 
-            // Daraltilmis, belirgin turkuaz-mavi Elmas Kapsulu
+            // Daraltilmis, belirgin turkuaz Elmas Kapsulu (+ yerine Sepet/Market ikonu)
             Image gemPill = CreateBluePill(parent, "Pill_Gems", gemBg, pillSpr, 0.53f, 0.91f, yMin, yMax);
             Outline gemOl = gemPill.GetComponent<Outline>();
             if (gemOl != null) gemOl.effectColor = gemBorder;
             PlaceChipIcon(gemPill.transform, "gem", gemChip, btnSpr, 0.030f, 0.220f);
             h.GemsText = UIStyleHelper.CreateLabel(
                 gemPill.transform, "Txt_Gems", "0",
-                14, 21, gemText, TextAnchor.MiddleCenter,
+                15, 22, gemText, TextAnchor.MiddleCenter,
                 new Vector2(0.23f, 0.08f), new Vector2(0.77f, 0.92f), UIFontWeight.Bold);
+            if (UITheme.FontBold != null) h.GemsText.font = UITheme.FontBold;
+            Outline gemBold = h.GemsText.gameObject.AddComponent<Outline>();
+            gemBold.effectColor = new Color(gemText.r, gemText.g, gemText.b, 0.55f);
+            gemBold.effectDistance = new Vector2(0.65f, -0.65f);
             ModernUIKit.AddSoftShadow(h.GemsText.gameObject, -1.5f);
-            h.AddGemsButton = CreatePlusButton(gemPill.transform, "Btn_AddGems", btnSpr, onAddGemsClick);
+            h.AddGemsButton = CreateRoundActionButton(gemPill.transform, "Btn_AddGems", "cart", onAddGemsClick);
         }
 
         private static void BuildRow3KpiAndReward(
@@ -381,10 +410,16 @@ namespace CourierEmpire.UI
                 new Vector2(xMin, yMin), new Vector2(xMax, yMax), true);
             pill.type = Image.Type.Sliced;
             pill.pixelsPerUnitMultiplier = 1.0f;
+
+            // Ust kenarda hafif vurgu cizgisi (azaltilmis cam efekti)
+            UIStyleHelper.CreatePanel(
+                pill.transform, "TopHighlightLine", new Color(0.85f, 0.95f, 1f, 0.10f), pillSpr,
+                new Vector2(0.08f, 0.86f), new Vector2(0.92f, 0.96f), false);
+
             Outline outline = pill.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0.65f, 0.85f, 0.96f, 0.24f);
-            outline.effectDistance = new Vector2(1f, -1f);
-            ModernUIKit.AddSoftShadow(pill.gameObject, -2f);
+            outline.effectColor = ColOuterBorder;
+            outline.effectDistance = new Vector2(1.1f, -1.1f);
+            ModernUIKit.AddSoftShadow(pill.gameObject, -3f);
             return pill;
         }
 
@@ -396,30 +431,37 @@ namespace CourierEmpire.UI
                 new Vector2(xMin, 0.14f), new Vector2(xMax, 0.86f), false);
             chip.type = Image.Type.Sliced;
             chip.pixelsPerUnitMultiplier = 1.0f;
+            UIStyleHelper.CreatePanel(
+                chip.transform, "TopSheen", new Color(1f, 1f, 1f, 0.30f), UIKenneySkin.PillSprite,
+                new Vector2(0.10f, 0.56f), new Vector2(0.90f, 0.92f), false);
+            Outline cOut = chip.gameObject.AddComponent<Outline>();
+            cOut.effectColor = new Color(1f, 1f, 1f, 0.42f);
+            cOut.effectDistance = new Vector2(1f, -1f);
+            ModernUIKit.AddSoftShadow(chip.gameObject, -2f);
             UIKenneyIcons.PlaceIcon(chip.transform, iconKey, ColTextWhite,
                 new Vector2(0.20f, 0.20f), new Vector2(0.80f, 0.80f), "ResIco");
         }
 
-        private static Button CreatePlusButton(
-            Transform pill, string name, Sprite btnSpr, UnityAction onClick)
+        private static Button CreateRoundActionButton(
+            Transform pill, string name, string iconKey, UnityAction onClick)
         {
             Image bg = UIStyleHelper.CreatePanel(
-                pill, name, new Color(0.145f, 0.729f, 0.435f, 1f), UIKenneySkin.PillSprite,
-                new Vector2(0.81f, 0.12f), new Vector2(0.975f, 0.88f), true);
+                pill, name, ColAddGreen, UIKenneySkin.PillSprite,
+                new Vector2(0.79f, 0.12f), new Vector2(0.97f, 0.88f), true);
             bg.type = Image.Type.Sliced;
             bg.pixelsPerUnitMultiplier = 1.0f;
 
-            // Hafif parlak ust yansima ve ince kenarlik
+            // Parlak ust yansima, ince border ve yumusak golge
             UIStyleHelper.CreatePanel(
-                bg.transform, "TopSheen", new Color(1f, 1f, 1f, 0.24f), UIKenneySkin.PillSprite,
+                bg.transform, "TopSheen", new Color(1f, 1f, 1f, 0.28f), UIKenneySkin.PillSprite,
                 new Vector2(0.10f, 0.54f), new Vector2(0.90f, 0.90f), false);
             Outline plusOut = bg.gameObject.AddComponent<Outline>();
-            plusOut.effectColor = new Color(0.75f, 1f, 0.86f, 0.42f);
+            plusOut.effectColor = new Color(0.75f, 1f, 0.88f, 0.50f);
             plusOut.effectDistance = new Vector2(1f, -1f);
-            ModernUIKit.AddSoftShadow(bg.gameObject, -2f);
+            ModernUIKit.AddSoftShadow(bg.gameObject, -2.5f);
 
-            UIKenneyIcons.PlaceIcon(bg.transform, "plus", ColTextWhite,
-                new Vector2(0.24f, 0.24f), new Vector2(0.76f, 0.76f), "PlusIco");
+            UIKenneyIcons.PlaceIcon(bg.transform, iconKey, ColTextWhite,
+                new Vector2(0.22f, 0.22f), new Vector2(0.78f, 0.78f), "ActionIco");
             Button btn = bg.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
             bg.gameObject.AddComponent<UIButtonFeedback>();

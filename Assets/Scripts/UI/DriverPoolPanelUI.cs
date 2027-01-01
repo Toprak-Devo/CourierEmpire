@@ -554,7 +554,7 @@ namespace CourierEmpire.UI
                         }
                         if (FleetManager.Instance != null && FleetManager.Instance.TryHireCandidateById(capturedCandId))
                         {
-                            AudioManager.Instance?.PlayUpgrade();
+                            AudioManager.Instance?.PlayPurchaseSuccess();
                             SaveManager.Instance?.SaveGame();
                             UIManager.Instance?.ShowToast($"{cand.driverName} işe alındı! Araç Ata ile araç seçebilirsin.", isWarning: false);
                             RebuildList();

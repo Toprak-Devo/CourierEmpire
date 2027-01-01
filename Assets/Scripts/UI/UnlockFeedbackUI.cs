@@ -1,9 +1,14 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using CourierEmpire.Audio;
+using CourierEmpire.Progression;
 using CourierEmpire.Progression.Unlocks;
+using CourierEmpire.Vehicles;
+using CourierEmpire.Warehouse;
+using CourierEmpire.World;
 
 namespace CourierEmpire.UI
 {
@@ -32,6 +37,10 @@ namespace CourierEmpire.UI
 
         private bool _homeVisible = true;
         private bool _subscribed;
+        private bool _eventsSubscribed;
+        private bool _hasDynamicGoal;
+        private Action _dynamicGoalAction;
+        private float _dynamicRefreshTimer;
 
         private void Awake()
         {
@@ -64,8 +73,30 @@ namespace CourierEmpire.UI
                 UnlockService.Instance.OnUnlockProgressChanged -= RefreshAllVisuals;
                 UnlockService.Instance.OnFeatureUnlocked -= HandleFeatureUnlocked;
             }
+            if (_eventsSubscribed)
+            {
+                if (FleetManager.Instance != null) FleetManager.Instance.OnFleetChanged -= RefreshAllVisuals;
+                if (WarehouseManager.Instance != null) WarehouseManager.Instance.OnWarehouseUpgraded -= HandleWarehouseChanged;
+                if (PlayerLevelSystem.Instance != null) PlayerLevelSystem.Instance.OnLevelUp -= HandlePlayerLevelUp;
+                _eventsSubscribed = false;
+            }
             _subscribed = false;
             if (Instance == this) Instance = null;
+        }
+
+        private void HandleWarehouseChanged(int _) => RefreshAllVisuals();
+        private void HandlePlayerLevelUp(LevelUpEventArgs _) => RefreshAllVisuals();
+
+        private void Update()
+        {
+            if (!_homeVisible || _goalPill == null) return;
+            _dynamicRefreshTimer += Time.unscaledDeltaTime;
+            if (_dynamicRefreshTimer >= 0.75f)
+            {
+                _dynamicRefreshTimer = 0f;
+                RefreshDynamicGoalCard();
+                UpdateGoalPillVisibility();
+            }
         }
 
         public void RegisterTarget(string unlockId, RectTransform targetRect)
@@ -107,27 +138,38 @@ namespace CourierEmpire.UI
 
         private void Subscribe()
         {
-            if (_subscribed || UnlockService.Instance == null) return;
-            _subscribed = true;
-            UnlockService.Instance.OnUnlockProgressChanged += RefreshAllVisuals;
-            UnlockService.Instance.OnFeatureUnlocked += HandleFeatureUnlocked;
+            if (!_subscribed && UnlockService.Instance != null)
+            {
+                _subscribed = true;
+                UnlockService.Instance.OnUnlockProgressChanged += RefreshAllVisuals;
+                UnlockService.Instance.OnFeatureUnlocked += HandleFeatureUnlocked;
+            }
+            if (!_eventsSubscribed)
+            {
+                _eventsSubscribed = true;
+                if (FleetManager.Instance != null) FleetManager.Instance.OnFleetChanged += RefreshAllVisuals;
+                if (WarehouseManager.Instance != null) WarehouseManager.Instance.OnWarehouseUpgraded += HandleWarehouseChanged;
+                if (PlayerLevelSystem.Instance != null) PlayerLevelSystem.Instance.OnLevelUp += HandlePlayerLevelUp;
+            }
         }
 
         private void RefreshAllVisuals()
         {
             var svc = UnlockService.Instance;
-            if (svc == null) return;
-
-            for (int i = 0; i < _targets.Count; i++)
+            if (svc != null)
             {
-                var t = _targets[i];
-                if (t.SilhouetteOverlay == null) continue;
-                bool unlocked = svc.IsUnlocked(t.UnlockId);
-                t.SilhouetteOverlay.SetActive(!unlocked);
+                for (int i = 0; i < _targets.Count; i++)
+                {
+                    var t = _targets[i];
+                    if (t.SilhouetteOverlay == null) continue;
+                    bool unlocked = svc.IsUnlocked(t.UnlockId);
+                    t.SilhouetteOverlay.SetActive(!unlocked);
+                }
+
+                _currentGoal = svc.GetClosestLockedEntry();
             }
 
-            _currentGoal = svc.GetClosestLockedEntry();
-            if (_currentGoal != null && _goalPill != null)
+            if (!RefreshDynamicGoalCard() && _currentGoal != null && _goalPill != null)
             {
                 if (_txtGoalHeader != null)
                     _txtGoalHeader.text = UnlockLocalization.Get("ui.next_goal");
@@ -152,10 +194,103 @@ namespace CourierEmpire.UI
             UpdateGoalPillVisibility();
         }
 
+        /// <summary>
+        /// Oyuncu ilerlemesine gore "Sonraki Hedef" kartini oncelik sirasiyla gunceller.
+        /// </summary>
+        private bool RefreshDynamicGoalCard()
+        {
+            _hasDynamicGoal = false;
+            _dynamicGoalAction = null;
+            if (_goalPill == null) return false;
+
+            int totalVehicles = FleetManager.Instance != null ? FleetManager.Instance.OwnedVehicles.Count : 1;
+            int totalDrivers = FleetManager.Instance != null ? FleetManager.Instance.HiredDrivers.Count : 1;
+            int depotLevel = WarehouseManager.Instance != null ? WarehouseManager.Instance.WarehouseLevel : 1;
+            int playerLevel = PlayerLevelSystem.Instance != null ? PlayerLevelSystem.Instance.CurrentLevel : 1;
+            bool fuelBuilt = BuildingConstructionManager.Instance == null
+                || BuildingConstructionManager.Instance.IsConstructed(WorldBuildingKind.FuelStation);
+
+            string title = null;
+            float norm = 0f;
+            Action onClick = null;
+
+            if (totalVehicles < 2)
+            {
+                title = "2. Aracını Satın Al";
+                norm = Mathf.Clamp01(totalVehicles / 2f);
+                onClick = OpenVehicleGalleryOrTab;
+            }
+            else if (totalDrivers < totalVehicles)
+            {
+                title = "Boştaki Araca Şoför Ata";
+                norm = Mathf.Clamp01(totalDrivers / (float)Mathf.Max(1, totalVehicles));
+                onClick = () => UIManager.Instance?.SwitchTab(GameTab.Drivers);
+            }
+            else if (depotLevel < 2)
+            {
+                title = "Depoyu Seviye 2'ye Yükselt";
+                norm = Mathf.Clamp01(depotLevel / 2f);
+                onClick = () => UIManager.Instance?.SwitchTab(GameTab.Warehouses);
+            }
+            else if (playerLevel < 3)
+            {
+                title = "Oyuncu Seviyesi 3'e Ulaş (Benzinlik Açılır)";
+                norm = Mathf.Clamp01(playerLevel / 3f);
+                onClick = () => UIManager.Instance?.SwitchTab(GameTab.Profile);
+            }
+            else if (!fuelBuilt)
+            {
+                title = "Benzin İstasyonunu İnşa Et";
+                norm = 0f;
+                onClick = () => FuelStationPanelUI.EnsureInstance()?.OpenFuelStation();
+            }
+            else if (playerLevel < 5)
+            {
+                title = "Oyuncu Seviyesi 5'e Ulaş (Yıkama Açılır)";
+                norm = Mathf.Clamp01(playerLevel / 5f);
+                onClick = () => UIManager.Instance?.SwitchTab(GameTab.CarWash);
+            }
+            else if (playerLevel < 8)
+            {
+                title = "Oyuncu Seviyesi 8'e Ulaş (Atölye Açılır)";
+                norm = Mathf.Clamp01(playerLevel / 8f);
+                onClick = () => UIManager.Instance?.OpenRepairShop();
+            }
+            else if (playerLevel < 12)
+            {
+                title = "Oyuncu Seviyesi 12'ye Ulaş (Şehir Merkezi Açılır)";
+                norm = Mathf.Clamp01(playerLevel / 12f);
+                onClick = () => UIManager.Instance?.SwitchTab(GameTab.Profile);
+            }
+
+            if (title == null) return false;
+
+            _hasDynamicGoal = true;
+            _dynamicGoalAction = onClick;
+
+            if (_txtGoalHeader != null)
+                _txtGoalHeader.text = "SONRAKİ HEDEF";
+            if (_txtGoalProgress != null)
+                _txtGoalProgress.text = title;
+            if (_goalBar.FillRect != null)
+                _goalBar.FillRect.anchorMax = new Vector2(norm, 1f);
+            return true;
+        }
+
+        private static void OpenVehicleGalleryOrTab()
+        {
+            if (VehicleGalleryModal.Instance != null)
+            {
+                VehicleGalleryModal.Instance.OpenGallery();
+                return;
+            }
+            UIManager.Instance?.SwitchTab(GameTab.Vehicles);
+        }
+
         private void UpdateGoalPillVisibility()
         {
             if (_goalPill != null)
-                _goalPill.SetActive(_homeVisible && _currentGoal != null);
+                _goalPill.SetActive(_homeVisible && (_hasDynamicGoal || _currentGoal != null));
         }
 
         private void HandleFeatureUnlocked(UnlockDefinitionSO def)
@@ -234,6 +369,11 @@ namespace CourierEmpire.UI
             btn.onClick.AddListener(() =>
             {
                 AudioManager.Instance?.PlayClick();
+                if (_hasDynamicGoal && _dynamicGoalAction != null)
+                {
+                    _dynamicGoalAction.Invoke();
+                    return;
+                }
                 if (_currentGoal != null) _popup?.Show(_currentGoal);
             });
 

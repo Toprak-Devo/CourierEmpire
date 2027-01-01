@@ -89,8 +89,8 @@ namespace CourierEmpire.UI
             GameObject card = new GameObject("Guide_Pill_Card", typeof(RectTransform), typeof(Image));
             card.transform.SetParent(canvasParent, false);
             RectTransform rt = card.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.06f, 0.768f);
-            rt.anchorMax = new Vector2(0.94f, 0.816f);
+            rt.anchorMin = new Vector2(0.03f, 0.706f);
+            rt.anchorMax = new Vector2(0.74f, 0.750f);
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
